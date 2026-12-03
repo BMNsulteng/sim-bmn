@@ -3372,6 +3372,832 @@
             closeItemMaintHistoryModal();
             openPrintModal(html);
         }
+
+        // ==========================================
+        // QR SIMAN MOBILE (KODE SATKER*KODE*NUP)
+        // ==========================================
+        function openSimanQrModal(bmnId) {
+            const item = window.appState.bmn.find(b => b.id === bmnId);
+            if (!item) return;
+            currentSimanQrItem = item;
+            const satker = (item.kodeSatker || window.appState.settings.kodeSatker || '700018').trim();
+            const payload = `${satker}*${item.kode}*${item.nup}`;
+
+            document.getElementById('siman-qr-title').textContent = `${item.nama} (${item.merk || '-'})`;
+            document.getElementById('siman-qr-register').textContent = `Register SIMAN: ${item.kodeRegister || '-'}`;
+            document.getElementById('siman-qr-payload-label').textContent = payload;
+            document.getElementById('siman-qr-payload-input').value = payload;
+
+            const container = document.getElementById('siman-qrcode-canvas');
+            container.innerHTML = '';
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(container, {
+                    text: payload,
+                    width: 170,
+                    height: 170,
+                    colorDark: '#102a43',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            }
+
+            const modal = document.getElementById('modal-qr-siman');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeSimanQrModal() {
+            const modal = document.getElementById('modal-qr-siman');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copySimanQrPayload() {
+            const input = document.getElementById('siman-qr-payload-input');
+            input.select();
+            document.execCommand('copy');
+            showToast('Payload QR SIMAN Mobile berhasil disalin!');
+        }
+
+        function printSimanQrSticker() {
+            if (!currentSimanQrItem) return;
+            const item = currentSimanQrItem;
+            const s = window.appState.settings;
+            const satker = (item.kodeSatker || s.kodeSatker || '700018').trim();
+            const payload = `${satker}*${item.kode}*${item.nup}`;
+            const qrImg = document.querySelector('#siman-qrcode-canvas img') || document.querySelector('#siman-qrcode-canvas canvas');
+            const qrSrc = qrImg ? (qrImg.src || qrImg.toDataURL()) : '';
+
+            const html = `
+                <div style="font-family: Arial, sans-serif; color: #000; display: flex; justify-content: center; padding-top: 20px;">
+                    <div style="width: 340px; border: 2.5px solid #000; border-radius: 10px; padding: 14px;">
+                        <div style="border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 10px; text-align: center;">
+                            <div style="font-size: 8.5pt; font-weight: bold;">${s.kementerian}</div>
+                            <div style="font-size: 8pt; font-weight: bold;">${s.satker} (${satker})</div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            ${qrSrc ? `<img src="${qrSrc}" style="width: 110px; height: 110px; flex-shrink: 0;" />` : ''}
+                            <div style="font-size: 8.5pt; line-height: 1.35;">
+                                <div style="font-weight: bold; font-size: 9.5pt;">${item.nama}</div>
+                                <div style="color: #334155;">${item.merk || '-'} (Thn ${item.tahun || '-'})</div>
+                                <div style="font-family: monospace; font-weight: bold; margin-top: 4px;">${item.kode}</div>
+                                <div style="font-family: monospace;">NUP: <strong>${item.nup}</strong></div>
+                                <div style="font-size: 7.5pt; color: #475569; margin-top: 2px;">Ruang: ${item.lokasi || '-'}</div>
+                            </div>
+                        </div>
+                        <div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed #94a3b8; text-align: center; font-family: monospace; font-size: 8pt; font-weight: bold;">
+                            ${payload}
+                        </div>
+                    </div>
+                </div>
+            `;
+            closeSimanQrModal();
+            openPrintModal(html);
+        }
+
+        // ==========================================
+        // IMAGE AUTO-COMPRESSION & LIGHTBOX
+        // ==========================================
+        function compressImageFile(file, maxDim = 640, quality = 0.72) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w > h) {
+                                h = Math.round((h * maxDim) / w);
+                                w = maxDim;
+                            } else {
+                                w = Math.round((w * maxDim) / h);
+                                h = maxDim;
+                            }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        let dataUrl = canvas.toDataURL('image/webp', quality);
+                        if (!dataUrl.startsWith('data:image/webp')) {
+                            dataUrl = canvas.toDataURL('image/jpeg', quality);
+                        }
+                        resolve({
+                            dataUrl,
+                            originalKb: Math.round(file.size / 1024),
+                            compressedKb: Math.round((dataUrl.length * 3) / 4 / 1024)
+                        });
+                    };
+                    img.onerror = reject;
+                    img.src = ev.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleBmnPhotoSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                const res = await compressImageFile(file, 640, 0.72);
+                currentBmnPhotoDataUrl = res.dataUrl;
+                updateModalPhotoPreview(res.dataUrl, `${res.originalKb} KB -> ${res.compressedKb} KB`);
+                showToast(`Foto berhasil dikompresi (${res.compressedKb} KB)!`);
+            } catch (err) {
+                showToast('Gagal memproses file gambar.', 'error');
+            }
+            event.target.value = '';
+        }
+
+        function updateModalPhotoPreview(dataUrl, sizeLabel = '') {
+            const box = document.getElementById('bmn-foto-preview-box');
+            const badge = document.getElementById('foto-compress-badge');
+            const removeBtn = document.getElementById('btn-remove-bmn-foto');
+            if (dataUrl) {
+                box.innerHTML = `<img src="${dataUrl}" alt="Preview" class="w-full h-full object-cover">`;
+                removeBtn.classList.remove('hidden');
+                if (sizeLabel) {
+                    badge.textContent = sizeLabel;
+                    badge.classList.remove('hidden');
+                }
+            } else {
+                box.innerHTML = `<i data-lucide="image" class="w-7 h-7 text-slate-300"></i>`;
+                removeBtn.classList.add('hidden');
+                badge.classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        function removeBmnPhoto() {
+            currentBmnPhotoDataUrl = '';
+            updateModalPhotoPreview('');
+        }
+
+        function openPhotoLightbox(bmnId) {
+            const item = window.appState.bmn.find(b => b.id === bmnId);
+            if (!item || !item.foto) return;
+            document.getElementById('lightbox-title').textContent = item.nama;
+            document.getElementById('lightbox-subtitle').textContent = `${item.kode} | NUP ${item.nup} | ${item.merk || '-'}`;
+            document.getElementById('lightbox-img').src = item.foto;
+            document.getElementById('lightbox-meta').textContent = `Ruang: ${item.lokasi || '-'} • Kondisi: ${item.kondisi || 'Baik'}`;
+
+            const modal = document.getElementById('modal-photo-lightbox');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closePhotoLightbox() {
+            const modal = document.getElementById('modal-photo-lightbox');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==========================================
+        // DAFTAR BARANG RUANGAN (DBR) & LAPORAN USER
+        // ==========================================
+        function getAllUniqueRooms() {
+            const set = new Set(window.appState.rooms || []);
+            (window.appState.bmn || []).forEach(b => {
+                if (b.lokasi && b.lokasi.trim()) set.add(b.lokasi.trim());
+            });
+            return Array.from(set);
+        }
+
+        function syncRoomSelectors() {
+            const rooms = getAllUniqueRooms();
+            const datalist = document.getElementById('ruangan-datalist');
+            if (datalist) {
+                datalist.innerHTML = rooms.map(r => `<option value="${r}">`).join('');
+            }
+            const filterSel = document.getElementById('bmn-filter-ruangan');
+            if (filterSel) {
+                const prev = filterSel.value;
+                filterSel.innerHTML = `<option value="">Semua Ruangan</option>` +
+                    rooms.map(r => `<option value="${r}">${r}</option>`).join('');
+                if (prev) filterSel.value = prev;
+            }
+        }
+
+        function renderDbrSection() {
+            const grid = document.getElementById('dbr-rooms-grid');
+            if (!grid) return;
+
+            const rooms = getAllUniqueRooms();
+            const pendingReports = getPendingReports();
+
+            // Render Pending Reports Banner
+            const pendingPanel = document.getElementById('dbr-pending-reports-panel');
+            const pendingList = document.getElementById('dbr-pending-reports-list');
+            const pendingCount = document.getElementById('dbr-pending-reports-count');
+            if (pendingReports.length > 0) {
+                pendingPanel.classList.remove('hidden');
+                pendingCount.textContent = `${pendingReports.length} Laporan Aktif`;
+                pendingList.innerHTML = pendingReports.map(rep => `
+                    <div class="bg-white border border-rose-200 rounded-xl p-3.5 shadow-sm flex flex-col justify-between gap-2">
+                        <div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2 py-0.5 bg-rose-100 text-rose-800 text-[10px] font-extrabold rounded">${rep.jenis}</span>
+                                <span class="text-[11px] text-slate-400">${formatTanggalIndo(rep.tanggal)}</span>
+                            </div>
+                            <div class="font-bold text-sm text-slate-900 mt-1">${rep.barangNama} (NUP ${rep.barangNup})</div>
+                            <div class="text-xs text-navy-700 font-medium">Ruang: ${rep.ruangan} &bull; Pelapor: ${rep.pelapor}</div>
+                            <p class="text-xs text-slate-600 mt-1 bg-slate-50 p-2 rounded-lg border border-slate-100">"${rep.keterangan}"</p>
+                            ${rep.foto ? `<img src="${rep.foto}" class="mt-2 h-16 w-24 object-cover rounded-lg border border-slate-200">` : ''}
+                        </div>
+                        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                            <button onclick="resolveItemReport('${rep.id}', 'rejected')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg">Tolak</button>
+                            <button onclick="resolveItemReport('${rep.id}', 'approved')" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg">Setujui &amp; Update Master</button>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                pendingPanel.classList.add('hidden');
+            }
+
+            // Render Rooms Grid
+            grid.innerHTML = rooms.map(room => {
+                const items = window.appState.bmn.filter(b => (b.lokasi || '').trim() === room);
+                const pj = getRoomPj(room);
+                const isSelected = selectedDbrRoom === room;
+                const roomPending = pendingReports.filter(r => r.ruangan === room).length;
+
+                return `
+                    <div onclick="selectDbrRoom('${room.replace(/'/g, "\\'")}')" class="cursor-pointer bg-white rounded-2xl border-2 ${isSelected ? 'border-navy-900 ring-2 ring-navy-900/10' : 'border-slate-200 hover:border-amber-400'} p-4 shadow-sm transition flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="p-2 bg-amber-50 text-amber-600 rounded-xl">
+                                    <i data-lucide="door-open" class="w-5 h-5"></i>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    ${roomPending > 0 ? `<span class="px-2 py-0.5 bg-rose-600 text-white text-[10px] font-bold rounded-full animate-pulse">${roomPending} Laporan</span>` : ''}
+                                    <span class="px-2.5 py-1 bg-navy-50 text-navy-900 text-xs font-bold rounded-lg">${items.length} Unit</span>
+                                </div>
+                            </div>
+                            <h3 class="font-bold text-base text-slate-900 mt-3">${room}</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">PJ: <strong class="text-slate-700">${pj ? pj.nama : 'Belum ditetapkan'}</strong></p>
+                        </div>
+                        <div class="flex items-center justify-between pt-3 border-t border-slate-100" onclick="event.stopPropagation()">
+                            <button onclick="openQrModal('${room.replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-navy-900 text-xs font-bold rounded-lg flex items-center gap-1">
+                                <i data-lucide="qr-code" class="w-3.5 h-3.5"></i> QR Ruangan
+                            </button>
+                            <button onclick="openDbrSignModal('${room.replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold rounded-lg flex items-center gap-1">
+                                <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak DBR
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (selectedDbrRoom) {
+                renderSelectedDbrDetail(selectedDbrRoom);
+            }
+            lucide.createIcons();
+        }
+
+        function selectDbrRoom(roomName) {
+            selectedDbrRoom = roomName;
+            renderDbrSection();
+        }
+
+        function renderSelectedDbrDetail(roomName) {
+            const panel = document.getElementById('dbr-detail-panel');
+            panel.classList.remove('hidden');
+            document.getElementById('dbr-detail-title').textContent = roomName;
+
+            const pjSelect = document.getElementById('dbr-pj-select');
+            const currentPj = getRoomPj(roomName);
+            pjSelect.innerHTML = `<option value="">-- Pilih Penanggung Jawab Ruangan --</option>` +
+                window.appState.pegawai.map(p => `<option value="${p.id}" ${currentPj && currentPj.id === p.id ? 'selected' : ''}>${p.nama}</option>`).join('');
+
+            document.getElementById('dbr-btn-qr').onclick = () => openQrModal(roomName);
+            document.getElementById('dbr-btn-print').onclick = () => openDbrSignModal(roomName);
+
+            const items = window.appState.bmn.filter(b => (b.lokasi || '').trim() === roomName);
+            const tbody = document.getElementById('dbr-detail-table');
+            if (!items.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada barang BMN terdaftar pada ruangan ini.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = items.map((item, idx) => {
+                const badgeKondisi = item.kondisi === 'Baik'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : (item.kondisi === 'Rusak Ringan' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 text-center text-xs font-semibold text-slate-500">${idx + 1}</td>
+                        <td class="py-3 px-4 font-mono text-xs">
+                            <div class="font-bold text-navy-900">${item.kode}</div>
+                            <div class="text-slate-500">NUP: ${item.nup}</div>
+                        </td>
+                        <td class="py-3 px-4">
+                            <div class="font-semibold text-slate-900">${item.nama}</div>
+                            <div class="text-xs text-slate-500">${item.merk || '-'}</div>
+                        </td>
+                        <td class="py-3 px-4 text-xs text-slate-600">${item.tahun || '-'}</td>
+                        <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${badgeKondisi}">${item.kondisi || 'Baik'}</span></td>
+                        <td class="py-3 px-4 text-xs text-slate-700">${item.pemegang || '-'}</td>
+                        <td class="py-3 px-4 text-right">
+                            <button onclick="openReportModal('${item.id}')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold rounded-lg">
+                                Update / Lapor
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function saveRoomPj() {
+            if (!selectedDbrRoom) return;
+            const pjId = document.getElementById('dbr-pj-select').value;
+            await window.dbService.saveRoomMeta(selectedDbrRoom, { pjId });
+            showToast(`Penanggung Jawab ${selectedDbrRoom} berhasil diperbarui!`);
+        }
+
+        // ==========================================
+        // PUBLIC QR ROOM VIEW & ITEM CONDITION REPORT
+        // ==========================================
+        function checkUrlRoutingMode() {
+            const params = new URLSearchParams(window.location.search);
+            const mode = params.get('mode');
+            const ruangan = params.get('ruangan');
+            if (mode === 'dbr' && ruangan) {
+                enterQrPublicMode(ruangan);
+            }
+        }
+
+        function enterQrPublicMode(roomName) {
+            currentQrRoomName = roomName;
+            document.getElementById('admin-app-view').classList.add('hidden');
+            const pubView = document.getElementById('qr-public-view');
+            pubView.classList.remove('hidden');
+            pubView.classList.add('flex');
+
+            const s = window.appState.settings;
+            document.getElementById('qr-public-instansi').textContent = `${s.kementerian} - ${s.satker}`;
+            document.getElementById('qr-public-room-title').textContent = roomName;
+
+            const pj = getRoomPj(roomName);
+            document.getElementById('qr-public-pj-name').textContent = pj ? `${pj.nama} (NIP. ${pj.nip})` : 'Belum ditetapkan';
+
+            renderQrPublicRoom();
+            lucide.createIcons();
+        }
+
+        function exitQrPublicMode() {
+            const urlObj = new URL(window.location.href);
+            urlObj.searchParams.delete('mode');
+            urlObj.searchParams.delete('ruangan');
+            window.history.replaceState({}, '', urlObj.toString());
+
+            const pubView = document.getElementById('qr-public-view');
+            pubView.classList.add('hidden');
+            pubView.classList.remove('flex');
+            document.getElementById('admin-app-view').classList.remove('hidden');
+            refreshAllUI();
+        }
+
+        function renderQrPublicRoom() {
+            const search = (document.getElementById('qr-public-search')?.value || '').toLowerCase();
+            const roomItems = window.appState.bmn.filter(b =>
+                (b.lokasi || '').trim().toLowerCase() === currentQrRoomName.trim().toLowerCase()
+            );
+            document.getElementById('qr-public-room-count').textContent = `${roomItems.length} Unit`;
+
+            const filtered = roomItems.filter(b =>
+                !search ||
+                (b.nama || '').toLowerCase().includes(search) ||
+                (b.kode || '').toLowerCase().includes(search) ||
+                String(b.nup || '').toLowerCase().includes(search) ||
+                (b.pemegang || '').toLowerCase().includes(search)
+            );
+
+            const listEl = document.getElementById('qr-public-items-list');
+            if (!filtered.length) {
+                listEl.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-sm text-slate-400 border border-slate-200">Tidak ada barang BMN ditemukan pada ruangan ini.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map((item, idx) => {
+                const badgeKondisi = item.kondisi === 'Baik'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : (item.kondisi === 'Rusak Ringan' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-xl bg-navy-900 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                                ${idx + 1}
+                            </div>
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-mono text-xs font-bold text-navy-800">${item.kode} &bull; NUP ${item.nup}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeKondisi}">${item.kondisi || 'Baik'}</span>
+                                </div>
+                                <h3 class="font-bold text-base text-slate-900 mt-0.5">${item.nama}</h3>
+                                <p class="text-xs text-slate-500">${item.merk || '-'} &bull; Tahun ${item.tahun || '-'} &bull; Pemegang: <strong>${item.pemegang || '-'}</strong></p>
+                            </div>
+                        </div>
+                        <button onclick="openReportModal('${item.id}')" class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shrink-0 transition">
+                            <i data-lucide="alert-circle" class="w-4 h-4"></i> Update / Lapor
+                        </button>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function openReportModal(bmnId) {
+            const item = window.appState.bmn.find(b => b.id === bmnId);
+            if (!item) return;
+            document.getElementById('report-bmn-id').value = item.id;
+            document.getElementById('report-modal-item-name').textContent = item.nama;
+            document.getElementById('report-modal-item-meta').textContent = `${item.kode} | NUP ${item.nup} | Ruang: ${item.lokasi}`;
+            document.getElementById('report-keterangan').value = '';
+            currentReportPhotoDataUrl = '';
+            document.getElementById('report-foto-preview').innerHTML = `<i data-lucide="camera" class="w-5 h-5 text-slate-300"></i>`;
+
+            const pj = getRoomPj(item.lokasi);
+            document.getElementById('report-pelapor').value = pj ? pj.nama : '';
+
+            const modal = document.getElementById('modal-report-item');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeReportModal() {
+            const modal = document.getElementById('modal-report-item');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function handleReportPhotoSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                const res = await compressImageFile(file, 540, 0.7);
+                currentReportPhotoDataUrl = res.dataUrl;
+                document.getElementById('report-foto-preview').innerHTML = `<img src="${res.dataUrl}" class="w-full h-full object-cover">`;
+            } catch (e) {
+                showToast('Gagal memproses foto bukti.', 'error');
+            }
+            event.target.value = '';
+        }
+
+        async function submitItemReport(e) {
+            e.preventDefault();
+            const bmnId = document.getElementById('report-bmn-id').value;
+            const item = window.appState.bmn.find(b => b.id === bmnId);
+            if (!item) return;
+
+            const reportId = 'rep-' + Date.now();
+            const jenis = document.getElementById('report-jenis').value;
+            const reportData = {
+                tanggal: new Date().toISOString().split('T')[0],
+                bmnId: item.id,
+                barangKode: item.kode,
+                barangNup: item.nup,
+                barangNama: item.nama,
+                ruangan: item.lokasi || currentQrRoomName,
+                jenis,
+                pelapor: document.getElementById('report-pelapor').value.trim(),
+                keterangan: document.getElementById('report-keterangan').value.trim(),
+                foto: currentReportPhotoDataUrl || '',
+                status: 'pending'
+            };
+
+            await window.dbService.saveItem('reports', reportId, reportData);
+            closeReportModal();
+            refreshAllUI();
+            showToast('Laporan kondisi barang berhasil dikirim ke Admin BMN!');
+        }
+
+        async function resolveItemReport(reportId, action) {
+            const rep = (window.appState.reports || []).find(r => r.id === reportId);
+            if (!rep) return;
+
+            await window.dbService.saveItem('reports', reportId, { status: action });
+
+            if (action === 'approved' && rep.bmnId) {
+                let kondisiBaru = 'Baik';
+                if (rep.jenis.includes('Rusak Ringan')) kondisiBaru = 'Rusak Ringan';
+                else if (rep.jenis.includes('Rusak Berat')) kondisiBaru = 'Rusak Berat';
+                else if (rep.jenis.includes('Hilang')) kondisiBaru = 'Rusak Berat';
+
+                const updatePayload = { kondisi: kondisiBaru };
+                if (rep.jenis.includes('Hilang')) {
+                    updatePayload.status = 'Dalam Penelusuran (Hilang)';
+                }
+                if (rep.foto) {
+                    updatePayload.foto = rep.foto;
+                }
+                await window.dbService.saveItem('bmn', rep.bmnId, updatePayload);
+                showToast('Laporan disetujui & Master Data BMN diperbarui!');
+            } else {
+                showToast('Laporan ditolak / diarsipkan.', 'info');
+            }
+            refreshAllUI();
+        }
+
+        // ==========================================
+        // DIGITAL SIGNATURE PAD & PRINT DBR
+        // ==========================================
+        function initSignaturePad(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = (rect.width || 280) * dpr;
+            canvas.height = (rect.height || 140) * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#0f172a';
+
+            let drawing = false;
+            let hasStrokes = false;
+
+            const getPos = (ev) => {
+                const r = canvas.getBoundingClientRect();
+                const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+                const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+                return { x: clientX - r.left, y: clientY - r.top };
+            };
+
+            const startDraw = (ev) => {
+                drawing = true;
+                hasStrokes = true;
+                const pos = getPos(ev);
+                ctx.beginPath();
+                ctx.moveTo(pos.x, pos.y);
+            };
+            const moveDraw = (ev) => {
+                if (!drawing) return;
+                if (ev.cancelable) ev.preventDefault();
+                const pos = getPos(ev);
+                ctx.lineTo(pos.x, pos.y);
+                ctx.stroke();
+            };
+            const endDraw = () => { drawing = false; };
+
+            canvas.onmousedown = startDraw;
+            canvas.onmousemove = moveDraw;
+            window.addEventListener('mouseup', endDraw);
+            canvas.ontouchstart = startDraw;
+            canvas.ontouchmove = moveDraw;
+            canvas.ontouchend = endDraw;
+
+            signaturePads[canvasId] = {
+                canvas,
+                ctx,
+                clear: () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    hasStrokes = false;
+                },
+                isSigned: () => hasStrokes
+            };
+        }
+
+        function clearSignaturePad(canvasId) {
+            if (signaturePads[canvasId]) {
+                signaturePads[canvasId].clear();
+            }
+        }
+
+        function openDbrSignModal(roomName) {
+            signingRoomName = roomName;
+            document.getElementById('sign-modal-room-title').textContent = roomName;
+
+            const pegawaiOptions = window.appState.pegawai.map(p =>
+                `<option value="${p.id}">${p.nama} (${p.jabatan})</option>`
+            ).join('');
+
+            const pengurusSel = document.getElementById('sign-pengurus-select');
+            const pjSel = document.getElementById('sign-pj-select');
+            pengurusSel.innerHTML = pegawaiOptions;
+            pjSel.innerHTML = pegawaiOptions;
+
+            const pengurusDefault = window.appState.pegawai.find(p => (p.jabatan || '').toLowerCase().includes('pengurus barang')) || window.appState.pegawai[1] || window.appState.pegawai[0];
+            if (pengurusDefault) pengurusSel.value = pengurusDefault.id;
+
+            const pjDefault = getRoomPj(roomName) || window.appState.pegawai[0];
+            if (pjDefault) pjSel.value = pjDefault.id;
+
+            const modal = document.getElementById('modal-dbr-sign');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            setTimeout(() => {
+                initSignaturePad('pad-pengurus');
+                initSignaturePad('pad-pj');
+            }, 50);
+            lucide.createIcons();
+        }
+
+        function closeDbrSignModal() {
+            const modal = document.getElementById('modal-dbr-sign');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmAndPrintDbr(useDigitalSign) {
+            const pengurus = window.appState.pegawai.find(p => p.id === document.getElementById('sign-pengurus-select').value);
+            const pj = window.appState.pegawai.find(p => p.id === document.getElementById('sign-pj-select').value);
+
+            const sigPengurus = (useDigitalSign && signaturePads['pad-pengurus']?.isSigned())
+                ? signaturePads['pad-pengurus'].canvas.toDataURL() : '';
+            const sigPj = (useDigitalSign && signaturePads['pad-pj']?.isSigned())
+                ? signaturePads['pad-pj'].canvas.toDataURL() : '';
+
+            const s = window.appState.settings;
+            const items = window.appState.bmn.filter(b => (b.lokasi || '').trim() === signingRoomName);
+
+            const rowsHtml = items.length ? items.map((item, idx) => `
+                <tr>
+                    <td style="border: 1px solid #000; padding: 5px; text-align: center;">${idx + 1}</td>
+                    <td style="border: 1px solid #000; padding: 5px; font-family: monospace;">${item.kode}</td>
+                    <td style="border: 1px solid #000; padding: 5px; text-align: center;">${item.nup}</td>
+                    <td style="border: 1px solid #000; padding: 5px;">${item.nama}</td>
+                    <td style="border: 1px solid #000; padding: 5px;">${item.merk || '-'}</td>
+                    <td style="border: 1px solid #000; padding: 5px; text-align: center;">${item.tahun || '-'}</td>
+                    <td style="border: 1px solid #000; padding: 5px; text-align: center;">${item.kondisi || 'Baik'}</td>
+                    <td style="border: 1px solid #000; padding: 5px;">${item.pemegang || '-'}</td>
+                </tr>
+            `).join('') : `<tr><td colspan="8" style="border: 1px solid #000; padding: 12px; text-align: center;">Tidak ada aset terdaftar pada ruangan ini.</td></tr>`;
+
+            const html = `
+                <div style="font-family: 'Times New Roman', serif; color: #000;">
+                    <div style="text-align: center; border-bottom: 3px double #000; padding-bottom: 10px; margin-bottom: 18px;">
+                        <div style="font-size: 13pt; font-weight: bold; text-transform: uppercase;">${s.kementerian}</div>
+                        <div style="font-size: 11pt; font-weight: bold; text-transform: uppercase;">${s.satker}</div>
+                        <div style="font-size: 9.5pt;">${s.alamat}</div>
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <div style="font-size: 13pt; font-weight: bold; text-decoration: underline;">DAFTAR BARANG RUANGAN (DBR)</div>
+                        <div style="font-size: 11pt; font-weight: bold; margin-top: 4px;">NAMA RUANGAN: ${signingRoomName.toUpperCase()}</div>
+                        <div style="font-size: 9.5pt;">Kode Satker: ${s.kodeSatker || '700018'}</div>
+                    </div>
+
+                    <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 9.5pt;">
+                        <thead>
+                            <tr style="background-color: #f1f5f9;">
+                                <th style="border: 1px solid #000; padding: 5px; width: 30px;">No</th>
+                                <th style="border: 1px solid #000; padding: 5px;">Kode Barang</th>
+                                <th style="border: 1px solid #000; padding: 5px; width: 45px;">NUP</th>
+                                <th style="border: 1px solid #000; padding: 5px;">Nama Barang</th>
+                                <th style="border: 1px solid #000; padding: 5px;">Merk / Tipe</th>
+                                <th style="border: 1px solid #000; padding: 5px; width: 50px;">Tahun</th>
+                                <th style="border: 1px solid #000; padding: 5px; width: 75px;">Kondisi</th>
+                                <th style="border: 1px solid #000; padding: 5px;">Pemegang / Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+
+                    <table style="width: 100%; margin-top: 24px; text-align: center; font-size: 10.5pt;">
+                        <tr>
+                            <td style="width: 50%; vertical-align: top;">
+                                Mengetahui,<br>Pengurus Barang Pengguna,<br>
+                                <div style="height: 68px; display: flex; align-items: center; justify-content: center;">
+                                    ${sigPengurus ? `<img src="${sigPengurus}" style="max-height: 64px; max-width: 180px;" />` : ''}
+                                </div>
+                                <u><strong>${pengurus ? pengurus.nama : '........................................'}</strong></u><br>
+                                NIP. ${pengurus ? pengurus.nip : '..............................'}
+                            </td>
+                            <td style="width: 50%; vertical-align: top;">
+                                ${s.kota}, ${formatTanggalIndo(new Date().toISOString().split('T')[0])}<br>
+                                Penanggung Jawab Ruangan,<br>
+                                <div style="height: 68px; display: flex; align-items: center; justify-content: center;">
+                                    ${sigPj ? `<img src="${sigPj}" style="max-height: 64px; max-width: 180px;" />` : ''}
+                                </div>
+                                <u><strong>${pj ? pj.nama : '........................................'}</strong></u><br>
+                                NIP. ${pj ? pj.nip : '..............................'}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            `;
+            closeDbrSignModal();
+            openPrintModal(html);
+        }
+
+        // ==========================================
+        // DASHBOARD KPI, TOAST & MASTER UI REFRESH
+        // ==========================================
+        function updateDashboardStats() {
+            const bmnList = window.appState.bmn || [];
+            const totalNilai = bmnList.reduce((sum, b) => sum + (Number(b.nilai) || 0), 0);
+            const totalBaik = bmnList.filter(b => (b.kondisi || 'Baik') === 'Baik').length;
+            const totalRuang = getAllUniqueRooms().length;
+            const totalBast = (window.appState.bast || []).length;
+            const totalSip = (window.appState.sip || []).length;
+
+            const s = window.appState.settings;
+            const subEl = document.getElementById('dashboard-instansi-subtitle');
+            if (subEl) subEl.textContent = `${s.kementerian} — ${s.satker}`;
+
+            document.getElementById('stat-total-bmn').textContent = bmnList.length;
+            document.getElementById('stat-bmn-baik').textContent = totalBaik;
+            document.getElementById('stat-total-nilai').textContent = formatRupiah(totalNilai);
+            document.getElementById('stat-total-ruangan').textContent = totalRuang;
+            document.getElementById('stat-total-dokumen').textContent = totalBast + totalSip;
+            document.getElementById('stat-total-bast').textContent = totalBast;
+            document.getElementById('stat-total-sip').textContent = totalSip;
+
+            // Pending reports alert on Dashboard & Navbar
+            const pending = getPendingReports();
+            const navBadge = document.getElementById('nav-report-badge');
+            const dashAlert = document.getElementById('dashboard-alert-reports');
+            if (pending.length > 0) {
+                navBadge.textContent = pending.length;
+                navBadge.classList.remove('hidden');
+                dashAlert.classList.remove('hidden');
+                document.getElementById('dashboard-alert-reports-sub').textContent =
+                    `Terdapat ${pending.length} laporan baru dari user DBR ruangan yang menunggu verifikasi Admin.`;
+            } else {
+                navBadge.classList.add('hidden');
+                dashAlert.classList.add('hidden');
+            }
+
+            // Recent BAST & SIP on Dashboard
+            const recentBastEl = document.getElementById('dashboard-recent-bast');
+            if (recentBastEl) {
+                recentBastEl.innerHTML = totalBast
+                    ? window.appState.bast.slice(-3).reverse().map(b => `
+                        <div class="py-2.5 flex items-center justify-between text-xs">
+                            <div>
+                                <div class="font-bold text-slate-800">${b.nomor}</div>
+                                <div class="text-slate-500">${b.pihak2?.nama} &bull; ${b.ruanganTujuan || '-'}</div>
+                            </div>
+                            <span class="text-slate-400">${formatTanggalIndo(b.tanggal)}</span>
+                        </div>
+                    `).join('')
+                    : `<div class="py-6 text-center text-xs text-slate-400">Belum ada transaksi BAST.</div>`;
+            }
+
+            const recentSipEl = document.getElementById('dashboard-recent-sip');
+            if (recentSipEl) {
+                recentSipEl.innerHTML = totalSip
+                    ? window.appState.sip.slice(-3).reverse().map(sp => `
+                        <div class="py-2.5 flex items-center justify-between text-xs">
+                            <div>
+                                <div class="font-bold text-slate-800">${sp.nomor}</div>
+                                <div class="text-slate-500">${sp.barang?.nama} &bull; ${sp.pegawai?.nama}</div>
+                            </div>
+                            <span class="text-slate-400">${formatTanggalIndo(sp.tanggal)}</span>
+                        </div>
+                    `).join('')
+                    : `<div class="py-6 text-center text-xs text-slate-400">Belum ada Surat Izin Penggunaan.</div>`;
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const bgClass = type === 'error'
+                ? 'bg-rose-600 text-white'
+                : (type === 'info' ? 'bg-navy-900 text-white' : 'bg-emerald-600 text-white');
+            toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 pointer-events-auto transition-all duration-300`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        window.refreshAllUI = function() {
+            syncRoomSelectors();
+            populateDropdowns();
+            updateDashboardStats();
+            renderBmnTable();
+            renderDbrSection();
+            renderBastHistory();
+            renderSipHistory();
+            renderPegawaiTable();
+            loadSettingsToForm();
+
+            const bastContainer = document.getElementById('bast-items-container');
+            if (bastContainer && bastContainer.children.length === 0) {
+                addBastExistingItemRow();
+            }
+
+            if (!document.getElementById('qr-public-view').classList.contains('hidden')) {
+                renderQrPublicRoom();
+            }
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        };
     </script>
 </body>
 </html>
