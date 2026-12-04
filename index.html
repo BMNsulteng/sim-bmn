@@ -180,7 +180,7 @@
                             <i data-lucide="tv" class="w-5 h-5"></i>
                         </div>
                         <div>
-                            <h1 class="font-display font-extrabold text-white text-sm leading-tight">SIM-BMN TVRI</h1>
+                            <h1 class="font-display font-extrabold text-sm text-white leading-tight">SIM-BMN TVRI</h1>
                             <p class="text-[10px] text-amber-300 font-semibold">Sulawesi Tengah</p>
                         </div>
                     </div>
@@ -241,9 +241,6 @@
                         <p class="text-xs text-slate-500">LPP TVRI Stasiun Sulawesi Tengah &bull; Satker 117011800700231000KD</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                        <button onclick="openQrLabelScannerModal()" class="px-3.5 py-2 bg-amber-400 hover:bg-amber-500 text-navy-950 font-extrabold rounded-xl text-xs shadow flex items-center gap-1.5">
-                            <i data-lucide="scan-line" class="w-4 h-4"></i> Simulasi Scan QR Barang
-                        </button>
                         <button onclick="openBmnModal()" class="px-3.5 py-2 bg-navy-900 hover:bg-navy-800 text-white font-bold rounded-xl text-xs shadow flex items-center gap-1.5">
                             <i data-lucide="plus" class="w-4 h-4 text-amber-400"></i> Tambah Aset BMN
                         </button>
@@ -279,8 +276,8 @@
                     <!-- Pie Chart Kondisi -->
                     <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
                         <div>
-                            <h3 class="font-bold text-navy-900 text-sm">Distribusi Kondisi Barang (Pie Chart)</h3>
-                            <p class="text-[11px] text-slate-500">Proporsi Baik, Rusak Ringan, Rusak Berat, dan Hilang</p>
+                            <h3 class="font-bold text-navy-900 text-sm">Grafik Kondisi Aset BMN</h3>
+                            <p class="text-[11px] text-slate-500">Proporsi Baik, Rusak Ringan, Rusak Berat & Hilang</p>
                         </div>
                         <div class="my-4 flex flex-col sm:flex-row items-center justify-center gap-5">
                             <div id="kondisi-pie-chart" class="w-44 h-44 shrink-0 flex items-center justify-center"></div>
@@ -372,11 +369,11 @@
             <section id="tab-dbr" class="tab-section hidden space-y-5">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 class="font-display text-xl font-extrabold text-navy-900">Daftar Barang Ruangan (DBR) & QR Pintu</h2>
-                        <p class="text-xs text-slate-500">Kelola PJ Ruangan, lihat list DBR langsung, dan cetak QR Code pintu ruangan</p>
+                        <h2 class="font-display text-xl font-extrabold text-navy-900">Daftar Barang Ruangan (DBR) & Kelola Ruangan</h2>
+                        <p class="text-xs text-slate-500">Tambah, edit, hapus ruangan, atur penempatan barang ruangan, dan cetak QR pintu ruangan</p>
                     </div>
                     <button onclick="openAddRoomModal()" class="px-3.5 py-2 bg-navy-900 hover:bg-navy-800 text-white font-bold rounded-xl text-xs shadow flex items-center gap-1.5">
-                        <i data-lucide="plus" class="w-4 h-4 text-amber-400"></i> Tambah / Atur PJ Ruangan
+                        <i data-lucide="plus" class="w-4 h-4 text-amber-400"></i> Tambah Ruangan Baru
                     </button>
                 </div>
 
@@ -458,8 +455,8 @@
                             <input id="bast-nomor" type="text" required placeholder="Contoh: 012/BAST-BMN/TVRI-ST/2026" class="w-full px-3 py-2 rounded-xl border border-slate-300">
                         </div>
                         <div>
-                            <label class="block font-bold text-slate-700 mb-1">Tanggal BAST *</label>
-                            <input id="bast-tanggal" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                            <label class="block font-bold text-slate-700 mb-1">Tanggal BAST (dd/mm/yyyy) *</label>
+                            <input id="bast-tanggal" type="text" inputmode="numeric" maxlength="10" required placeholder="dd/mm/yyyy" oninput="formatDateInputDDMMYYYY(this)" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">Ruangan Tujuan Penempatan</label>
@@ -555,8 +552,8 @@
                             <input id="sip-nomor" type="text" required placeholder="Contoh: 008/SIP-BMN/TVRI-ST/2026" class="w-full px-3 py-2 rounded-xl border border-slate-300">
                         </div>
                         <div>
-                            <label class="block font-bold text-slate-700 mb-1">Tanggal SIP *</label>
-                            <input id="sip-tanggal" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                            <label class="block font-bold text-slate-700 mb-1">Tanggal SIP (dd/mm/yyyy) *</label>
+                            <input id="sip-tanggal" type="text" inputmode="numeric" maxlength="10" required placeholder="dd/mm/yyyy" oninput="formatDateInputDDMMYYYY(this)" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">Keperluan Penggunaan *</label>
@@ -944,37 +941,38 @@
                     <button type="button" onclick="document.getElementById('public-action-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 font-bold rounded-xl">Batal</button>
                     <button type="submit" class="px-4 py-2 bg-navy-900 text-white font-bold rounded-xl">Kirim Laporan</button>
                 </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ==================== MODAL RINCIAN TIKET PEMELIHARAAN ==================== -->
-    <div id="ticket-detail-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
+    <!-- ==================== MODAL TAMBAH / EDIT RUANGAN & PENEMPATAN BARANG ==================== -->
+    <div id="room-pj-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
             <div class="bg-navy-900 text-white px-5 py-4 flex items-center justify-between">
-                <h3 class="font-bold text-sm">Rincian Tiket Pemeliharaan</h3>
-                <button onclick="document.getElementById('ticket-detail-modal').classList.add('hidden')" class="text-slate-300 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <div id="ticket-detail-body" class="p-5 space-y-3 text-xs max-h-[80vh] overflow-y-auto"></div>
-        </div>
-    </div>
-
-    <!-- ==================== MODAL TAMBAH / ATUR PJ RUANGAN ==================== -->
-    <div id="room-pj-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div class="bg-navy-900 text-white px-5 py-4 flex items-center justify-between">
-                <h3 class="font-bold text-sm">Atur Ruangan & Penanggung Jawab (PJ)</h3>
+                <div>
+                    <h3 id="room-modal-title" class="font-bold text-sm">Tambah Ruangan & Penanggung Jawab (PJ)</h3>
+                    <p class="text-[11px] text-amber-300">Kelola identitas ruangan, PJ, dan daftar barang di dalamnya</p>
+                </div>
                 <button onclick="document.getElementById('room-pj-modal').classList.add('hidden')" class="text-slate-300 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <form onsubmit="handleSaveRoomPj(event)" class="p-5 space-y-3 text-xs">
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Nama Ruangan *</label>
-                    <input id="m-room-name" type="text" required placeholder="Contoh: Ruang Master Control (MCR)" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            <form onsubmit="handleSaveRoomPj(event)" class="p-5 space-y-3 text-xs max-h-[82vh] overflow-y-auto">
+                <input type="hidden" id="m-room-old-name">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Nama Ruangan *</label>
+                        <input id="m-room-name" type="text" required placeholder="Contoh: Ruang Master Control (MCR)" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Penanggung Jawab Ruangan *</label>
+                        <select id="m-room-pj-select" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+                    </div>
                 </div>
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Penanggung Jawab Ruangan *</label>
-                    <select id="m-room-pj-select" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="font-bold text-navy-900">Kelola Penempatan Barang BMN di Ruangan Ini</label>
+                        <input id="m-room-bmn-search" oninput="renderRoomAssignChecklist()" type="text" placeholder="Cari barang / kode / NUP..." class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-[11px] w-48">
+                    </div>
+                    <p class="text-[10px] text-slate-500">Centang barang yang ditempatkan di ruangan ini (otomatis berstatus DBR).</p>
+                    <div id="m-room-bmn-checklist" class="max-h-48 overflow-y-auto divide-y divide-slate-200 bg-white rounded-xl border border-slate-200 p-2 space-y-1"></div>
                 </div>
+
                 <div class="pt-2 flex justify-end gap-2">
                     <button type="button" onclick="document.getElementById('room-pj-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 font-bold rounded-xl">Batal</button>
                     <button type="submit" class="px-4 py-2 bg-navy-900 text-white font-bold rounded-xl">Simpan Ruangan</button>
@@ -1029,6 +1027,36 @@
         window.currentQrRoomUrl = "";
 
         // ==================== UTILITAS TANGGAL, FORMATTER & TOAST ====================
+        function getTodayDDMMYYYY() {
+            const d = new Date();
+            const dd = String(d.getDate()).padStart(2, "0");
+            const mm = String(d.getMonth() + 1).padStart(2, "0");
+            const yyyy = d.getFullYear();
+            return `${dd}/${mm}/${yyyy}`;
+        }
+
+        window.formatDateInputDDMMYYYY = function(el) {
+            let digits = String(el.value || "").replace(/\D/g, "").slice(0, 8);
+            if (digits.length > 4) {
+                el.value = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+            } else if (digits.length > 2) {
+                el.value = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+            } else {
+                el.value = digits;
+            }
+        };
+
+        function isValidDDMMYYYY(str) {
+            const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(str || "").trim());
+            if (!m) return false;
+            const dd = parseInt(m[1], 10);
+            const mm = parseInt(m[2], 10);
+            const yyyy = parseInt(m[3], 10);
+            if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return false;
+            const dt = new Date(yyyy, mm - 1, dd);
+            return dt.getFullYear() === yyyy && dt.getMonth() === mm - 1 && dt.getDate() === dd;
+        }
+
         function formatTanggalDDMMYYYY(dateStr) {
             if (!dateStr) return "-";
             if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateStr)) return dateStr;
@@ -1464,7 +1492,7 @@
         };
 
         // ==================== MASTER DATA BMN (SATKER TERKUNCI, NUP LANJUT, PMK, KMK) ====================
-        function getKmkMasaManfaatInfo(kodeBarang, tglPerolehan, nilaiPerolehan) {
+        function getKmkMasaManfaatInfo(kodeBarang, tglPerolehan, nilaiPerolehan, nilaiBukuOverride = null) {
             const ref = PMK_KODEFIKASI_BMN.find(p => p.kode === kodeBarang);
             const masa = ref ? ref.masaManfaat : 5;
             const tahunPerolehan = tglPerolehan ? parseInt(String(tglPerolehan).split("-")[0], 10) : new Date().getFullYear();
@@ -1472,7 +1500,10 @@
             const umur = Math.max(0, tahunSekarang - tahunPerolehan);
             const nilai = Number(nilaiPerolehan || 0);
             const penyusutanPerTahun = nilai / masa;
-            const nilaiBuku = Math.max(0, Math.round(nilai - (penyusutanPerTahun * Math.min(umur, masa))));
+            const nilaiBukuHitung = Math.max(0, Math.round(nilai - (penyusutanPerTahun * Math.min(umur, masa))));
+            const nilaiBuku = (nilaiBukuOverride !== null && nilaiBukuOverride !== undefined && nilaiBukuOverride !== "")
+                ? Number(nilaiBukuOverride)
+                : nilaiBukuHitung;
             return { masa, umur, nilaiBuku };
         }
 
@@ -1688,7 +1719,7 @@
             }
 
             tbody.innerHTML = filtered.map(b => {
-                const kmk = getKmkMasaManfaatInfo(b.kode_barang, b.tgl_perolehan, b.nilai_perolehan);
+                const kmk = getKmkMasaManfaatInfo(b.kode_barang, b.tgl_perolehan, b.nilai_perolehan, b.nilai_buku);
                 const kondisiBadge = b.kondisi === "Baik"
                     ? "bg-emerald-100 text-emerald-800"
                     : b.kondisi === "Rusak Ringan"
@@ -2064,97 +2095,201 @@
 
             grid.innerHTML = rooms.map(r => {
                 const items = (window.appState.bmnList || []).filter(b => b.jenis_daftar !== "DBL" && b.lokasi === r.nama);
+                const safeName = r.nama.replace(/'/g, "\\'");
                 return `
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
                         <div>
                             <div class="flex items-start justify-between gap-2">
                                 <h3 class="font-display font-extrabold text-navy-900 text-sm">${r.nama}</h3>
-                                <span class="px-2.5 py-1 rounded-full bg-navy-900 text-amber-300 font-bold text-[11px] shrink-0">${items.length} Unit</span>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <span class="px-2.5 py-1 rounded-full bg-navy-900 text-amber-300 font-bold text-[11px]">${items.length} Unit</span>
+                                    <button onclick="openEditRoomModal('${safeName}')" title="Kelola / Edit Ruangan" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                    <button onclick="deleteRoom('${safeName}')" title="Hapus Ruangan" class="p-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                </div>
                             </div>
                             <p class="text-[11px] text-slate-500 mt-1">PJ: <strong class="text-slate-700">${r.pjNama || 'Belum Ditetapkan'}</strong></p>
                             <p class="text-[10px] font-mono text-slate-400">NIP. ${r.pjNip || '-'}</p>
                         </div>
                         <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-[11px]">
-                            <button onclick="openAdminInlineDbr('${r.nama.replace(/'/g, "\\'")}')" class="py-2 px-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-center">Lihat List DBR</button>
-                            <button onclick="openRoomQrModal('${r.nama.replace(/'/g, "\\'")}')" class="py-2 px-2 bg-navy-900 hover:bg-navy-800 text-white font-bold rounded-xl text-center">QR Ruangan</button>
-                            <button onclick="openQrRoomPreview('${r.nama.replace(/'/g, "\\'")}')" class="py-2 px-2 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold rounded-xl text-center">Simulasi Scan</button>
+                            <button onclick="openAdminInlineDbr('${safeName}')" class="py-2 px-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-center">Lihat List DBR</button>
+                            <button onclick="openRoomQrModal('${safeName}')" class="py-2 px-2 bg-navy-900 hover:bg-navy-800 text-white font-bold rounded-xl text-center">QR Ruangan</button>
+                            <button onclick="openQrRoomPreview('${safeName}')" class="py-2 px-2 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold rounded-xl text-center">Simulasi Scan</button>
                         </div>
                     </div>
                 `;
             }).join("");
+            if (window.lucide) lucide.createIcons();
         };
 
         window.openAdminInlineDbr = function(roomName) {
             window.activeAdminInlineRoom = roomName;
             const panel = document.getElementById("admin-dbr-inline-panel");
+            const titleEl = document.getElementById("admin-dbr-inline-title");
             const tbody = document.getElementById("admin-dbr-inline-tbody");
-            document.getElementById("admin-dbr-inline-title").textContent = `Daftar Barang Ruangan: ${roomName}`;
+            if (!panel || !tbody) return;
+
+            const room = getAllUniqueRooms().find(r => r.nama === roomName) || { nama: roomName, pjNama: "-", pjNip: "-" };
             const items = (window.appState.bmnList || []).filter(b => b.jenis_daftar !== "DBL" && b.lokasi === roomName);
 
-            tbody.innerHTML = items.length === 0
-                ? `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada barang BMN yang ditempatkan di ruangan ini.</td></tr>`
-                : items.map((b, idx) => `
+            titleEl.textContent = `${roomName} (PJ: ${room.pjNama} • ${items.length} Unit)`;
+            if (items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada barang terdaftar di ruangan ini.</td></tr>`;
+            } else {
+                tbody.innerHTML = items.map((b, i) => `
                     <tr class="hover:bg-slate-50">
-                        <td class="py-2.5 px-4 font-bold">${idx + 1}</td>
-                        <td class="py-2.5 px-4 font-mono font-bold text-navy-900">${b.kode_barang} / NUP ${b.nup}</td>
-                        <td class="py-2.5 px-4"><strong>${b.nama_barang}</strong><br><span class="text-slate-500">${b.merk}</span></td>
+                        <td class="py-2.5 px-4 font-bold text-slate-500">${i + 1}</td>
+                        <td class="py-2.5 px-4 font-mono font-bold text-navy-900">${b.kode_barang} &bull; NUP ${b.nup}</td>
+                        <td class="py-2.5 px-4"><div class="font-bold text-slate-800">${b.nama_barang}</div><div class="text-[11px] text-slate-500">${b.merk}</div></td>
                         <td class="py-2.5 px-4">${formatTanggalDDMMYYYY(b.tgl_perolehan)}</td>
-                        <td class="py-2.5 px-4">${b.pemegang || 'Digunakan Operasional'}</td>
+                        <td class="py-2.5 px-4">${b.status_penggunaan === "Dipegang Pegawai" && b.pemegang ? b.pemegang : "Operasional Ruangan"}</td>
                         <td class="py-2.5 px-4 font-bold">${b.kondisi}</td>
                     </tr>
                 `).join("");
+            }
             panel.classList.remove("hidden");
-            panel.scrollIntoView({ behavior: "smooth" });
+            panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.selectedRoomBmnIds = new Set();
+
+        window.renderRoomAssignChecklist = function() {
+            const box = document.getElementById("m-room-bmn-checklist");
+            if (!box) return;
+            const search = (document.getElementById("m-room-bmn-search")?.value || "").toLowerCase();
+            const list = (window.appState.bmnList || []).filter(b => {
+                if (!search) return true;
+                const hay = `${b.nama_barang} ${b.merk} ${b.kode_barang} ${b.nup} ${b.lokasi || ""}`.toLowerCase();
+                return hay.includes(search);
+            });
+
+            if (list.length === 0) {
+                box.innerHTML = `<div class="p-3 text-center text-slate-400 text-[11px]">Tidak ada data barang BMN.</div>`;
+                return;
+            }
+
+            box.innerHTML = list.map(b => {
+                const checked = window.selectedRoomBmnIds.has(b.id) ? "checked" : "";
+                const locLabel = b.jenis_daftar === "DBL"
+                    ? "DBL (Luar Ruangan)"
+                    : (b.lokasi ? b.lokasi : "Belum Terdaftar Ruangan");
+                return `
+                    <label class="flex items-center justify-between gap-2 p-2 rounded-lg hover:bg-slate-50 cursor-pointer">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <input type="checkbox" ${checked} onchange="toggleRoomBmnSelection('${b.id}', this.checked)" class="rounded border-slate-300 text-navy-900">
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800 truncate">${b.nama_barang} (${b.merk})</div>
+                                <div class="text-[10px] font-mono text-slate-500">${b.kode_barang} / NUP ${b.nup} &bull; <span class="font-sans">${locLabel}</span></div>
+                            </div>
+                        </div>
+                    </label>
+                `;
+            }).join("");
+        };
+
+        window.toggleRoomBmnSelection = function(bmnId, isChecked) {
+            if (isChecked) window.selectedRoomBmnIds.add(bmnId);
+            else window.selectedRoomBmnIds.delete(bmnId);
         };
 
         window.openAddRoomModal = function() {
             populateFormDropdowns();
+            document.getElementById("room-modal-title").textContent = "Tambah Ruangan & Penanggung Jawab (PJ)";
+            document.getElementById("m-room-old-name").value = "";
             document.getElementById("m-room-name").value = "";
+            document.getElementById("m-room-bmn-search").value = "";
+            window.selectedRoomBmnIds = new Set();
+            renderRoomAssignChecklist();
+            document.getElementById("room-pj-modal").classList.remove("hidden");
+        };
+
+        window.openEditRoomModal = function(roomName) {
+            populateFormDropdowns();
+            const room = getAllUniqueRooms().find(r => r.nama === roomName) || { nama: roomName, pjNama: "", pjNip: "" };
+            document.getElementById("room-modal-title").textContent = "Edit Ruangan & Penempatan Barang";
+            document.getElementById("m-room-old-name").value = room.nama;
+            document.getElementById("m-room-name").value = room.nama;
+            document.getElementById("m-room-bmn-search").value = "";
+
+            const peg = (window.appState.pegawaiList || []).find(p => p.nama === room.pjNama);
+            document.getElementById("m-room-pj-select").value = peg ? peg.id : "";
+
+            const assignedIds = (window.appState.bmnList || [])
+                .filter(b => b.jenis_daftar !== "DBL" && b.lokasi === room.nama)
+                .map(b => b.id);
+            window.selectedRoomBmnIds = new Set(assignedIds);
+            renderRoomAssignChecklist();
             document.getElementById("room-pj-modal").classList.remove("hidden");
         };
 
         window.handleSaveRoomPj = function(e) {
             e.preventDefault();
+            const oldName = document.getElementById("m-room-old-name").value.trim();
             const nama = document.getElementById("m-room-name").value.trim();
             const pegId = document.getElementById("m-room-pj-select").value;
             const peg = (window.appState.pegawaiList || []).find(p => p.id === pegId);
             if (!nama || !peg) return;
 
-            const idx = (window.appState.rooms || []).findIndex(r => r.nama.toLowerCase() === nama.toLowerCase());
+            const duplicate = (window.appState.rooms || []).find(r => r.nama.toLowerCase() === nama.toLowerCase() && r.nama.toLowerCase() !== oldName.toLowerCase());
+            if (duplicate) return showToast(`Ruangan "${nama}" sudah terdaftar!`, "error");
+
+            const idx = (window.appState.rooms || []).findIndex(r => r.nama.toLowerCase() === (oldName || nama).toLowerCase());
             const roomObj = { nama, pjNama: peg.nama, pjNip: peg.nip };
             if (idx !== -1) window.appState.rooms[idx] = roomObj;
             else window.appState.rooms.push(roomObj);
 
+            (window.appState.bmnList || []).forEach(b => {
+                if (window.selectedRoomBmnIds.has(b.id)) {
+                    b.jenis_daftar = "DBR";
+                    b.lokasi = nama;
+                } else if (b.lokasi === oldName || b.lokasi === nama) {
+                    b.lokasi = "";
+                }
+            });
+
             saveStateToStorage();
             document.getElementById("room-pj-modal").classList.add("hidden");
             refreshAllUI();
-            showToast("Ruangan & PJ Ruangan berhasil disimpan.");
+            showToast(`Ruangan "${nama}" & penempatan ${window.selectedRoomBmnIds.size} barang berhasil disimpan.`);
+        };
+
+        window.deleteRoom = function(roomName) {
+            window.appState.rooms = (window.appState.rooms || []).filter(r => r.nama !== roomName);
+            (window.appState.bmnList || []).forEach(b => {
+                if (b.lokasi === roomName) b.lokasi = "";
+            });
+            if (window.activeAdminInlineRoom === roomName) {
+                document.getElementById("admin-dbr-inline-panel")?.classList.add("hidden");
+            }
+            saveStateToStorage();
+            refreshAllUI();
+            showToast(`Ruangan "${roomName}" dihapus. Barang di dalamnya kini berstatus Belum Terdaftar Ruangan.`);
         };
 
         window.openRoomQrModal = function(roomName) {
             const room = getAllUniqueRooms().find(r => r.nama === roomName) || { nama: roomName, pjNama: "-", pjNip: "-" };
             const baseUrl = window.location.href.split("?")[0];
-            window.currentQrRoomUrl = `${baseUrl}?mode=dbr&ruangan=${encodeURIComponent(roomName)}`;
-
-            document.getElementById("room-qr-title").textContent = room.nama;
+            const roomUrl = `${baseUrl}?mode=dbr&ruangan=${encodeURIComponent(roomName)}`;
+            window.currentQrRoomUrl = roomUrl;
+            document.getElementById("room-qr-title").textContent = roomName;
             document.getElementById("room-qr-pj").textContent = `PJ: ${room.pjNama} (NIP. ${room.pjNip})`;
 
             const box = document.getElementById("room-qr-canvas");
             box.innerHTML = "";
             if (window.QRCode) {
-                new QRCode(box, { text: window.currentQrRoomUrl, width: 170, height: 170 });
+                new QRCode(box, { text: roomUrl, width: 160, height: 160 });
             }
             document.getElementById("room-qr-modal").classList.remove("hidden");
         };
 
         window.copyRoomQrLink = function() {
-            const temp = document.createElement("input");
-            temp.value = window.currentQrRoomUrl;
+            const temp = document.createElement("textarea");
+            temp.value = window.currentQrRoomUrl || window.location.href;
             document.body.appendChild(temp);
             temp.select();
             document.execCommand("copy");
             temp.remove();
-            showToast("Tautan QR Ruangan berhasil disalin.");
+            showToast("Tautan QR Ruangan disalin ke clipboard.");
         };
 
         window.printRoomQrPoster = function() {
@@ -2163,13 +2298,13 @@
             const qrHtml = document.getElementById("room-qr-canvas").innerHTML;
             const printArea = document.getElementById("print-area");
             printArea.innerHTML = `
-                <div style="max-width:140mm;margin:20mm auto;border:3px solid #091b33;border-radius:16px;padding:24px;text-align:center;font-family:sans-serif;">
-                    <div style="font-size:13px;font-weight:800;color:#091b33;">LPP TVRI STASIUN SULAWESI TENGAH</div>
-                    <div style="font-size:11px;font-family:monospace;color:#64748b;margin-bottom:16px;">SATKER: ${KODE_SATKER_TETAP}</div>
-                    <div style="font-size:18px;font-weight:800;margin-bottom:14px;">${title}</div>
-                    <div style="display:flex;justify-content:center;margin:14px 0;">${qrHtml}</div>
-                    <div style="font-size:12px;font-weight:700;margin-top:10px;">${pj}</div>
-                    <div style="font-size:11px;color:#475569;margin-top:8px;">Pindai QR Code untuk melihat Daftar Barang Ruangan (DBR)</div>
+                <div style="max-width:130mm;margin:20px auto;border:3px solid #091b33;border-radius:16px;padding:24px;text-align:center;font-family:sans-serif;">
+                    <div style="font-size:12px;font-weight:800;color:#091b33;">LPP TVRI STASIUN SULAWESI TENGAH</div>
+                    <div style="font-size:11px;color:#b45309;font-weight:700;margin-top:4px;">DAFTAR BARANG RUANGAN (DBR DIGITAL)</div>
+                    <h2 style="font-size:20px;font-weight:800;margin:12px 0;">${title}</h2>
+                    <div style="display:flex;justify-content:center;margin:16px 0;">${qrHtml}</div>
+                    <div style="font-size:12px;font-weight:700;">${pj}</div>
+                    <div style="font-size:10px;color:#64748b;margin-top:8px;">Pindai QR ini untuk melihat daftar inventaris ruangan & mengajukan pemeliharaan via Scan QR Barang.</div>
                 </div>
             `;
             printArea.classList.remove("hidden");
@@ -2183,87 +2318,81 @@
             document.getElementById("admin-app-shell").classList.add("hidden");
             document.getElementById("qr-public-view").classList.remove("hidden");
             renderQrPublicRoom(roomName);
-            if (window.lucide) lucide.createIcons();
         };
 
         window.exitQrPublicView = function() {
             document.getElementById("qr-public-view").classList.add("hidden");
-            document.getElementById("admin-login-view").classList.remove("hidden");
+            document.getElementById("admin-app-shell").classList.remove("hidden");
+            switchTab("dbr");
         };
 
         window.renderQrPublicRoom = function(roomName) {
-            const room = getAllUniqueRooms().find(r => r.nama === roomName) || { nama: roomName, pjNama: "-", pjNip: "-" };
-            document.getElementById("pub-room-title").textContent = room.nama;
-            document.getElementById("pub-room-pj").textContent = room.pjNama || "-";
-            document.getElementById("pub-room-pj-nip").textContent = `NIP. ${room.pjNip || "-"}`;
-
+            const room = getAllUniqueRooms().find(r => r.nama === roomName) || { nama: roomName, pjNama: "Belum Ditetapkan", pjNip: "-" };
             const search = (document.getElementById("pub-room-search")?.value || "").toLowerCase();
             const items = (window.appState.bmnList || []).filter(b => {
                 if (b.jenis_daftar === "DBL" || b.lokasi !== roomName) return false;
-                if (search) {
-                    const hay = `${b.nama_barang} ${b.merk} ${b.kode_barang} ${b.nup}`.toLowerCase();
-                    if (!hay.includes(search)) return false;
-                }
-                return true;
+                if (!search) return true;
+                return `${b.nama_barang} ${b.merk} ${b.kode_barang} ${b.nup}`.toLowerCase().includes(search);
             });
 
+            document.getElementById("pub-room-title").textContent = roomName;
+            document.getElementById("pub-room-pj").textContent = room.pjNama;
+            document.getElementById("pub-room-pj-nip").textContent = `NIP. ${room.pjNip}`;
             document.getElementById("pub-room-count").textContent = `${items.length} Unit`;
+
             const tbody = document.getElementById("pub-room-tbody");
-            tbody.innerHTML = items.length === 0
-                ? `<tr><td colspan="6" class="py-8 text-center text-slate-400">Belum ada barang BMN yang terdaftar di ruangan ini.</td></tr>`
-                : items.map((b, idx) => `
-                    <tr class="hover:bg-slate-50">
-                        <td class="py-3 px-4 font-bold">${idx + 1}</td>
-                        <td class="py-3 px-4 font-mono font-bold text-navy-900">${b.kode_barang} / NUP ${b.nup}</td>
-                        <td class="py-3 px-4"><strong>${b.nama_barang}</strong><br><span class="text-slate-500">${b.merk}</span></td>
-                        <td class="py-3 px-4">${formatTanggalDDMMYYYY(b.tgl_perolehan)}</td>
-                        <td class="py-3 px-4 font-bold">${b.kondisi}</td>
-                        <td class="py-3 px-4 text-right">
-                            <button onclick="processScannedBmnIntoReport(window.appState.bmnList.find(x => x.id === '${b.id}'), '${roomName.replace(/'/g, "\\'")}')" class="px-3 py-1.5 bg-amber-400 hover:bg-amber-500 text-navy-950 font-extrabold rounded-xl text-[11px] inline-flex items-center gap-1">
-                                <i data-lucide="scan-line" class="w-3.5 h-3.5"></i> Simulasi Scan QR Barang
-                            </button>
-                        </td>
-                    </tr>
-                `).join("");
-            if (window.lucide) lucide.createIcons();
+            if (!tbody) return;
+            if (items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">Tidak ada barang terdaftar di ruangan ini.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = items.map((b, i) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-bold text-slate-500">${i + 1}</td>
+                    <td class="py-3 px-4 font-mono font-bold text-navy-900">${b.kode_barang} &bull; NUP ${b.nup}</td>
+                    <td class="py-3 px-4"><div class="font-bold text-slate-800">${b.nama_barang}</div><div class="text-[11px] text-slate-500">${b.merk}</div></td>
+                    <td class="py-3 px-4">${formatTanggalDDMMYYYY(b.tgl_perolehan)}</td>
+                    <td class="py-3 px-4 font-bold">${b.kondisi}</td>
+                    <td class="py-3 px-4 text-right">
+                        <button onclick="processScannedBmnIntoReport(window.appState.bmnList.find(x => x.id === '${b.id}'), '${roomName.replace(/'/g, "\\'")}')" class="px-3 py-1.5 bg-amber-400 hover:bg-amber-500 text-navy-950 font-extrabold rounded-xl text-[11px]">Simulasi Scan QR Barang</button>
+                    </td>
+                </tr>
+            `).join("");
         };
 
         // ==================== TIKET PEMELIHARAAN ====================
         window.renderTicketsTable = function() {
             const tbody = document.getElementById("tickets-tbody");
             if (!tbody) return;
-            const tickets = window.appState.tickets || [];
-
-            if (tickets.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">Belum ada tiket pemeliharaan yang masuk.</td></tr>`;
+            const list = window.appState.tickets || [];
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">Belum ada tiket pemeliharaan masuk.</td></tr>`;
                 return;
             }
-
-            tbody.innerHTML = tickets.slice().reverse().map(t => {
-                const itemsHtml = (t.items || []).map(it => `<div class="font-semibold text-slate-800">&bull; ${it.nama_barang} <span class="font-mono text-[10px] text-slate-500">(${it.kode_barang} / NUP ${it.nup})</span></div>`).join("");
+            tbody.innerHTML = list.slice().reverse().map(t => {
+                const itemsHtml = (t.items || []).map(it => `<div class="font-semibold text-slate-800">${it.nama_barang} <span class="font-mono text-[10px] text-slate-500">(${it.kode_barang} / NUP ${it.nup})</span></div>`).join("");
                 const statusBadge = t.status === "MENUNGGU"
                     ? "bg-amber-100 text-amber-800"
                     : t.status === "DISETUJUI"
                         ? "bg-emerald-100 text-emerald-800"
                         : "bg-rose-100 text-rose-800";
-
                 return `
                     <tr class="hover:bg-slate-50">
                         <td class="py-3 px-4">
                             <div class="font-mono font-extrabold text-navy-900">${t.nomor_tiket}</div>
                             <div class="text-[11px] text-slate-500">${formatTanggalDDMMYYYY(t.tanggal)}</div>
                         </td>
-                        <td class="py-3 px-4">${itemsHtml}</td>
+                        <td class="py-3 px-4 space-y-0.5">${itemsHtml}<div class="text-[11px] text-slate-500 italic mt-1">"${t.catatan}"</div></td>
                         <td class="py-3 px-4">
                             <div class="font-bold text-slate-800">${t.ruangan}</div>
                             <div class="text-[11px] text-slate-500">Pengusul: ${t.pelapor}</div>
                         </td>
-                        <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${statusBadge}">${t.status}</span></td>
+                        <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${statusBadge}">${t.status}</span></td>
                         <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
-                            <button onclick="openTicketDetailModal('${t.id}')" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-lg text-[11px]">Lihat Rincian</button>
+                            ${t.foto ? `<button onclick="openPhotoLightbox('${t.foto}')" class="px-2.5 py-1.5 bg-slate-100 rounded-lg font-bold text-[11px]">Foto</button>` : ""}
                             ${t.status === "MENUNGGU" ? `
-                                <button onclick="updateTicketStatus('${t.id}', 'DISETUJUI')" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-[11px]">Terima</button>
-                                <button onclick="updateTicketStatus('${t.id}', 'DITOLAK')" class="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg text-[11px]">Tolak</button>
+                                <button onclick="updateTicketStatus('${t.id}', 'DISETUJUI')" class="px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg font-bold text-[11px]">Terima</button>
+                                <button onclick="updateTicketStatus('${t.id}', 'DITOLAK')" class="px-2.5 py-1.5 bg-rose-600 text-white rounded-lg font-bold text-[11px]">Tolak</button>
                             ` : ""}
                         </td>
                     </tr>
@@ -2271,44 +2400,11 @@
             }).join("");
         };
 
-        window.openTicketDetailModal = function(ticketId) {
-            const t = (window.appState.tickets || []).find(x => x.id === ticketId);
+        window.updateTicketStatus = function(tktId, status) {
+            const t = (window.appState.tickets || []).find(x => x.id === tktId);
             if (!t) return;
-            const body = document.getElementById("ticket-detail-body");
-            body.innerHTML = `
-                <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                    <div><span class="text-slate-400 block">Nomor Tiket</span><strong class="font-mono text-navy-900">${t.nomor_tiket}</strong></div>
-                    <div><span class="text-slate-400 block">Tanggal Usulan</span><strong>${formatTanggalDDMMYYYY(t.tanggal)}</strong></div>
-                    <div><span class="text-slate-400 block">Ruangan</span><strong>${t.ruangan}</strong></div>
-                    <div><span class="text-slate-400 block">Pengusul</span><strong>${t.pelapor}</strong></div>
-                </div>
-                <div>
-                    <p class="font-bold text-slate-700 mb-1.5">Daftar Barang BMN Ter-scan (${(t.items || []).length} Unit):</p>
-                    <div class="space-y-1.5">
-                        ${(t.items || []).map(it => `
-                            <div class="p-2.5 rounded-xl border border-slate-200 bg-white">
-                                <div class="font-bold text-navy-900">${it.nama_barang} (${it.merk})</div>
-                                <div class="font-mono text-[11px] text-slate-500">Kode: ${it.kode_barang} &bull; NUP: ${it.nup} &bull; Perolehan: ${formatTanggalDDMMYYYY(it.tgl_perolehan)}</div>
-                            </div>
-                        `).join("")}
-                    </div>
-                </div>
-                <div>
-                    <p class="font-bold text-slate-700 mb-1">Kondisi & Uraian Kerusakan:</p>
-                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
-                        <strong>[${t.kondisi_dilaporkan}]</strong> ${t.catatan}
-                    </div>
-                </div>
-                ${t.foto ? `<div><p class="font-bold text-slate-700 mb-1">Foto Bukti Kerusakan:</p><img src="${t.foto}" onclick="openPhotoLightbox('${t.foto}')" class="w-full max-h-60 object-cover rounded-xl border border-slate-200 cursor-zoom-in"></div>` : ""}
-            `;
-            document.getElementById("ticket-detail-modal").classList.remove("hidden");
-        };
-
-        window.updateTicketStatus = function(ticketId, newStatus) {
-            const t = (window.appState.tickets || []).find(x => x.id === ticketId);
-            if (!t) return;
-            t.status = newStatus;
-            if (newStatus === "DISETUJUI") {
+            t.status = status;
+            if (status === "DISETUJUI" && t.kondisi_dilaporkan) {
                 (t.items || []).forEach(it => {
                     const bmn = (window.appState.bmnList || []).find(b => b.id === it.bmnId);
                     if (bmn) bmn.kondisi = t.kondisi_dilaporkan;
@@ -2316,21 +2412,70 @@
             }
             saveStateToStorage();
             refreshAllUI();
-            showToast(`Tiket ${t.nomor_tiket} diperbarui menjadi ${newStatus}.`);
+            showToast(`Tiket ${t.nomor_tiket} diperbarui menjadi ${status}.`);
         };
 
-        // ==================== BAST & SIP (MULTI-BARANG, SEARCH/SORT + TGL PEROLEHAN, KANVAS TTD) ====================
+        // ==================== BAST, SIP & KANVAS TTD DIGITAL ====================
+        function initSignaturePads() {
+            ["sig-bast-1", "sig-bast-2", "sig-sip-1", "sig-sip-2"].forEach(id => {
+                const canvas = document.getElementById(id);
+                if (!canvas || canvas.dataset.initialized) return;
+                canvas.dataset.initialized = "true";
+                const ctx = canvas.getContext("2d");
+                ctx.lineWidth = 2;
+                ctx.lineCap = "round";
+                ctx.strokeStyle = "#091b33";
+                let drawing = false;
+
+                const getPos = (e) => {
+                    const rect = canvas.getBoundingClientRect();
+                    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                    return {
+                        x: (clientX - rect.left) * (canvas.width / rect.width),
+                        y: (clientY - rect.top) * (canvas.height / rect.height)
+                    };
+                };
+
+                const start = (e) => {
+                    drawing = true;
+                    const p = getPos(e);
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                };
+                const move = (e) => {
+                    if (!drawing) return;
+                    if (e.cancelable) e.preventDefault();
+                    const p = getPos(e);
+                    ctx.lineTo(p.x, p.y);
+                    ctx.stroke();
+                };
+                const end = () => { drawing = false; };
+
+                canvas.addEventListener("mousedown", start);
+                canvas.addEventListener("mousemove", move);
+                window.addEventListener("mouseup", end);
+                canvas.addEventListener("touchstart", start, { passive: true });
+                canvas.addEventListener("touchmove", move, { passive: false });
+                canvas.addEventListener("touchend", end);
+            });
+        }
+
+        window.clearSigCanvas = function(id) {
+            const canvas = document.getElementById(id);
+            if (!canvas) return;
+            canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+        };
+
         function getFilteredSortedBmnOptions(prefix) {
             const search = (document.getElementById(`${prefix}-item-search`)?.value || "").toLowerCase();
             const sortBy = document.getElementById(`${prefix}-item-sort`)?.value || "kode";
 
-            let list = [...(window.appState.bmnList || [])];
-            if (search) {
-                list = list.filter(b => {
-                    const hay = `${b.nama_barang} ${b.merk} ${b.kode_barang} ${b.nup} ${b.serial_number || ""} ${b.lokasi || ""} ${formatTanggalDDMMYYYY(b.tgl_perolehan)}`.toLowerCase();
-                    return hay.includes(search);
-                });
-            }
+            let list = (window.appState.bmnList || []).filter(b => {
+                if (!search) return true;
+                const hay = `${b.nama_barang} ${b.merk} ${b.kode_barang} ${b.nup} ${b.serial_number || ""} ${formatTanggalDDMMYYYY(b.tgl_perolehan)}`.toLowerCase();
+                return hay.includes(search);
+            });
 
             list.sort((a, b) => {
                 if (sortBy === "nama") return String(a.nama_barang).localeCompare(String(b.nama_barang));
@@ -2339,14 +2484,17 @@
                 return Number(a.nup) - Number(b.nup);
             });
 
-            return list.map(b => `<option value="${b.id}">${b.kode_barang} / NUP ${b.nup} - ${b.nama_barang} (${b.merk})${b.serial_number ? ` [SN: ${b.serial_number}]` : ''} | Perolehan: ${formatTanggalDDMMYYYY(b.tgl_perolehan)}</option>`).join("");
+            return list.map(b => {
+                const snText = b.serial_number ? ` | SN: ${b.serial_number}` : "";
+                return `<option value="${b.id}">${b.kode_barang} (NUP ${b.nup}) - ${b.nama_barang} [${b.merk}${snText}] • Perolehan: ${formatTanggalDDMMYYYY(b.tgl_perolehan)}</option>`;
+            }).join("");
         }
 
         window.refreshItemSelectors = function(prefix) {
-            const opts = `<option value="">-- Pilih Barang BMN --</option>` + getFilteredSortedBmnOptions(prefix);
-            document.querySelectorAll(`.${prefix}-item-select`).forEach(sel => {
+            const optionsHtml = `<option value="">-- Pilih Barang BMN --</option>` + getFilteredSortedBmnOptions(prefix);
+            document.querySelectorAll(`#${prefix}-items-container select`).forEach(sel => {
                 const prev = sel.value;
-                sel.innerHTML = opts;
+                sel.innerHTML = optionsHtml;
                 sel.value = prev;
             });
         };
@@ -2357,11 +2505,11 @@
             const row = document.createElement("div");
             row.className = "flex items-center gap-2";
             row.innerHTML = `
-                <select required class="bast-item-select flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs">
+                <select required class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs">
                     <option value="">-- Pilih Barang BMN --</option>
                     ${getFilteredSortedBmnOptions("bast")}
                 </select>
-                <button type="button" onclick="this.parentElement.remove()" class="px-2.5 py-2 bg-rose-100 text-rose-700 font-bold rounded-xl">Hapus</button>
+                <button type="button" onclick="this.parentElement.remove()" class="px-2.5 py-2 bg-rose-100 text-rose-700 font-bold rounded-xl text-xs">Hapus</button>
             `;
             container.appendChild(row);
         };
@@ -2372,68 +2520,48 @@
             const row = document.createElement("div");
             row.className = "flex items-center gap-2";
             row.innerHTML = `
-                <select required class="sip-item-select flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs">
+                <select required class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs">
                     <option value="">-- Pilih Barang BMN --</option>
                     ${getFilteredSortedBmnOptions("sip")}
                 </select>
-                <button type="button" onclick="this.parentElement.remove()" class="px-2.5 py-2 bg-rose-100 text-rose-700 font-bold rounded-xl">Hapus</button>
+                <button type="button" onclick="this.parentElement.remove()" class="px-2.5 py-2 bg-rose-100 text-rose-700 font-bold rounded-xl text-xs">Hapus</button>
             `;
             container.appendChild(row);
-        };
-
-        function initSignatureCanvas(canvasId) {
-            const canvas = document.getElementById(canvasId);
-            if (!canvas || canvas.dataset.initialized) return;
-            canvas.dataset.initialized = "1";
-            const ctx = canvas.getContext("2d");
-            ctx.lineWidth = 2.2;
-            ctx.lineCap = "round";
-            ctx.strokeStyle = "#091b33";
-            let drawing = false;
-
-            const getPos = (e) => {
-                const rect = canvas.getBoundingClientRect();
-                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-                return {
-                    x: (clientX - rect.left) * (canvas.width / rect.width),
-                    y: (clientY - rect.top) * (canvas.height / rect.height)
-                };
-            };
-
-            const start = (e) => { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
-            const move = (e) => { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
-            const end = () => { drawing = false; };
-
-            canvas.addEventListener("mousedown", start);
-            canvas.addEventListener("mousemove", move);
-            window.addEventListener("mouseup", end);
-            canvas.addEventListener("touchstart", start, { passive: false });
-            canvas.addEventListener("touchmove", move, { passive: false });
-            canvas.addEventListener("touchend", end);
-        }
-
-        window.clearSigCanvas = function(canvasId) {
-            const canvas = document.getElementById(canvasId);
-            if (!canvas) return;
-            canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
         };
 
         window.handleCreateBast = function(e) {
             e.preventDefault();
             const nomor = document.getElementById("bast-nomor").value.trim();
-            const tanggal = document.getElementById("bast-tanggal").value;
+            const tanggal = document.getElementById("bast-tanggal").value.trim();
+            if (!isValidDDMMYYYY(tanggal)) return showToast("Format Tanggal BAST harus dd/mm/yyyy (contoh: 04/12/2026)!", "error");
             const ruangan = document.getElementById("bast-ruangan").value;
             const p1 = (window.appState.pegawaiList || []).find(p => p.id === document.getElementById("bast-pihak1").value);
             const p2 = (window.appState.pegawaiList || []).find(p => p.id === document.getElementById("bast-pihak2").value);
-            const itemIds = [...new Set(Array.from(document.querySelectorAll(".bast-item-select")).map(s => s.value).filter(Boolean))];
-            if (!p1 || !p2 || itemIds.length === 0) return showToast("Lengkapi pihak dan minimal 1 barang BAST.", "error");
 
-            const items = itemIds.map(id => (window.appState.bmnList || []).find(b => b.id === id)).filter(Boolean);
-            items.forEach(b => {
-                if (ruangan) { b.jenis_daftar = "DBR"; b.lokasi = ruangan; }
-                b.status_penggunaan = "Dipegang Pegawai";
-                b.pemegang = p2.nama;
+            const itemIds = Array.from(document.querySelectorAll("#bast-items-container select"))
+                .map(s => s.value)
+                .filter(Boolean);
+            if (!p1 || !p2 || itemIds.length === 0) return showToast("Lengkapi pihak & minimal 1 barang BAST!", "error");
+
+            const items = itemIds.map(id => (window.appState.bmnList || []).find(b => b.id === id)).filter(Boolean).map(b => ({
+                id: b.id,
+                kode_barang: b.kode_barang,
+                nup: b.nup,
+                nama_barang: b.nama_barang,
+                merk: b.merk,
+                serial_number: b.serial_number || "-"
+            }));
+
+            items.forEach(it => {
+                const bmn = (window.appState.bmnList || []).find(b => b.id === it.id);
+                if (bmn) {
+                    bmn.status_penggunaan = "Dipegang Pegawai";
+                    bmn.pemegang = p2.nama;
+                    if (ruangan) {
+                        bmn.jenis_daftar = "DBR";
+                        bmn.lokasi = ruangan;
+                    }
+                }
             });
 
             window.appState.bastList.push({
@@ -2443,49 +2571,69 @@
                 ruangan,
                 pihak1: p1,
                 pihak2: p2,
+                items,
                 ttd1: document.getElementById("sig-bast-1").toDataURL(),
-                ttd2: document.getElementById("sig-bast-2").toDataURL(),
-                items: items.map(b => ({ kode_barang: b.kode_barang, nup: b.nup, nama_barang: b.nama_barang, merk: b.merk, serial_number: b.serial_number || "-", nilai_perolehan: b.nilai_perolehan }))
+                ttd2: document.getElementById("sig-bast-2").toDataURL()
             });
 
             saveStateToStorage();
             e.target.reset();
+            document.getElementById("bast-tanggal").value = getTodayDDMMYYYY();
+            document.getElementById("bast-items-container").innerHTML = "";
+            addBastItemRow();
             clearSigCanvas("sig-bast-1");
             clearSigCanvas("sig-bast-2");
             refreshAllUI();
-            showToast("BAST berhasil diterbitkan & status pemegang diperbarui.");
+            showToast(`BAST ${nomor} berhasil diterbitkan.`);
         };
 
         window.renderBastHistory = function() {
             const tbody = document.getElementById("bast-history-tbody");
             if (!tbody) return;
             const list = window.appState.bastList || [];
-            tbody.innerHTML = list.length === 0
-                ? `<tr><td colspan="4" class="py-6 text-center text-slate-400">Belum ada riwayat BAST.</td></tr>`
-                : list.slice().reverse().map(b => `
-                    <tr class="hover:bg-slate-50">
-                        <td class="py-3 px-4"><strong>${b.nomor}</strong><br><span class="text-slate-500">${formatTanggalDDMMYYYY(b.tanggal)}</span></td>
-                        <td class="py-3 px-4">Pihak I: <strong>${b.pihak1?.nama}</strong><br>Pihak II: <strong>${b.pihak2?.nama}</strong></td>
-                        <td class="py-3 px-4">${(b.items || []).length} Unit BMN</td>
-                        <td class="py-3 px-4 text-right"><button onclick="printBastPdf('${b.id}')" class="px-3 py-1.5 bg-navy-900 text-white font-bold rounded-lg text-[11px]">Cetak BAST</button></td>
-                    </tr>
-                `).join("");
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">Belum ada dokumen BAST diterbitkan.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = list.slice().reverse().map(b => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4"><div class="font-bold text-navy-900">${b.nomor}</div><div class="text-[11px] text-slate-500">${formatTanggalDDMMYYYY(b.tanggal)}</div></td>
+                    <td class="py-3 px-4 text-[11px]"><div>Pihak I: <strong>${b.pihak1.nama}</strong></div><div>Pihak II: <strong>${b.pihak2.nama}</strong></div></td>
+                    <td class="py-3 px-4 text-[11px]">${b.items.map(i => `${i.nama_barang} (NUP ${i.nup})`).join(", ")}</td>
+                    <td class="py-3 px-4 text-right"><button onclick="printBastPdf('${b.id}')" class="px-3 py-1.5 bg-navy-900 text-white font-bold rounded-xl text-[11px]">Cetak PDF</button></td>
+                </tr>
+            `).join("");
         };
 
         window.handleCreateSip = function(e) {
             e.preventDefault();
             const nomor = document.getElementById("sip-nomor").value.trim();
-            const tanggal = document.getElementById("sip-tanggal").value;
+            const tanggal = document.getElementById("sip-tanggal").value.trim();
+            if (!isValidDDMMYYYY(tanggal)) return showToast("Format Tanggal SIP harus dd/mm/yyyy (contoh: 04/12/2026)!", "error");
             const keperluan = document.getElementById("sip-keperluan").value.trim();
             const p1 = (window.appState.pegawaiList || []).find(p => p.id === document.getElementById("sip-pihak1").value);
             const p2 = (window.appState.pegawaiList || []).find(p => p.id === document.getElementById("sip-pihak2").value);
-            const itemIds = [...new Set(Array.from(document.querySelectorAll(".sip-item-select")).map(s => s.value).filter(Boolean))];
-            if (!p1 || !p2 || itemIds.length === 0) return showToast("Lengkapi pihak dan minimal 1 barang SIP.", "error");
 
-            const items = itemIds.map(id => (window.appState.bmnList || []).find(b => b.id === id)).filter(Boolean);
-            items.forEach(b => {
-                b.status_penggunaan = "Dipegang Pegawai";
-                b.pemegang = p2.nama;
+            const itemIds = Array.from(document.querySelectorAll("#sip-items-container select"))
+                .map(s => s.value)
+                .filter(Boolean);
+            if (!p1 || !p2 || itemIds.length === 0) return showToast("Lengkapi pihak & minimal 1 barang SIP!", "error");
+
+            const items = itemIds.map(id => (window.appState.bmnList || []).find(b => b.id === id)).filter(Boolean).map(b => ({
+                id: b.id,
+                kode_barang: b.kode_barang,
+                nup: b.nup,
+                nama_barang: b.nama_barang,
+                merk: b.merk,
+                serial_number: b.serial_number || "-"
+            }));
+
+            items.forEach(it => {
+                const bmn = (window.appState.bmnList || []).find(b => b.id === it.id);
+                if (bmn) {
+                    bmn.status_penggunaan = "Dipegang Pegawai";
+                    bmn.pemegang = p2.nama;
+                }
             });
 
             window.appState.sipList.push({
@@ -2495,33 +2643,38 @@
                 keperluan,
                 pihak1: p1,
                 pihak2: p2,
+                items,
                 ttd1: document.getElementById("sig-sip-1").toDataURL(),
-                ttd2: document.getElementById("sig-sip-2").toDataURL(),
-                items: items.map(b => ({ kode_barang: b.kode_barang, nup: b.nup, nama_barang: b.nama_barang, merk: b.merk, serial_number: b.serial_number || "-" }))
+                ttd2: document.getElementById("sig-sip-2").toDataURL()
             });
 
             saveStateToStorage();
             e.target.reset();
+            document.getElementById("sip-tanggal").value = getTodayDDMMYYYY();
+            document.getElementById("sip-items-container").innerHTML = "";
+            addSipItemRow();
             clearSigCanvas("sig-sip-1");
             clearSigCanvas("sig-sip-2");
             refreshAllUI();
-            showToast(`SIP untuk ${items.length} barang BMN berhasil diterbitkan.`);
+            showToast(`SIP ${nomor} berhasil diterbitkan.`);
         };
 
         window.renderSipHistory = function() {
             const tbody = document.getElementById("sip-history-tbody");
             if (!tbody) return;
             const list = window.appState.sipList || [];
-            tbody.innerHTML = list.length === 0
-                ? `<tr><td colspan="4" class="py-6 text-center text-slate-400">Belum ada riwayat SIP.</td></tr>`
-                : list.slice().reverse().map(s => `
-                    <tr class="hover:bg-slate-50">
-                        <td class="py-3 px-4"><strong>${s.nomor}</strong><br><span class="text-slate-500">${formatTanggalDDMMYYYY(s.tanggal)}</span></td>
-                        <td class="py-3 px-4">Pihak I: <strong>${s.pihak1?.nama}</strong><br>Pihak II: <strong>${s.pihak2?.nama}</strong></td>
-                        <td class="py-3 px-4"><strong>${(s.items || []).length} Unit BMN</strong><br><span class="text-slate-500">${s.keperluan}</span></td>
-                        <td class="py-3 px-4 text-right"><button onclick="printSipPdf('${s.id}')" class="px-3 py-1.5 bg-navy-900 text-white font-bold rounded-lg text-[11px]">Cetak SIP</button></td>
-                    </tr>
-                `).join("");
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">Belum ada dokumen SIP diterbitkan.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = list.slice().reverse().map(s => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4"><div class="font-bold text-navy-900">${s.nomor}</div><div class="text-[11px] text-slate-500">${formatTanggalDDMMYYYY(s.tanggal)}</div></td>
+                    <td class="py-3 px-4 text-[11px]"><div>Pihak I: <strong>${s.pihak1.nama}</strong></div><div>Pihak II: <strong>${s.pihak2.nama}</strong></div></td>
+                    <td class="py-3 px-4 text-[11px]"><div>${s.items.map(i => `${i.nama_barang} (NUP ${i.nup})`).join(", ")}</div><div class="text-slate-500">Keperluan: ${s.keperluan}</div></td>
+                    <td class="py-3 px-4 text-right"><button onclick="printSipPdf('${s.id}')" class="px-3 py-1.5 bg-navy-900 text-white font-bold rounded-xl text-[11px]">Cetak PDF</button></td>
+                </tr>
+            `).join("");
         };
 
         // ==================== CETAK PDF RESMI (DBR, BAST, SIP, REKAP TIKET) ====================
@@ -2530,29 +2683,13 @@
             const items = (window.appState.bmnList || []).filter(b => b.jenis_daftar !== "DBL" && b.lokasi === roomName);
             const printArea = document.getElementById("print-area");
             printArea.innerHTML = `
-                <div style="font-family:serif;color:#000;">
-                    <h2 style="text-align:center;margin:0;font-size:15px;">DAFTAR BARANG RUANGAN (DBR)</h2>
-                    <p style="text-align:center;margin:4px 0 14px;font-size:12px;">LPP TVRI STASIUN SULAWESI TENGAH (${KODE_SATKER_TETAP})</p>
-                    <p style="font-size:12px;margin-bottom:8px;"><strong>Nama Ruangan:</strong> ${room.nama} &nbsp;|&nbsp; <strong>Penanggung Jawab:</strong> ${room.pjNama} (NIP. ${room.pjNip})</p>
-                    <table style="width:100%;border-collapse:collapse;font-size:11px;">
-                        <thead><tr style="background:#f1f5f9;">
-                            <th style="border:1px solid #000;padding:6px;">No</th>
-                            <th style="border:1px solid #000;padding:6px;">Kode Barang</th>
-                            <th style="border:1px solid #000;padding:6px;">NUP</th>
-                            <th style="border:1px solid #000;padding:6px;">Nama & Merk Barang</th>
-                            <th style="border:1px solid #000;padding:6px;">Tgl Perolehan</th>
-                            <th style="border:1px solid #000;padding:6px;">Kondisi</th>
-                        </tr></thead>
-                        <tbody>${items.map((b, i) => `
-                            <tr>
-                                <td style="border:1px solid #000;padding:5px;text-align:center;">${i + 1}</td>
-                                <td style="border:1px solid #000;padding:5px;">${b.kode_barang}</td>
-                                <td style="border:1px solid #000;padding:5px;text-align:center;">${b.nup}</td>
-                                <td style="border:1px solid #000;padding:5px;">${b.nama_barang} - ${b.merk}</td>
-                                <td style="border:1px solid #000;padding:5px;text-align:center;">${formatTanggalDDMMYYYY(b.tgl_perolehan)}</td>
-                                <td style="border:1px solid #000;padding:5px;text-align:center;">${b.kondisi}</td>
-                            </tr>`).join("")}
-                        </tbody>
+                <div style="font-family:sans-serif;font-size:11px;">
+                    <h2 style="text-align:center;margin:0;">DAFTAR BARANG RUANGAN (DBR)</h2>
+                    <p style="text-align:center;margin:4px 0 12px;">LPP TVRI STASIUN SULAWESI TENGAH &bull; SATKER ${KODE_SATKER_TETAP}</p>
+                    <p><strong>Nama Ruangan:</strong> ${roomName}<br><strong>Penanggung Jawab:</strong> ${room.pjNama} (NIP. ${room.pjNip})</p>
+                    <table style="width:100%;border-collapse:collapse;margin-top:10px;" border="1" cellpadding="6">
+                        <thead><tr style="background:#f1f5f9;"><th>No</th><th>Kode Barang</th><th>NUP</th><th>Nama Barang & Merk</th><th>Tgl Perolehan</th><th>Kondisi</th></tr></thead>
+                        <tbody>${items.map((b, i) => `<tr><td>${i + 1}</td><td>${b.kode_barang}</td><td>${b.nup}</td><td>${b.nama_barang} (${b.merk})</td><td>${formatTanggalDDMMYYYY(b.tgl_perolehan)}</td><td>${b.kondisi}</td></tr>`).join("")}</tbody>
                     </table>
                 </div>
             `;
@@ -2562,37 +2699,25 @@
         };
 
         window.printBastPdf = function(bastId) {
-            const b = (window.appState.bastList || []).find(x => x.id === bastId);
-            if (!b) return;
+            const doc = (window.appState.bastList || []).find(b => b.id === bastId);
+            if (!doc) return;
             const printArea = document.getElementById("print-area");
             printArea.innerHTML = `
-                <div style="font-family:serif;color:#000;font-size:12px;line-height:1.5;">
-                    <h2 style="text-align:center;margin:0;font-size:15px;">BERITA ACARA SERAH TERIMA (BAST) BMN</h2>
-                    <p style="text-align:center;margin:2px 0 14px;">Nomor: ${b.nomor} &bull; Tanggal: ${formatTanggalDDMMYYYY(b.tanggal)}</p>
-                    <p><strong>PIHAK PERTAMA:</strong> ${b.pihak1?.nama} (NIP. ${b.pihak1?.nip}) - ${b.pihak1?.jabatan}</p>
-                    <p><strong>PIHAK KEDUA:</strong> ${b.pihak2?.nama} (NIP. ${b.pihak2?.nip}) - ${b.pihak2?.jabatan}</p>
-                    <table style="width:100%;border-collapse:collapse;margin:12px 0;font-size:11px;">
-                        <thead><tr style="background:#f1f5f9;">
-                            <th style="border:1px solid #000;padding:5px;">No</th>
-                            <th style="border:1px solid #000;padding:5px;">Kode Barang & NUP</th>
-                            <th style="border:1px solid #000;padding:5px;">Nama & Merk Barang</th>
-                            <th style="border:1px solid #000;padding:5px;">Serial Number (SN)</th>
-                            <th style="border:1px solid #000;padding:5px;">Nilai Perolehan</th>
-                        </tr></thead>
-                        <tbody>${(b.items || []).map((it, i) => `
-                            <tr>
-                                <td style="border:1px solid #000;padding:5px;text-align:center;">${i + 1}</td>
-                                <td style="border:1px solid #000;padding:5px;">${it.kode_barang} / NUP ${it.nup}</td>
-                                <td style="border:1px solid #000;padding:5px;">${it.nama_barang} (${it.merk})</td>
-                                <td style="border:1px solid #000;padding:5px;text-align:center;font-family:monospace;">${it.serial_number || "-"}</td>
-                                <td style="border:1px solid #000;padding:5px;text-align:right;">${formatRupiah(it.nilai_perolehan)}</td>
-                            </tr>`).join("")}
-                        </tbody>
+                <div style="font-family:sans-serif;font-size:11px;line-height:1.5;">
+                    <h2 style="text-align:center;margin:0;">BERITA ACARA SERAH TERIMA (BAST) BMN</h2>
+                    <p style="text-align:center;margin:2px 0 14px;">Nomor: ${doc.nomor} &bull; Tanggal: ${formatTanggalDDMMYYYY(doc.tanggal)}</p>
+                    <p><strong>PIHAK PERTAMA:</strong> ${doc.pihak1.nama} (NIP. ${doc.pihak1.nip}) &mdash; ${doc.pihak1.jabatan}<br>
+                    <strong>PIHAK KEDUA:</strong> ${doc.pihak2.nama} (NIP. ${doc.pihak2.nip}) &mdash; ${doc.pihak2.jabatan}</p>
+                    <table style="width:100%;border-collapse:collapse;margin:12px 0;" border="1" cellpadding="6">
+                        <thead><tr style="background:#f1f5f9;"><th>No</th><th>Kode Barang</th><th>NUP</th><th>Nama Barang & Merk</th><th>Serial Number (SN)</th></tr></thead>
+                        <tbody>${doc.items.map((it, i) => `<tr><td>${i + 1}</td><td>${it.kode_barang}</td><td>${it.nup}</td><td>${it.nama_barang} (${it.merk})</td><td>${it.serial_number || "-"}</td></tr>`).join("")}</tbody>
                     </table>
-                    <div style="display:flex;justify-content:space-between;margin-top:24px;text-align:center;">
-                        <div style="width:45%;">PIHAK PERTAMA<br><img src="${b.ttd1}" style="height:65px;margin:6px auto;"><br><strong>${b.pihak1?.nama}</strong><br>NIP. ${b.pihak1?.nip}</div>
-                        <div style="width:45%;">PIHAK KEDUA<br><img src="${b.ttd2}" style="height:65px;margin:6px auto;"><br><strong>${b.pihak2?.nama}</strong><br>NIP. ${b.pihak2?.nip}</div>
-                    </div>
+                    <table style="width:100%;margin-top:24px;text-align:center;">
+                        <tr>
+                            <td style="width:50%;">PIHAK PERTAMA<br><img src="${doc.ttd1}" style="height:60px;margin:6px auto;"><br><strong>${doc.pihak1.nama}</strong><br>NIP. ${doc.pihak1.nip}</td>
+                            <td style="width:50%;">PIHAK KEDUA<br><img src="${doc.ttd2}" style="height:60px;margin:6px auto;"><br><strong>${doc.pihak2.nama}</strong><br>NIP. ${doc.pihak2.nip}</td>
+                        </tr>
+                    </table>
                 </div>
             `;
             printArea.classList.remove("hidden");
@@ -2601,36 +2726,26 @@
         };
 
         window.printSipPdf = function(sipId) {
-            const s = (window.appState.sipList || []).find(x => x.id === sipId);
-            if (!s) return;
+            const doc = (window.appState.sipList || []).find(s => s.id === sipId);
+            if (!doc) return;
             const printArea = document.getElementById("print-area");
             printArea.innerHTML = `
-                <div style="font-family:serif;color:#000;font-size:12px;line-height:1.5;">
-                    <h2 style="text-align:center;margin:0;font-size:15px;">SURAT IZIN PENGGUNAAN (SIP) BMN</h2>
-                    <p style="text-align:center;margin:2px 0 14px;">Nomor: ${s.nomor} &bull; Tanggal: ${formatTanggalDDMMYYYY(s.tanggal)}</p>
-                    <p><strong>PIHAK PERTAMA (Pemberi Izin):</strong> ${s.pihak1?.nama} (NIP. ${s.pihak1?.nip})</p>
-                    <p><strong>PIHAK KEDUA (Pemegang):</strong> ${s.pihak2?.nama} (NIP. ${s.pihak2?.nip})</p>
-                    <p><strong>Keperluan:</strong> ${s.keperluan}</p>
-                    <table style="width:100%;border-collapse:collapse;margin:12px 0;font-size:11px;">
-                        <thead><tr style="background:#f1f5f9;">
-                            <th style="border:1px solid #000;padding:5px;">No</th>
-                            <th style="border:1px solid #000;padding:5px;">Kode Barang & NUP</th>
-                            <th style="border:1px solid #000;padding:5px;">Nama & Merk Barang</th>
-                            <th style="border:1px solid #000;padding:5px;">Serial Number (SN)</th>
-                        </tr></thead>
-                        <tbody>${(s.items || []).map((it, i) => `
-                            <tr>
-                                <td style="border:1px solid #000;padding:5px;text-align:center;">${i + 1}</td>
-                                <td style="border:1px solid #000;padding:5px;">${it.kode_barang} / NUP ${it.nup}</td>
-                                <td style="border:1px solid #000;padding:5px;">${it.nama_barang} (${it.merk})</td>
-                                <td style="border:1px solid #000;padding:5px;text-align:center;font-family:monospace;">${it.serial_number || "-"}</td>
-                            </tr>`).join("")}
-                        </tbody>
+                <div style="font-family:sans-serif;font-size:11px;line-height:1.5;">
+                    <h2 style="text-align:center;margin:0;">SURAT IZIN PENGGUNAAN (SIP) BMN</h2>
+                    <p style="text-align:center;margin:2px 0 14px;">Nomor: ${doc.nomor} &bull; Tanggal: ${formatTanggalDDMMYYYY(doc.tanggal)}</p>
+                    <p><strong>PIHAK PERTAMA (Pemberi Izin):</strong> ${doc.pihak1.nama} (NIP. ${doc.pihak1.nip})<br>
+                    <strong>PIHAK KEDUA (Pengguna):</strong> ${doc.pihak2.nama} (NIP. ${doc.pihak2.nip})<br>
+                    <strong>Keperluan:</strong> ${doc.keperluan}</p>
+                    <table style="width:100%;border-collapse:collapse;margin:12px 0;" border="1" cellpadding="6">
+                        <thead><tr style="background:#f1f5f9;"><th>No</th><th>Kode Barang</th><th>NUP</th><th>Nama Barang & Merk</th><th>Serial Number (SN)</th></tr></thead>
+                        <tbody>${doc.items.map((it, i) => `<tr><td>${i + 1}</td><td>${it.kode_barang}</td><td>${it.nup}</td><td>${it.nama_barang} (${it.merk})</td><td>${it.serial_number || "-"}</td></tr>`).join("")}</tbody>
                     </table>
-                    <div style="display:flex;justify-content:space-between;margin-top:24px;text-align:center;">
-                        <div style="width:45%;">PIHAK PERTAMA<br><img src="${s.ttd1}" style="height:65px;margin:6px auto;"><br><strong>${s.pihak1?.nama}</strong><br>NIP. ${s.pihak1?.nip}</div>
-                        <div style="width:45%;">PIHAK KEDUA<br><img src="${s.ttd2}" style="height:65px;margin:6px auto;"><br><strong>${s.pihak2?.nama}</strong><br>NIP. ${s.pihak2?.nip}</div>
-                    </div>
+                    <table style="width:100%;margin-top:24px;text-align:center;">
+                        <tr>
+                            <td style="width:50%;">PIHAK PERTAMA<br><img src="${doc.ttd1}" style="height:60px;margin:6px auto;"><br><strong>${doc.pihak1.nama}</strong><br>NIP. ${doc.pihak1.nip}</td>
+                            <td style="width:50%;">PIHAK KEDUA<br><img src="${doc.ttd2}" style="height:60px;margin:6px auto;"><br><strong>${doc.pihak2.nama}</strong><br>NIP. ${doc.pihak2.nip}</td>
+                        </tr>
+                    </table>
                 </div>
             `;
             printArea.classList.remove("hidden");
@@ -2639,28 +2754,15 @@
         };
 
         window.printTicketsRecapPdf = function() {
-            const tickets = window.appState.tickets || [];
+            const list = window.appState.tickets || [];
             const printArea = document.getElementById("print-area");
             printArea.innerHTML = `
-                <div style="font-family:serif;color:#000;font-size:11px;">
-                    <h2 style="text-align:center;margin:0 0 12px;font-size:14px;">REKAPITULASI USULAN PEMELIHARAAN BMN - LPP TVRI SULAWESI TENGAH</h2>
-                    <table style="width:100%;border-collapse:collapse;">
-                        <thead><tr style="background:#f1f5f9;">
-                            <th style="border:1px solid #000;padding:5px;">No Tiket</th>
-                            <th style="border:1px solid #000;padding:5px;">Tanggal</th>
-                            <th style="border:1px solid #000;padding:5px;">Ruangan & Pengusul</th>
-                            <th style="border:1px solid #000;padding:5px;">Barang BMN</th>
-                            <th style="border:1px solid #000;padding:5px;">Status</th>
-                        </tr></thead>
-                        <tbody>${tickets.map(t => `
-                            <tr>
-                                <td style="border:1px solid #000;padding:5px;">${t.nomor_tiket}</td>
-                                <td style="border:1px solid #000;padding:5px;">${formatTanggalDDMMYYYY(t.tanggal)}</td>
-                                <td style="border:1px solid #000;padding:5px;">${t.ruangan} (${t.pelapor})</td>
-                                <td style="border:1px solid #000;padding:5px;">${(t.items || []).map(i => `${i.nama_barang} NUP ${i.nup}`).join(", ")}</td>
-                                <td style="border:1px solid #000;padding:5px;">${t.status}</td>
-                            </tr>`).join("")}
-                        </tbody>
+                <div style="font-family:sans-serif;font-size:11px;">
+                    <h2 style="text-align:center;margin:0;">REKAPITULASI USULAN PEMELIHARAAN BMN</h2>
+                    <p style="text-align:center;margin:4px 0 12px;">LPP TVRI STASIUN SULAWESI TENGAH &bull; SATKER ${KODE_SATKER_TETAP}</p>
+                    <table style="width:100%;border-collapse:collapse;" border="1" cellpadding="6">
+                        <thead><tr style="background:#f1f5f9;"><th>No Tiket</th><th>Tanggal</th><th>Ruangan</th><th>Daftar Barang</th><th>Keluhan</th><th>Status</th></tr></thead>
+                        <tbody>${list.map(t => `<tr><td>${t.nomor_tiket}</td><td>${formatTanggalDDMMYYYY(t.tanggal)}</td><td>${t.ruangan}</td><td>${(t.items || []).map(i => `${i.nama_barang} (NUP ${i.nup})`).join(", ")}</td><td>${t.catatan}</td><td>${t.status}</td></tr>`).join("")}</tbody>
                     </table>
                 </div>
             `;
@@ -2669,40 +2771,49 @@
             printArea.classList.add("hidden");
         };
 
-        // ==================== PEGAWAI, CSV & BACKUP ====================
+        // ==================== DATABASE PEGAWAI, CSV & BACKUP ====================
         window.handleAddPegawai = function(e) {
             e.preventDefault();
-            window.appState.pegawaiList.push({
-                id: `peg-${Date.now()}`,
-                nama: document.getElementById("peg-nama").value.trim(),
-                nip: document.getElementById("peg-nip").value.trim(),
-                jabatan: document.getElementById("peg-jabatan").value.trim()
-            });
+            const nama = document.getElementById("peg-nama").value.trim();
+            const nip = document.getElementById("peg-nip").value.trim();
+            const jabatan = document.getElementById("peg-jabatan").value.trim();
+            if (!nama || !nip) return;
+            window.appState.pegawaiList.push({ id: `peg-${Date.now()}`, nama, nip, jabatan });
             saveStateToStorage();
             e.target.reset();
             refreshAllUI();
-            showToast("Pegawai berhasil ditambahkan.");
+            showToast("Pegawai baru berhasil ditambahkan.");
+        };
+
+        window.deletePegawai = function(id) {
+            window.appState.pegawaiList = (window.appState.pegawaiList || []).filter(p => p.id !== id);
+            saveStateToStorage();
+            refreshAllUI();
+            showToast("Data pegawai dihapus.");
         };
 
         window.renderPegawaiTable = function() {
             const tbody = document.getElementById("pegawai-tbody");
             if (!tbody) return;
-            tbody.innerHTML = (window.appState.pegawaiList || []).map(p => `
+            const list = window.appState.pegawaiList || [];
+            tbody.innerHTML = list.map(p => `
                 <tr class="hover:bg-slate-50">
-                    <td class="py-3 px-4 font-bold text-navy-900">${p.nama}</td>
-                    <td class="py-3 px-4 font-mono">${p.nip}</td>
-                    <td class="py-3 px-4">${p.jabatan}</td>
-                    <td class="py-3 px-4 text-right"><button onclick="window.appState.pegawaiList = window.appState.pegawaiList.filter(x => x.id !== '${p.id}'); saveStateToStorage(); refreshAllUI();" class="px-2.5 py-1 bg-rose-100 text-rose-700 font-bold rounded-lg text-[11px]">Hapus</button></td>
+                    <td class="py-3 px-4 font-bold text-slate-800">${p.nama}</td>
+                    <td class="py-3 px-4 font-mono text-slate-600">${p.nip}</td>
+                    <td class="py-3 px-4 text-slate-600">${p.jabatan}</td>
+                    <td class="py-3 px-4 text-right"><button onclick="deletePegawai('${p.id}')" class="px-2.5 py-1 bg-rose-100 text-rose-700 font-bold rounded-lg text-[11px]">Hapus</button></td>
                 </tr>
             `).join("");
         };
 
         window.downloadCsvTemplate = function() {
-            const csv = "kode_satker,kode_barang,nup,nama_barang,merk,serial_number,tgl_perolehan,nilai_perolehan,jenis_daftar,lokasi,kondisi,keterangan\n117011800700231000KD,3060101001,4,Kamera Video Studio,Sony FX9,SN-12345,2025-02-10,95000000,DBR,Ruang Studio Siaran Utama,Baik,Unit baru";
-            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const header = "kode_barang,nup,nama_barang,merk,serial_number,tgl_perolehan,nilai_perolehan,nilai_buku,jenis_daftar,lokasi,kondisi,keterangan\n";
+            const sample = "3060101001,4,Kamera Video Studio,Sony PXW-Z190,SN-99102,2025-02-10,55000000,44000000,DBR,Ruang Studio Siaran Utama,Baik,Unit baru\n";
+            const blob = new Blob([header + sample], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
-            a.download = "Template_SIMAN_TVRI_Sulteng.csv";
+            a.href = url;
+            a.download = "template_bmn_tvri_sulteng.csv";
             a.click();
         };
 
@@ -2711,126 +2822,228 @@
             if (!file) return;
             const reader = new FileReader();
             reader.onload = (ev) => {
-                const lines = String(ev.target.result || "").split(/\r?\n/).slice(1).filter(Boolean);
-                let count = 0;
-                lines.forEach(line => {
-                    const cols = line.split(",");
-                    if (cols.length >= 5) {
-                        const kode = (cols[1] || "").replace(/\./g, "").trim();
-                        const nup = parseInt(cols[2] || "0", 10) || getNextAutoNupForKode(kode);
-                        window.appState.bmnList.push({
-                            id: `bmn-${Date.now()}-${count}`,
+                const lines = String(ev.target.result).split(/\r?\n/).filter(l => l.trim() !== "");
+                let addedCount = 0;
+                let updatedCount = 0;
+                const seenKeysInBatch = new Set();
+
+                // Deteksi apakah file CSV menggunakan format baru (dengan kolom nilai_buku di indeks 7) atau format lama (11 kolom)
+                const headerCols = (lines[0] || "").split(",").map(h => h.trim().toLowerCase());
+                const hasNilaiBukuCol = headerCols.includes("nilai_buku");
+
+                for (let i = 1; i < lines.length; i++) {
+                    const cols = lines[i].split(",");
+                    const kode = (cols[0] || "").replace(/\./g, "").trim();
+                    const nama = (cols[2] || "").trim();
+                    if (!kode || !nama) continue;
+
+                    const rawNup = parseInt(cols[1], 10);
+                    const nup = (!isNaN(rawNup) && rawNup > 0) ? rawNup : getNextAutoNupForKode(kode);
+                    const pairKey = `${kode}#${nup}`;
+
+                    const idxNilaiBuku = hasNilaiBukuCol ? 7 : -1;
+                    const idxJenisDaftar = hasNilaiBukuCol ? 8 : 7;
+                    const idxLokasi = hasNilaiBukuCol ? 9 : 8;
+                    const idxKondisi = hasNilaiBukuCol ? 10 : 9;
+                    const idxKet = hasNilaiBukuCol ? 11 : 10;
+
+                    const rawNilaiBuku = idxNilaiBuku !== -1 && cols[idxNilaiBuku] !== undefined && cols[idxNilaiBuku].trim() !== ""
+                        ? Number(cols[idxNilaiBuku].trim())
+                        : null;
+                    const jenisDaftar = (cols[idxJenisDaftar] || "DBR").trim().toUpperCase() === "DBL" ? "DBL" : "DBR";
+                    const lokasiVal = jenisDaftar === "DBL" ? "" : (cols[idxLokasi] || "").trim();
+
+                    // Cegah duplikasi dalam 1 file CSV yang sama (ambil baris terbaru untuk pasangan kode+NUP yang sama)
+                    if (seenKeysInBatch.has(pairKey)) {
+                        const batchIdx = window.appState.bmnList.findIndex(b => b.kode_barang === kode && Number(b.nup) === nup);
+                        if (batchIdx !== -1) {
+                            window.appState.bmnList[batchIdx] = {
+                                ...window.appState.bmnList[batchIdx],
+                                nama_barang: nama,
+                                merk: (cols[3] || "-").trim(),
+                                serial_number: (cols[4] || "").trim(),
+                                tgl_perolehan: (cols[5] || window.appState.bmnList[batchIdx].tgl_perolehan || new Date().toISOString().split("T")[0]).trim(),
+                                nilai_perolehan: Number(cols[6] || 0),
+                                nilai_buku: rawNilaiBuku !== null ? rawNilaiBuku : window.appState.bmnList[batchIdx].nilai_buku,
+                                jenis_daftar: jenisDaftar,
+                                lokasi: lokasiVal,
+                                kondisi: (cols[idxKondisi] || "Baik").trim(),
+                                keterangan: (cols[idxKet] || "").trim()
+                            };
+                        }
+                        continue;
+                    }
+                    seenKeysInBatch.add(pairKey);
+
+                    // Cek apakah pasangan (kode_barang, nup) sudah ada di Master BMN -> lakukan update (upsert), jangan duplikat!
+                    const existingIdx = (window.appState.bmnList || []).findIndex(
+                        b => b.kode_barang === kode && Number(b.nup) === nup
+                    );
+
+                    if (existingIdx !== -1) {
+                        const prev = window.appState.bmnList[existingIdx];
+                        window.appState.bmnList[existingIdx] = {
+                            ...prev,
                             kode_satker: KODE_SATKER_TETAP,
                             kode_barang: kode,
                             nup,
-                            nama_barang: (cols[3] || "Barang BMN").trim(),
-                            merk: (cols[4] || "-").trim(),
-                            serial_number: (cols[5] || "").trim(),
-                            tgl_perolehan: (cols[6] || "2025-01-01").trim(),
-                            nilai_perolehan: Number(cols[7] || 0),
-                            jenis_daftar: (cols[8] || "DBR").trim(),
-                            lokasi: (cols[9] || "").trim(),
+                            nama_barang: nama,
+                            merk: (cols[3] || prev.merk || "-").trim(),
+                            serial_number: (cols[4] !== undefined ? cols[4] : (prev.serial_number || "")).trim(),
+                            tgl_perolehan: (cols[5] || prev.tgl_perolehan || new Date().toISOString().split("T")[0]).trim(),
+                            nilai_perolehan: cols[6] !== undefined && cols[6].trim() !== "" ? Number(cols[6]) : Number(prev.nilai_perolehan || 0),
+                            nilai_buku: rawNilaiBuku !== null ? rawNilaiBuku : prev.nilai_buku,
+                            jenis_daftar: jenisDaftar,
+                            lokasi: lokasiVal,
+                            kondisi: (cols[idxKondisi] || prev.kondisi || "Baik").trim(),
+                            keterangan: (cols[idxKet] !== undefined ? cols[idxKet] : (prev.keterangan || "")).trim()
+                        };
+                        updatedCount++;
+                    } else {
+                        window.appState.bmnList.push({
+                            id: `bmn-${Date.now()}-${i}`,
+                            kode_satker: KODE_SATKER_TETAP,
+                            kode_barang: kode,
+                            nup,
+                            nama_barang: nama,
+                            merk: (cols[3] || "-").trim(),
+                            serial_number: (cols[4] || "").trim(),
+                            tgl_perolehan: (cols[5] || new Date().toISOString().split("T")[0]).trim(),
+                            nilai_perolehan: Number(cols[6] || 0),
+                            nilai_buku: rawNilaiBuku,
+                            jenis_daftar: jenisDaftar,
+                            lokasi: lokasiVal,
                             status_penggunaan: "Digunakan Operasional",
                             pemegang: "",
-                            kondisi: (cols[10] || "Baik").trim(),
-                            keterangan: (cols[11] || "").trim(),
+                            kondisi: (cols[idxKondisi] || "Baik").trim(),
+                            keterangan: (cols[idxKet] || "").trim(),
                             foto: ""
                         });
-                        count++;
+                        addedCount++;
                     }
+
+                    window.appState.nupCounters = window.appState.nupCounters || {};
+                    window.appState.nupCounters[kode] = Math.max(Number(window.appState.nupCounters[kode] || 0), nup);
+                }
+
+                // Bersihkan duplikat lama jika pernah ada sebelumnya
+                const dedupMap = new Map();
+                (window.appState.bmnList || []).forEach(item => {
+                    dedupMap.set(`${item.kode_barang}#${Number(item.nup)}`, item);
                 });
+                window.appState.bmnList = Array.from(dedupMap.values());
+
+                e.target.value = "";
                 saveStateToStorage();
                 refreshAllUI();
-                showToast(`${count} data BMN berhasil diimpor dari CSV.`);
+                showToast(`Import CSV selesai: ${addedCount} barang baru ditambahkan, ${updatedCount} barang diperbarui (0 duplikat).`);
             };
             reader.readAsText(file);
         };
 
         window.exportFullBackupJson = function() {
             const blob = new Blob([JSON.stringify(window.appState, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
-            a.download = `Backup_SIM_BMN_TVRI_Sulteng_${new Date().toISOString().split("T")[0]}.json`;
+            a.href = url;
+            a.download = `backup_sim_bmn_tvri_sulteng_${new Date().toISOString().split("T")[0]}.json`;
             a.click();
         };
 
-        // ==================== SINKRONISASI DROPDOWN & INISIALISASI ====================
+        // ==================== POPULATE DROPDOWNS & INISIALISASI ====================
         function populateFormDropdowns() {
+            const pmkSel = document.getElementById("m-bmn-pmk-ref");
+            if (pmkSel) {
+                pmkSel.innerHTML = `<option value="">-- Pilih Referensi Kode Barang PMK --</option>` +
+                    PMK_KODEFIKASI_BMN.map(p => `<option value="${p.kode}">${p.kode} - ${p.nama} (MM: ${p.masaManfaat} Th)</option>`).join("");
+            }
+
             const rooms = getAllUniqueRooms();
-            const roomOpts = `<option value="">-- Belum Terdaftar Ruangan --</option>` + rooms.map(r => `<option value="${r.nama}">${r.nama}</option>`).join("");
+            const roomOptions = `<option value="">-- Belum Terdaftar Ruangan --</option>` +
+                rooms.map(r => `<option value="${r.nama}">${r.nama}</option>`).join("");
+
             ["m-bmn-lokasi", "bast-ruangan"].forEach(id => {
                 const el = document.getElementById(id);
-                if (el) { const prev = el.value; el.innerHTML = roomOpts; el.value = prev; }
+                if (el) {
+                    const prev = el.value;
+                    el.innerHTML = roomOptions;
+                    el.value = prev;
+                }
             });
 
-            const pegOpts = `<option value="">-- Pilih Pegawai --</option>` + (window.appState.pegawaiList || []).map(p => `<option value="${p.id}">${p.nama} (NIP. ${p.nip})</option>`).join("");
-            const pegNameOpts = `<option value="">-- Pilih Pemegang --</option>` + (window.appState.pegawaiList || []).map(p => `<option value="${p.nama}">${p.nama}</option>`).join("");
+            const pegs = window.appState.pegawaiList || [];
+            const pegNameOptions = `<option value="">-- Pilih Pegawai --</option>` +
+                pegs.map(p => `<option value="${p.nama}">${p.nama} (NIP. ${p.nip})</option>`).join("");
+            const pegIdOptions = `<option value="">-- Pilih Pegawai --</option>` +
+                pegs.map(p => `<option value="${p.id}">${p.nama} - ${p.jabatan}</option>`).join("");
+
+            const bmnPemegang = document.getElementById("m-bmn-pemegang");
+            if (bmnPemegang) bmnPemegang.innerHTML = pegNameOptions;
 
             ["bast-pihak1", "bast-pihak2", "sip-pihak1", "sip-pihak2", "m-room-pj-select"].forEach(id => {
                 const el = document.getElementById(id);
-                if (el) { const prev = el.value; el.innerHTML = pegOpts; el.value = prev; }
+                if (el) {
+                    const prev = el.value;
+                    el.innerHTML = pegIdOptions;
+                    el.value = prev;
+                }
             });
-            const pemegangEl = document.getElementById("m-bmn-pemegang");
-            if (pemegangEl) { const prev = pemegangEl.value; pemegangEl.innerHTML = pegNameOpts; pemegangEl.value = prev; }
 
-            const pmkEl = document.getElementById("m-bmn-pmk-ref");
-            if (pmkEl) {
-                pmkEl.innerHTML = `<option value="">-- Cari / Pilih Referensi Kodefikasi PMK BMN --</option>` +
-                    PMK_KODEFIKASI_BMN.map(p => `<option value="${p.kode}">${p.kode} - ${p.nama} (MM: ${p.masaManfaat} Thn)</option>`).join("");
-            }
-
-            const filterKodeEl = document.getElementById("bmn-filter-kode");
-            if (filterKodeEl) {
-                const prev = filterKodeEl.value;
-                const uniqueCodes = [...new Set((window.appState.bmnList || []).map(b => b.kode_barang))];
-                filterKodeEl.innerHTML = `<option value="ALL">Semua Kode Barang</option>` + uniqueCodes.map(k => {
+            // Filter Kode Barang unik di Master BMN
+            const filterKodeSel = document.getElementById("bmn-filter-kode");
+            if (filterKodeSel) {
+                const prev = filterKodeSel.value;
+                const uniqueCodes = [...new Set((window.appState.bmnList || []).map(b => b.kode_barang))].sort();
+                filterKodeSel.innerHTML = `<option value="ALL">Semua Kode Barang</option>` + uniqueCodes.map(k => {
                     const sample = (window.appState.bmnList || []).find(b => b.kode_barang === k);
-                    return `<option value="${k}">${k} - ${sample ? sample.nama_barang : ''}</option>`;
+                    return `<option value="${k}">${k} - ${sample ? sample.nama_barang : ""}</option>`;
                 }).join("");
-                filterKodeEl.value = prev || "ALL";
+                filterKodeSel.value = prev || "ALL";
             }
         }
 
         window.refreshAllUI = function() {
-            try { populateFormDropdowns(); } catch (e) {}
-            try { renderDashboard(); } catch (e) {}
-            try { renderBmnTable(); } catch (e) {}
-            try { renderDbrSection(); } catch (e) {}
-            try { renderTicketsTable(); } catch (e) {}
-            try { renderBastHistory(); } catch (e) {}
-            try { renderSipHistory(); } catch (e) {}
-            try { renderPegawaiTable(); } catch (e) {}
-            try { refreshItemSelectors("bast"); refreshItemSelectors("sip"); } catch (e) {}
+            populateFormDropdowns();
+            renderDashboard();
+            renderBmnTable();
+            renderDbrSection();
+            renderTicketsTable();
+            renderBastHistory();
+            renderSipHistory();
+            renderPegawaiTable();
+            refreshItemSelectors("bast");
+            refreshItemSelectors("sip");
+            initSignaturePads();
             if (window.lucide) lucide.createIcons();
         };
 
-        document.addEventListener("DOMContentLoaded", () => {
+        function initSimBmnApp() {
             const hasData = loadStateFromStorage();
             if (!hasData || !(window.appState.bmnList || []).length) {
                 loadSimulationDummyData();
             }
-
-            // Tambah baris default pada BAST & SIP + inisialisasi kanvas TTD
+            const bastTglEl = document.getElementById("bast-tanggal");
+            if (bastTglEl && !bastTglEl.value) bastTglEl.value = getTodayDDMMYYYY();
+            const sipTglEl = document.getElementById("sip-tanggal");
+            if (sipTglEl && !sipTglEl.value) sipTglEl.value = getTodayDDMMYYYY();
             if (document.getElementById("bast-items-container")?.children.length === 0) addBastItemRow();
             if (document.getElementById("sip-items-container")?.children.length === 0) addSipItemRow();
-            ["sig-bast-1", "sig-bast-2", "sig-sip-1", "sig-sip-2"].forEach(initSignatureCanvas);
-
-            const today = new Date().toISOString().split("T")[0];
-            if (document.getElementById("bast-tanggal")) document.getElementById("bast-tanggal").value = today;
-            if (document.getElementById("sip-tanggal")) document.getElementById("sip-tanggal").value = today;
-
-            // Cek parameter URL jika dibuka dari QR Code Pintu Ruangan atau QR Label Barang
-            const params = new URLSearchParams(window.location.search);
-            const mode = params.get("mode");
-            if (mode === "dbr" && params.get("ruangan")) {
-                openQrRoomPreview(params.get("ruangan"));
-            } else if (mode === "lapor" && params.get("id")) {
-                const asset = (window.appState.bmnList || []).find(b => b.id === params.get("id"));
-                if (asset) processScannedBmnIntoReport(asset, null);
-            }
-
             refreshAllUI();
-        });
+
+            // Cek parameter URL jika user ruangan memindai QR Ruangan (?mode=dbr&ruangan=...)
+            try {
+                const params = new URLSearchParams(window.location.search);
+                if (params.get("mode") === "dbr" && params.get("ruangan")) {
+                    openQrRoomPreview(params.get("ruangan"));
+                }
+            } catch (e) {}
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", initSimBmnApp);
+        } else {
+            initSimBmnApp();
+        }
     </script>
 </body>
 </html>
