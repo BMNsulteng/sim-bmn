@@ -108,7 +108,7 @@
     <!-- ========================================== -->
     <div id="qr-public-view" class="hidden min-h-screen bg-slate-100 flex-col">
         <header class="bg-navy-900 text-white shadow-md sticky top-0 z-30">
-            <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
                     <div class="bg-amber-500 text-navy-900 p-2 rounded-xl shadow">
                         <i data-lucide="qr-code" class="w-5 h-5"></i>
@@ -127,7 +127,7 @@
             </div>
         </header>
 
-        <main class="max-w-3xl w-full mx-auto px-4 py-6 flex-1 space-y-4">
+        <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-5">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
                     <div>
@@ -152,19 +152,49 @@
                         <i data-lucide="scan-line" class="w-4 h-4 text-amber-400"></i> Scan QR &amp; Ajukan Pemeliharaan
                     </button>
                 </div>
-                <!-- Search within scanned room -->
-                <div class="mt-4 relative">
-                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                    <input type="text" id="qr-public-search" oninput="renderQrPublicRoom()" placeholder="Cari nama barang, kode, NUP, atau pemegang di ruangan ini..." class="w-full pl-9 pr-4 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-navy-500 outline-none">
+                <!-- Search & Condition Filter within scanned room -->
+                <div class="mt-4 flex flex-col sm:flex-row gap-3">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="qr-public-search" oninput="renderQrPublicRoom()" placeholder="Cari kode register, kode barang, NUP, nama, merk, atau pemegang di ruangan ini..." class="w-full pl-9 pr-4 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-navy-500 outline-none">
+                    </div>
+                    <select id="qr-public-filter-kondisi" onchange="renderQrPublicRoom()" class="px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+                        <option value="">Semua Kondisi</option>
+                        <option value="Baik">Baik</option>
+                        <option value="Rusak Ringan">Rusak Ringan</option>
+                        <option value="Rusak Berat">Rusak Berat</option>
+                    </select>
                 </div>
                 <div id="qr-public-pj-banner" class="mt-3 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span class="text-slate-600">Penanggung Jawab Ruangan: <strong id="qr-public-pj-name" class="text-navy-900">Belum ditetapkan</strong></span>
-                    <span class="text-slate-400">Klik tombol <strong>Update / Lapor</strong> pada barang jika ada perubahan kondisi atau hilang.</span>
+                    <span class="text-slate-400">Klik tombol <strong>Update / Lapor</strong> pada kolom Aksi jika ada perubahan kondisi atau barang hilang.</span>
                 </div>
             </div>
 
-            <!-- List of Assets in Scanned Room -->
-            <div id="qr-public-items-list" class="space-y-3"></div>
+            <!-- Master-Style Table of Assets in Scanned Room -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <span id="qr-public-table-count" class="font-medium">Menampilkan 0 aset BMN</span>
+                    <span id="qr-public-total-nilai" class="font-bold text-navy-900">Total Nilai Perolehan: Rp 0</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-semibold">
+                                <th class="py-3 px-4 text-center w-12">No</th>
+                                <th class="py-3 px-4">Kode Satker, Barang &amp; NUP</th>
+                                <th class="py-3 px-4">Kode Register SIMAN</th>
+                                <th class="py-3 px-4">Foto, Nama &amp; Merk Barang</th>
+                                <th class="py-3 px-4">Nilai Perolehan</th>
+                                <th class="py-3 px-4">Kondisi</th>
+                                <th class="py-3 px-4">Pemegang</th>
+                                <th class="py-3 px-4 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="qr-public-items-list" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
         </main>
 
         <footer class="bg-white border-t border-slate-200 py-3 px-4 text-center text-xs text-slate-500">
@@ -3838,48 +3868,76 @@
 
         function renderQrPublicRoom() {
             const search = (document.getElementById('qr-public-search')?.value || '').toLowerCase();
+            const filterKondisi = document.getElementById('qr-public-filter-kondisi')?.value || '';
             const roomItems = window.appState.bmn.filter(b =>
                 (b.lokasi || '').trim().toLowerCase() === currentQrRoomName.trim().toLowerCase()
             );
             document.getElementById('qr-public-room-count').textContent = `${roomItems.length} Unit`;
 
-            const filtered = roomItems.filter(b =>
-                !search ||
-                (b.nama || '').toLowerCase().includes(search) ||
-                (b.kode || '').toLowerCase().includes(search) ||
-                String(b.nup || '').toLowerCase().includes(search) ||
-                (b.pemegang || '').toLowerCase().includes(search)
-            );
+            const filtered = roomItems.filter(b => {
+                const matchSearch = !search ||
+                    (b.kodeSatker || '').toLowerCase().includes(search) ||
+                    (b.kodeRegister || '').toLowerCase().includes(search) ||
+                    (b.nama || '').toLowerCase().includes(search) ||
+                    (b.merk || '').toLowerCase().includes(search) ||
+                    (b.kode || '').toLowerCase().includes(search) ||
+                    String(b.nup || '').toLowerCase().includes(search) ||
+                    (b.pemegang || '').toLowerCase().includes(search);
+                const matchKondisi = !filterKondisi || (b.kondisi || 'Baik') === filterKondisi;
+                return matchSearch && matchKondisi;
+            });
 
-            const listEl = document.getElementById('qr-public-items-list');
+            const totalNilai = filtered.reduce((sum, b) => sum + (Number(b.nilai) || 0), 0);
+            const tableCountEl = document.getElementById('qr-public-table-count');
+            const totalNilaiEl = document.getElementById('qr-public-total-nilai');
+            if (tableCountEl) tableCountEl.textContent = `Menampilkan ${filtered.length} dari ${roomItems.length} aset di ruangan ini`;
+            if (totalNilaiEl) totalNilaiEl.textContent = `Total Nilai Perolehan: ${formatRupiah(totalNilai)}`;
+
+            const tbody = document.getElementById('qr-public-items-list');
+            if (!tbody) return;
+
             if (!filtered.length) {
-                listEl.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-sm text-slate-400 border border-slate-200">Tidak ada barang BMN ditemukan pada ruangan ini.</div>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-sm text-slate-400">Tidak ada barang BMN ditemukan pada ruangan ini.</td></tr>`;
                 return;
             }
 
-            listEl.innerHTML = filtered.map((item, idx) => {
+            const defaultSatker = window.appState.settings.kodeSatker || '700018';
+            tbody.innerHTML = filtered.map((item, idx) => {
+                const satker = item.kodeSatker || defaultSatker;
                 const badgeKondisi = item.kondisi === 'Baik'
                     ? 'bg-emerald-100 text-emerald-800'
                     : (item.kondisi === 'Rusak Ringan' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
+                const fotoEl = item.foto
+                    ? `<img src="${item.foto}" onclick="openPhotoLightbox('${item.id}')" alt="${item.nama}" class="w-11 h-11 rounded-xl object-cover border border-slate-200 cursor-pointer hover:ring-2 hover:ring-navy-500 shrink-0">`
+                    : `<div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center shrink-0"><i data-lucide="package" class="w-4 h-4"></i></div>`;
+
                 return `
-                    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div class="flex items-start gap-3">
-                            <div class="w-8 h-8 rounded-xl bg-navy-900 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
-                                ${idx + 1}
-                            </div>
-                            <div>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="font-mono text-xs font-bold text-navy-800">${item.kode} &bull; NUP ${item.nup}</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeKondisi}">${item.kondisi || 'Baik'}</span>
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 text-center text-xs font-bold text-slate-500">${idx + 1}</td>
+                        <td class="py-3 px-4">
+                            <span class="px-1.5 py-0.5 bg-slate-100 text-slate-600 font-mono text-[10px] font-bold rounded">${satker}</span>
+                            <div class="font-mono text-xs font-bold text-navy-900 mt-1">${item.kode}</div>
+                            <div class="text-[11px] text-slate-500">NUP: <strong>${item.nup}</strong></div>
+                        </td>
+                        <td class="py-3 px-4 font-mono text-xs text-slate-700">${item.kodeRegister || '-'}</td>
+                        <td class="py-3 px-4">
+                            <div class="flex items-center gap-3">
+                                ${fotoEl}
+                                <div>
+                                    <div class="font-semibold text-slate-900">${item.nama}</div>
+                                    <div class="text-xs text-slate-500">${item.merk || '-'} &bull; Thn ${item.tahun || '-'}</div>
                                 </div>
-                                <h3 class="font-bold text-base text-slate-900 mt-0.5">${item.nama}</h3>
-                                <p class="text-xs text-slate-500">${item.merk || '-'} &bull; Tahun ${item.tahun || '-'} &bull; Pemegang: <strong>${item.pemegang || '-'}</strong></p>
                             </div>
-                        </div>
-                        <button onclick="openReportModal('${item.id}')" class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shrink-0 transition">
-                            <i data-lucide="alert-circle" class="w-4 h-4"></i> Update / Lapor
-                        </button>
-                    </div>
+                        </td>
+                        <td class="py-3 px-4 text-xs font-semibold text-slate-800">${formatRupiah(item.nilai)}</td>
+                        <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${badgeKondisi}">${item.kondisi || 'Baik'}</span></td>
+                        <td class="py-3 px-4 text-xs text-slate-700">${item.pemegang || '-'}</td>
+                        <td class="py-3 px-4 text-right">
+                            <button onclick="openReportModal('${item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-lg transition shrink-0">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> Update / Lapor
+                            </button>
+                        </td>
+                    </tr>
                 `;
             }).join('');
             lucide.createIcons();
