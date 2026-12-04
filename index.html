@@ -91,9 +91,10 @@
         }
 
         .tab-active {
-            background-color: #102a43;
-            color: #ffffff;
-            box-shadow: 0 4px 6px -1px rgba(16, 42, 67, 0.2);
+            background-color: #f59e0b;
+            color: #102a43 !important;
+            font-weight: 700;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.25);
         }
     </style>
 </head>
@@ -174,64 +175,101 @@
     <!-- ========================================== -->
     <!-- MAIN ADMIN APPLICATION VIEW                -->
     <!-- ========================================== -->
-    <div id="admin-app-view" class="flex-1 flex flex-col">
-        <!-- Top Navigation Header -->
-        <header class="bg-navy-900 text-white shadow-lg sticky top-0 z-30 no-print">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex items-center justify-between h-16">
-                    <!-- Brand -->
+    <div id="admin-app-view" class="flex-1 flex flex-col lg:flex-row min-h-screen">
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-30 hidden lg:hidden no-print"></div>
+
+        <!-- Left Sidebar Navigation -->
+        <aside id="admin-sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-navy-900 text-white shadow-xl flex flex-col justify-between transition-transform duration-300 -translate-x-full lg:translate-x-0 shrink-0 no-print">
+            <div class="flex flex-col flex-1 overflow-y-auto">
+                <!-- Brand Header -->
+                <div class="px-5 py-5 border-b border-navy-800 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
-                        <div class="bg-amber-500 text-navy-900 p-2 rounded-xl shadow">
+                        <div class="bg-amber-500 text-navy-900 p-2 rounded-xl shadow shrink-0">
                             <i data-lucide="landmark" class="w-6 h-6"></i>
                         </div>
                         <div>
                             <h1 class="font-bold text-lg tracking-tight leading-none">SIM-BMN</h1>
-                            <p class="text-xs text-navy-200 mt-0.5">Master Data, DBR QR, BAST &amp; Surat Izin</p>
+                            <p class="text-[11px] text-navy-300 mt-1">LPP TVRI Sulteng</p>
                         </div>
                     </div>
-
-                    <!-- Connection & Storage Status Badge -->
-                    <div class="flex items-center gap-3">
-                        <div id="connection-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-navy-800 border border-navy-700">
-                            <span id="status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                            <span id="status-text">Mode Penyimpanan Lokal</span>
-                        </div>
-                        <button onclick="switchTab('pengaturan')" class="p-2 text-navy-200 hover:text-white hover:bg-navy-800 rounded-lg transition" title="Pengaturan Instansi & Firebase">
-                            <i data-lucide="settings" class="w-5 h-5"></i>
-                        </button>
-                    </div>
+                    <button onclick="toggleMobileSidebar()" class="lg:hidden p-1.5 text-navy-300 hover:text-white rounded-lg">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
                 </div>
 
-                <!-- Navigation Tabs -->
-                <nav class="flex space-x-1 overflow-x-auto pb-2 pt-1 scrollbar-none" id="main-tabs">
-                    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn tab-active flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition">
-                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+                <!-- Vertical Navigation Tabs -->
+                <nav class="flex-1 px-3 py-4 space-y-1.5" id="main-tabs">
+                    <div class="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-navy-400">Menu Utama</div>
+                    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn tab-active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+                        <span class="truncate">Dashboard</span>
                     </button>
-                    <button onclick="switchTab('master-bmn')" data-tab="master-bmn" class="tab-btn text-navy-200 hover:text-white hover:bg-navy-800 flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition">
-                        <i data-lucide="database" class="w-4 h-4"></i> Master Data BMN
+                    <button onclick="switchTab('master-bmn')" data-tab="master-bmn" class="tab-btn w-full text-navy-200 hover:text-white hover:bg-navy-800 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition">
+                        <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
+                        <span class="truncate">Master Data BMN</span>
                     </button>
-                    <button onclick="switchTab('dbr')" data-tab="dbr" class="tab-btn text-navy-200 hover:text-white hover:bg-navy-800 flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition">
-                        <i data-lucide="qr-code" class="w-4 h-4"></i> Daftar Barang Ruangan
-                        <span id="nav-report-badge" class="hidden px-1.5 py-0.5 bg-rose-500 text-white text-[10px] font-extrabold rounded-full animate-pulse">0</span>
+                    <button onclick="switchTab('dbr')" data-tab="dbr" class="tab-btn w-full text-navy-200 hover:text-white hover:bg-navy-800 flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition">
+                        <span class="flex items-center gap-3 truncate">
+                            <i data-lucide="qr-code" class="w-4 h-4 shrink-0"></i>
+                            <span class="truncate">Daftar Barang Ruangan</span>
+                        </span>
+                        <span id="nav-report-badge" class="hidden px-1.5 py-0.5 bg-rose-500 text-white text-[10px] font-extrabold rounded-full animate-pulse shrink-0">0</span>
                     </button>
-                    <button onclick="switchTab('bast')" data-tab="bast" class="tab-btn text-navy-200 hover:text-white hover:bg-navy-800 flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition">
-                        <i data-lucide="file-check-2" class="w-4 h-4"></i> BAST Barang
+
+                    <div class="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-navy-400">Administrasi &amp; Dokumen</div>
+                    <button onclick="switchTab('bast')" data-tab="bast" class="tab-btn w-full text-navy-200 hover:text-white hover:bg-navy-800 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition">
+                        <i data-lucide="file-check-2" class="w-4 h-4 shrink-0"></i>
+                        <span class="truncate">BAST Barang</span>
                     </button>
-                    <button onclick="switchTab('sip')" data-tab="sip" class="tab-btn text-navy-200 hover:text-white hover:bg-navy-800 flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition">
-                        <i data-lucide="file-signature" class="w-4 h-4"></i> Surat Izin Penggunaan
+                    <button onclick="switchTab('sip')" data-tab="sip" class="tab-btn w-full text-navy-200 hover:text-white hover:bg-navy-800 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition">
+                        <i data-lucide="file-signature" class="w-4 h-4 shrink-0"></i>
+                        <span class="truncate">Surat Izin Penggunaan</span>
                     </button>
-                    <button onclick="switchTab('pegawai')" data-tab="pegawai" class="tab-btn text-navy-200 hover:text-white hover:bg-navy-800 flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition">
-                        <i data-lucide="users" class="w-4 h-4"></i> Database Pegawai
+
+                    <div class="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-navy-400">Referensi &amp; Sistem</div>
+                    <button onclick="switchTab('pegawai')" data-tab="pegawai" class="tab-btn w-full text-navy-200 hover:text-white hover:bg-navy-800 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition">
+                        <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+                        <span class="truncate">Database Pegawai</span>
                     </button>
-                    <button onclick="switchTab('pengaturan')" data-tab="pengaturan" class="tab-btn text-navy-200 hover:text-white hover:bg-navy-800 flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition">
-                        <i data-lucide="cloud-cog" class="w-4 h-4"></i> Pengaturan &amp; Firebase
+                    <button onclick="switchTab('pengaturan')" data-tab="pengaturan" class="tab-btn w-full text-navy-200 hover:text-white hover:bg-navy-800 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition">
+                        <i data-lucide="cloud-cog" class="w-4 h-4 shrink-0"></i>
+                        <span class="truncate">Pengaturan &amp; Firebase</span>
                     </button>
                 </nav>
             </div>
-        </header>
 
-        <!-- Main Content Area -->
-        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 no-print">
+            <!-- Sidebar Footer: Connection Status -->
+            <div class="p-4 border-t border-navy-800 bg-navy-950/40 space-y-2">
+                <div id="connection-badge" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium bg-navy-800 border border-navy-700">
+                    <span id="status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+                    <span id="status-text" class="truncate">Mode Penyimpanan Lokal</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Right Content Wrapper -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <!-- Compact Top Bar for Mobile Drawer Trigger & Page Header -->
+            <header class="bg-white border-b border-slate-200 sticky top-0 z-20 px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3 no-print">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 text-slate-600 hover:text-navy-900 hover:bg-slate-100 rounded-xl transition" title="Buka Menu">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <div class="flex items-center gap-2 text-xs text-slate-500">
+                        <span class="font-semibold text-navy-900">SIM-BMN</span>
+                        <span>/</span>
+                        <span id="topbar-active-page" class="font-medium text-slate-700">Dashboard</span>
+                    </div>
+                </div>
+                <button onclick="switchTab('pengaturan')" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-navy-900 hover:bg-slate-100 rounded-xl transition" title="Pengaturan Instansi & Firebase">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Pengaturan</span>
+                </button>
+            </header>
+
+            <!-- Main Content Area -->
+            <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 no-print">
             
             <!-- ==================== TAB 1: DASHBOARD ==================== -->
             <section id="tab-dashboard" class="tab-content space-y-6">
@@ -797,7 +835,8 @@
                 </div>
             </section>
 
-        </main>
+            </main>
+        </div>
     </div>
 
     <!-- Datalist for Rooms -->
@@ -1648,6 +1687,18 @@
             const target = document.getElementById('tab-' + tabName);
             if (target) target.classList.remove('hidden');
 
+            const pageLabels = {
+                'dashboard': 'Dashboard',
+                'master-bmn': 'Master Data BMN',
+                'dbr': 'Daftar Barang Ruangan',
+                'bast': 'BAST Barang',
+                'sip': 'Surat Izin Penggunaan',
+                'pegawai': 'Database Pegawai',
+                'pengaturan': 'Pengaturan & Firebase'
+            };
+            const topbarLabel = document.getElementById('topbar-active-page');
+            if (topbarLabel) topbarLabel.textContent = pageLabels[tabName] || 'Dashboard';
+
             document.querySelectorAll('#main-tabs .tab-btn').forEach(btn => {
                 if (btn.getAttribute('data-tab') === tabName) {
                     btn.classList.add('tab-active');
@@ -1657,7 +1708,30 @@
                     btn.classList.add('text-navy-200');
                 }
             });
+
+            // Close mobile sidebar drawer automatically after selecting a tab
+            const sidebar = document.getElementById('admin-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (sidebar && !sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+                sidebar.classList.add('-translate-x-full');
+                if (backdrop) backdrop.classList.add('hidden');
+            }
+
             lucide.createIcons();
+        }
+
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('admin-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (!sidebar) return;
+            const isClosed = sidebar.classList.contains('-translate-x-full');
+            if (isClosed) {
+                sidebar.classList.remove('-translate-x-full');
+                if (backdrop) backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                if (backdrop) backdrop.classList.add('hidden');
+            }
         }
 
         // Room & QR Code Modal Functions
