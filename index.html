@@ -439,17 +439,28 @@
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">Nomor BAST *</label>
-                            <input id="bast-nomor" type="text" required placeholder="Contoh: 012/BAST-BMN/TVRI-ST/2026" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                            <input id="bast-nomor" type="text" required placeholder="Contoh: 11/II.24.7/BAST/TVRI/2026" class="w-full px-3 py-2 rounded-xl border border-slate-300">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">Tanggal BAST (dd/mm/yyyy) *</label>
                             <input id="bast-tanggal" type="text" maxlength="10" oninput="formatDateMaskDDMMYYYY(this)" placeholder="dd/mm/yyyy" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono font-bold">
                         </div>
                         <div>
+                            <label class="block font-bold text-slate-700 mb-1">Tempat Pelaksanaan BAST *</label>
+                            <input id="bast-tempat" type="text" value="Ruang Umum TVRI Stasiun Sulawesi Tengah" required placeholder="Contoh: Ruang Umum TVRI Stasiun Sulawesi Tengah" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
                             <label class="block font-bold text-slate-700 mb-1">Tujuan Ruangan DBR (Opsional)</label>
                             <select id="bast-ruangan" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
                                 <option value="">-- Tetap / Tidak Ubah Ruangan --</option>
                             </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Keterangan Penggunaan / Penyerahan *</label>
+                            <input id="bast-keterangan" type="text" value="Digunakan sebagai fasilitas pendukung proses administrasi perkantoran" required placeholder="Contoh: Digunakan sebagai fasilitas pendukung proses administrasi perkantoran" class="w-full px-3 py-2 rounded-xl border border-slate-300">
                         </div>
                     </div>
 
@@ -547,15 +558,15 @@
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">Nomor SIP *</label>
-                            <input id="sip-nomor" type="text" required placeholder="Contoh: 008/SIP-BMN/TVRI-ST/2026" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                            <input id="sip-nomor" type="text" required placeholder="Contoh: 008/II.24.7/IP/TVRI/2026" class="w-full px-3 py-2 rounded-xl border border-slate-300">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">Tanggal SIP (dd/mm/yyyy) *</label>
                             <input id="sip-tanggal" type="text" maxlength="10" oninput="formatDateMaskDDMMYYYY(this)" placeholder="dd/mm/yyyy" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono font-bold">
                         </div>
                         <div>
-                            <label class="block font-bold text-slate-700 mb-1">Keperluan Penggunaan *</label>
-                            <input id="sip-keperluan" type="text" required placeholder="Contoh: Operasional Liputan Berita" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                            <label class="block font-bold text-slate-700 mb-1">Keperluan / Keterangan Unit Kerja *</label>
+                            <input id="sip-keperluan" type="text" required placeholder="Contoh: Operasional Bidang Teknik" class="w-full px-3 py-2 rounded-xl border border-slate-300">
                         </div>
                     </div>
 
@@ -2717,6 +2728,8 @@
                 id: "BAST-" + Date.now(),
                 nomor: document.getElementById("bast-nomor").value.trim(),
                 tanggal: tgl,
+                tempat: document.getElementById("bast-tempat").value.trim() || "Ruang Umum TVRI Stasiun Sulawesi Tengah",
+                keterangan: document.getElementById("bast-keterangan").value.trim() || "Digunakan sebagai fasilitas pendukung proses administrasi perkantoran",
                 p1: {
                     nama: document.getElementById("bast-p1-nama").value.trim(),
                     nip: document.getElementById("bast-p1-nip").value.trim(),
@@ -2920,6 +2933,85 @@
         }
 
         // ==================== CETAK PDF (DBR, BAST, SIP) ====================
+        function angkaTerbilangIndonesia(n) {
+            const satuan = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"];
+            n = Math.floor(Math.abs(Number(n) || 0));
+            if (n < 12) return satuan[n];
+            if (n < 20) return `${angkaTerbilangIndonesia(n - 10)} Belas`;
+            if (n < 100) return `${angkaTerbilangIndonesia(Math.floor(n / 10))} Puluh${n % 10 ? " " + angkaTerbilangIndonesia(n % 10) : ""}`;
+            if (n < 200) return `Seratus${n % 100 ? " " + angkaTerbilangIndonesia(n - 100) : ""}`;
+            if (n < 1000) return `${angkaTerbilangIndonesia(Math.floor(n / 100))} Ratus${n % 100 ? " " + angkaTerbilangIndonesia(n % 100) : ""}`;
+            if (n < 2000) return `Seribu${n % 1000 ? " " + angkaTerbilangIndonesia(n - 1000) : ""}`;
+            if (n < 1000000) return `${angkaTerbilangIndonesia(Math.floor(n / 1000))} Ribu${n % 1000 ? " " + angkaTerbilangIndonesia(n % 1000) : ""}`;
+            return String(n);
+        }
+
+        function parseTanggalIndonesiaParts(ddmmyyyy) {
+            const namaHari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+            const namaBulan = ["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(ddmmyyyy || "").trim());
+            if (!m) {
+                return {
+                    hari: "-",
+                    tanggalAngka: ddmmyyyy || "-",
+                    tanggalTerbilang: "-",
+                    bulanNama: "-",
+                    tahunAngka: "-",
+                    tahunTerbilang: "-",
+                    tanggalPanjang: ddmmyyyy || "-"
+                };
+            }
+            const day = Number(m[1]), month = Number(m[2]), year = Number(m[3]);
+            const dt = new Date(year, month - 1, day);
+            return {
+                hari: namaHari[dt.getDay()] || "-",
+                tanggalAngka: day,
+                tanggalTerbilang: angkaTerbilangIndonesia(day),
+                bulanNama: namaBulan[month] || "-",
+                tahunAngka: year,
+                tahunTerbilang: angkaTerbilangIndonesia(year),
+                tanggalPanjang: `${day} ${namaBulan[month] || ""} ${year}`
+            };
+        }
+
+        function drawTvriOfficialHeaderAndFooter(doc, websiteUrl = "www.tvri.go.id") {
+            // Logo TVRI Kiri Atas (Badge Oval Biru Navy + Teks TVRI)
+            doc.setFillColor(12, 45, 114);
+            doc.roundedRect(20, 14, 24, 12, 5, 5, "F");
+            doc.setTextColor(255, 255, 255);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(12);
+            doc.text("TVRI", 32, 22, { align: "center" });
+
+            // Reset Warna Teks
+            doc.setTextColor(15, 23, 42);
+
+            // Footer Resmi LPP TVRI Stasiun Sulawesi Tengah (Sama seperti contoh PDF)
+            const footerY = 273;
+            doc.setDrawColor(180, 190, 205);
+            doc.setLineWidth(0.3);
+            doc.line(20, footerY - 4, 190, footerY - 4);
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(8);
+            doc.setTextColor(12, 45, 114);
+            doc.text("LEMBAGA PENYIARAN PUBLIK", 20, footerY);
+            doc.text("TELEVISI REPUBLIK INDONESIA", 20, footerY + 3.8);
+            doc.setFont("helvetica", "normal");
+            doc.text("STASIUN SULAWESI TENGAH", 20, footerY + 7.6);
+
+            doc.setTextColor(51, 65, 85);
+            doc.text("Jl Undata No.1, Palu,", 92, footerY);
+            doc.text("Sulawesi Tengah 94111,", 92, footerY + 3.8);
+            doc.text("Indonesia", 92, footerY + 7.6);
+
+            doc.text("P (0451) 421521", 152, footerY);
+            doc.text("F (0451) 424123", 152, footerY + 3.8);
+            doc.text(websiteUrl, 152, footerY + 7.6);
+
+            doc.setTextColor(15, 23, 42);
+        }
+
         window.printDbrPdf = function(roomName) {
             if (!window.jspdf) return;
             const { jsPDF } = window.jspdf;
@@ -2949,31 +3041,125 @@
             const b = window.appState.bastList.find(x => x.id === bastId);
             if (!b) return;
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF();
-            doc.setFontSize(12);
-            doc.text("BERITA ACARA SERAH TERIMA (BAST) BMN", 105, 16, { align: "center" });
-            doc.setFontSize(10);
-            doc.text(`${FIXED_SATKER_NAME} (${FIXED_SATKER_CODE})`, 105, 22, { align: "center" });
-            doc.text(`Nomor: ${b.nomor} | Tanggal: ${b.tanggal}`, 14, 32);
-            doc.text(`Pihak Pertama: ${b.p1.nama} (NIP. ${b.p1.nip}) - ${b.p1.jabatan}`, 14, 39);
-            doc.text(`Pihak Kedua: ${b.p2.nama} (NIP. ${b.p2.nip}) - ${b.p2.jabatan}`, 14, 45);
+            const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+            const tglInfo = parseTanggalIndonesiaParts(b.tanggal);
 
+            drawTvriOfficialHeaderAndFooter(doc, "www.tvri.go.id");
+
+            // Judul Dokumen
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(12);
+            doc.text("BERITA ACARA SERAH TERIMA BARANG", 105, 34, { align: "center" });
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10.5);
+            doc.text(`Nomor: ${b.nomor}`, 105, 40, { align: "center" });
+
+            // Paragraf Pembuka (Hari, Tanggal Terbilang, Tempat)
+            const tempatText = b.tempat || "Ruang Umum TVRI Stasiun Sulawesi Tengah";
+            const pembukaText = `Pada hari ini ${tglInfo.hari} tanggal ${tglInfo.tanggalTerbilang} bulan ${tglInfo.bulanNama} tahun ${tglInfo.tahunTerbilang}, bertempat di ${tempatText} kami yang bertanda tangan dibawah ini :`;
+            const pembukaLines = doc.splitTextToSize(pembukaText, 170);
+            doc.text(pembukaLines, 20, 52);
+
+            let y = 52 + (pembukaLines.length * 5) + 4;
+
+            // Identitas Pihak Pertama
+            doc.text("1.", 20, y);
+            doc.text("Nama", 27, y);
+            doc.text(`: ${b.p1.nama}`, 62, y);
+            y += 5.5;
+            doc.text("Jabatan", 27, y);
+            doc.text(`: ${b.p1.jabatan}`, 62, y);
+            y += 5.5;
+            doc.text("Selanjutnya disebut ", 27, y);
+            doc.setFont("helvetica", "bold");
+            doc.text("PIHAK PERTAMA.", 62, y);
+            doc.setFont("helvetica", "normal");
+
+            y += 8;
+
+            // Identitas Pihak Kedua
+            doc.text("2.", 20, y);
+            doc.text("Nama", 27, y);
+            doc.text(`: ${b.p2.nama}`, 62, y);
+            y += 5.5;
+            doc.text("Jabatan", 27, y);
+            doc.text(`: ${b.p2.jabatan}`, 62, y);
+            y += 5.5;
+            doc.text("Selanjutnya disebut ", 27, y);
+            doc.setFont("helvetica", "bold");
+            doc.text("PIHAK KEDUA.", 62, y);
+            doc.setFont("helvetica", "normal");
+
+            y += 8;
+
+            // Kalimat Pengantar Tabel
+            const introTable = "Dengan ini PIHAK PERTAMA menyerahkan kepada PIHAK KEDUA, dan PIHAK KEDUA telah menerima dari PIHAK PERTAMA yaitu barang sebagai berikut:";
+            const introLines = doc.splitTextToSize(introTable, 170);
+            doc.text(introLines, 20, y);
+            y += (introLines.length * 5) + 3;
+
+            const ketUmum = b.keterangan || "Digunakan sebagai fasilitas pendukung proses administrasi perkantoran";
+
+            // Tabel Barang Sesuai Contoh BAST
             doc.autoTable({
-                startY: 52,
-                head: [["No", "Kode Barang", "NUP", "Nama Barang & Merk", "Serial Number (SN)", "Nilai Perolehan"]],
-                body: b.items.map((it, i) => [
-                    i + 1, it.kode_barang, it.nup, `${it.nama_barang} (${it.merk})`, it.serial_number || "-", formatRupiah(it.nilai_perolehan)
-                ]),
-                styles: { fontSize: 8 }
+                startY: y,
+                margin: { left: 20, right: 20 },
+                head: [["No", "Nama Barang, Jenis, Merek, Tipe, Part, SN", "Jumlah Barang", "Keterangan"]],
+                body: b.items.map((it, i) => {
+                    const merkPart = it.merk && it.merk !== "-" ? ` ${it.merk}` : "";
+                    const snPart = it.serial_number && it.serial_number !== "-" ? ` SN: ${it.serial_number}` : "";
+                    const deskripsiBarang = `${it.nama_barang}${merkPart}${snPart}\nNUP ${it.nup}`;
+                    return [
+                        i + 1,
+                        deskripsiBarang,
+                        "1 Unit",
+                        i === 0 ? ketUmum : ""
+                    ];
+                }),
+                theme: "grid",
+                styles: { fontSize: 9.5, cellPadding: 3, textColor: [15, 23, 42], lineColor: [60, 60, 60], lineWidth: 0.25 },
+                headStyles: { fillColor: [245, 247, 250], textColor: [15, 23, 42], fontStyle: "bold", halign: "center" },
+                columnStyles: {
+                    0: { cellWidth: 12, halign: "center", valign: "middle" },
+                    1: { cellWidth: 83 },
+                    2: { cellWidth: 28, halign: "center", valign: "middle" },
+                    3: { cellWidth: 47, valign: "middle" }
+                }
             });
 
-            const finalY = doc.lastAutoTable.finalY + 12;
-            doc.text("PIHAK PERTAMA,", 30, finalY);
-            doc.text("PIHAK KEDUA,", 130, finalY);
-            if (b.sig1) doc.addImage(b.sig1, "PNG", 25, finalY + 3, 45, 20);
-            if (b.sig2) doc.addImage(b.sig2, "PNG", 125, finalY + 3, 45, 20);
-            doc.text(b.p1.nama, 30, finalY + 28);
-            doc.text(b.p2.nama, 130, finalY + 28);
+            let finalY = doc.lastAutoTable.finalY + 8;
+
+            // Kalimat Penutup BAST
+            const penutupText = "Demikian Berita Acara Penyerahan Barang ini di buat sesuai dengan yang sebenarnya dan telah di periksa oleh kedua belah pihak.";
+            const penutupLines = doc.splitTextToSize(penutupText, 170);
+            doc.text(penutupLines, 20, finalY);
+            finalY += (penutupLines.length * 5) + 8;
+
+            // Blok Tanda Tangan Pihak Pertama & Pihak Kedua
+            doc.text("Pihak Pertama,", 52, finalY, { align: "center" });
+            doc.text("Pihak Kedua,", 152, finalY, { align: "center" });
+
+            if (b.sig1) doc.addImage(b.sig1, "PNG", 30, finalY + 2, 44, 18);
+            if (b.sig2) doc.addImage(b.sig2, "PNG", 130, finalY + 2, 44, 18);
+
+            const namaY = finalY + 24;
+            doc.setFont("helvetica", "bold");
+            const p1Upper = String(b.p1.nama || "").toUpperCase();
+            const p2Upper = String(b.p2.nama || "").toUpperCase();
+            doc.text(p1Upper, 52, namaY, { align: "center" });
+            doc.text(p2Upper, 152, namaY, { align: "center" });
+
+            // Garis Bawah Nama
+            const p1W = doc.getTextWidth(p1Upper);
+            const p2W = doc.getTextWidth(p2Upper);
+            doc.setLineWidth(0.3);
+            doc.line(52 - p1W / 2, namaY + 1, 52 + p1W / 2, namaY + 1);
+            doc.line(152 - p2W / 2, namaY + 1, 152 + p2W / 2, namaY + 1);
+
+            doc.setFont("helvetica", "normal");
+            doc.text(`NIP. ${String(b.p1.nip || "").replace(/\s+/g, "")}`, 52, namaY + 5.5, { align: "center" });
+            doc.text(`NIP. ${String(b.p2.nip || "").replace(/\s+/g, "")}`, 152, namaY + 5.5, { align: "center" });
+
             doc.save(`BAST_${b.nomor.replace(/[\/\\]+/g, "_")}.pdf`);
         };
 
@@ -2982,32 +3168,133 @@
             const s = window.appState.sipList.find(x => x.id === sipId);
             if (!s) return;
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF();
-            doc.setFontSize(12);
-            doc.text("SURAT IZIN PENGGUNAAN (SIP) BMN", 105, 16, { align: "center" });
-            doc.setFontSize(10);
-            doc.text(`${FIXED_SATKER_NAME} (${FIXED_SATKER_CODE})`, 105, 22, { align: "center" });
-            doc.text(`Nomor: ${s.nomor} | Tanggal: ${s.tanggal}`, 14, 32);
-            doc.text(`Keperluan: ${s.keperluan}`, 14, 38);
-            doc.text(`Pemberi Izin: ${s.p1.nama} (NIP. ${s.p1.nip})`, 14, 44);
-            doc.text(`Pemegang Barang: ${s.p2.nama} (NIP. ${s.p2.nip})`, 14, 50);
+            const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+            const tglInfo = parseTanggalIndonesiaParts(s.tanggal);
 
+            drawTvriOfficialHeaderAndFooter(doc, "www.tvrisulteng.com");
+
+            // Judul Dinamis sesuai jenis barang utama atau judul umum
+            const firstItemName = (s.items && s.items[0] ? s.items[0].nama_barang : "BARANG INVENTARIS").toUpperCase();
+            const judulSip = firstItemName.includes("LAPTOP") || firstItemName.includes("LAP TOP")
+                ? "IZIN PENGGUNAAN LAPTOP"
+                : `IZIN PENGGUNAAN ${firstItemName}`;
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(12);
+            doc.text(judulSip, 105, 34, { align: "center" });
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10.5);
+            doc.text(`Nomor: ${s.nomor}`, 105, 40, { align: "center" });
+
+            // Kalimat Pembuka SIP
+            const pembukaText = "Untuk mendukung kelancaran tugas dan fungsi tiap unit kerja serta penggunaan lain sebagaimana mestinya, maka perlu dibuat izin penggunaan barang inventaris, adapun pihak yang bertanda tangan sebagai berikut:";
+            const pembukaLines = doc.splitTextToSize(pembukaText, 170);
+            doc.text(pembukaLines, 20, 52);
+
+            let y = 52 + (pembukaLines.length * 5) + 4;
+
+            // Blok Identitas PIHAK PERTAMA
+            doc.text("Nama", 26, y);
+            doc.text(`: ${s.p1.nama}`, 62, y);
+            y += 5.5;
+            doc.text("NIP", 26, y);
+            doc.text(`: ${s.p1.nip}`, 62, y);
+            y += 5.5;
+            doc.text("Jabatan", 26, y);
+            doc.text(`: ${s.p1.jabatan}`, 62, y);
+            y += 5.5;
+            doc.text("Selanjutnya", 26, y);
+            doc.text("disebut ", 62, y);
+            doc.setFont("helvetica", "bold");
+            doc.text("PIHAK PERTAMA", 76, y);
+            doc.setFont("helvetica", "normal");
+
+            y += 8;
+
+            // Blok Identitas PIHAK KEDUA
+            doc.text("Nama", 26, y);
+            doc.text(`: ${s.p2.nama}`, 62, y);
+            y += 5.5;
+            doc.text("NIP", 26, y);
+            doc.text(`: ${s.p2.nip}`, 62, y);
+            y += 5.5;
+            doc.text("Jabatan", 26, y);
+            doc.text(`: ${s.p2.jabatan}`, 62, y);
+            y += 5.5;
+            doc.text("Selanjutnya", 26, y);
+            doc.text("disebut ", 62, y);
+            doc.setFont("helvetica", "bold");
+            doc.text("PIHAK KEDUA", 76, y);
+            doc.setFont("helvetica", "normal");
+
+            y += 8;
+
+            // Kalimat Penyerahan SIP
+            const serahText = "Dengan ini Pihak Pertama menyerahkan kepada Pihak Kedua, dan Pihak kedua telah menerima dari Pihak Pertama, yaitu:";
+            const serahLines = doc.splitTextToSize(serahText, 170);
+            doc.text(serahLines, 20, y);
+            y += (serahLines.length * 5) + 3;
+
+            // Tabel Barang Sesuai Contoh SIP (No | Nama Barang | Merk/Type | SN | Jumlah Barang | Keterangan)
             doc.autoTable({
-                startY: 57,
-                head: [["No", "Kode Barang", "NUP", "Nama Barang & Merk", "Serial Number (SN)", "Nilai Perolehan"]],
+                startY: y,
+                margin: { left: 20, right: 20 },
+                head: [["No", "Nama Barang", "Merk/Type", "SN", "Jumlah Barang", "Keterangan"]],
                 body: s.items.map((it, i) => [
-                    i + 1, it.kode_barang, it.nup, `${it.nama_barang} (${it.merk})`, it.serial_number || "-", formatRupiah(it.nilai_perolehan)
+                    i + 1,
+                    it.nama_barang,
+                    `${it.merk || "-"}\n(NUP ${it.nup})`,
+                    it.serial_number || "-",
+                    "1 Unit",
+                    i === 0 ? (s.keperluan || "-") : ""
                 ]),
-                styles: { fontSize: 8 }
+                theme: "grid",
+                styles: { fontSize: 9, cellPadding: 2.8, textColor: [15, 23, 42], lineColor: [60, 60, 60], lineWidth: 0.25 },
+                headStyles: { fillColor: [245, 247, 250], textColor: [15, 23, 42], fontStyle: "bold", halign: "center" },
+                columnStyles: {
+                    0: { cellWidth: 10, halign: "center", valign: "middle" },
+                    1: { cellWidth: 28, valign: "middle" },
+                    2: { cellWidth: 38, valign: "middle" },
+                    3: { cellWidth: 36, valign: "middle" },
+                    4: { cellWidth: 22, halign: "center", valign: "middle" },
+                    5: { cellWidth: 36, valign: "middle" }
+                }
             });
 
-            const finalY = doc.lastAutoTable.finalY + 12;
-            doc.text("PEMBERI IZIN,", 30, finalY);
-            doc.text("PEMEGANG BARANG,", 130, finalY);
-            if (s.sig1) doc.addImage(s.sig1, "PNG", 25, finalY + 3, 45, 20);
-            if (s.sig2) doc.addImage(s.sig2, "PNG", 125, finalY + 3, 45, 20);
-            doc.text(s.p1.nama, 30, finalY + 28);
-            doc.text(s.p2.nama, 130, finalY + 28);
+            let finalY = doc.lastAutoTable.finalY + 8;
+
+            // Kalimat Penutup SIP
+            const penutupSip = "Demikian izin penggunaan barang ini dibuat sesuai dengan yang sebenarnya dan telah diperiksa oleh kedua belah pihak.";
+            const penutupSipLines = doc.splitTextToSize(penutupSip, 170);
+            doc.text(penutupSipLines, 20, finalY);
+            finalY += (penutupSipLines.length * 5) + 6;
+
+            // Tempat & Tanggal Palu di Atas Pihak Kedua (Persis Contoh PDF)
+            doc.text(`Palu, ${tglInfo.tanggalPanjang}`, 152, finalY, { align: "center" });
+            finalY += 5.5;
+            doc.text("Pihak Pertama", 52, finalY, { align: "center" });
+            doc.text("Pihak Kedua", 152, finalY, { align: "center" });
+
+            if (s.sig1) doc.addImage(s.sig1, "PNG", 30, finalY + 2, 44, 18);
+            if (s.sig2) doc.addImage(s.sig2, "PNG", 130, finalY + 2, 44, 18);
+
+            const namaY = finalY + 24;
+            doc.setFont("helvetica", "bold");
+            const p1Upper = String(s.p1.nama || "").toUpperCase();
+            const p2Upper = String(s.p2.nama || "").toUpperCase();
+            doc.text(p1Upper, 52, namaY, { align: "center" });
+            doc.text(p2Upper, 152, namaY, { align: "center" });
+
+            const p1W = doc.getTextWidth(p1Upper);
+            const p2W = doc.getTextWidth(p2Upper);
+            doc.setLineWidth(0.3);
+            doc.line(52 - p1W / 2, namaY + 1, 52 + p1W / 2, namaY + 1);
+            doc.line(152 - p2W / 2, namaY + 1, 152 + p2W / 2, namaY + 1);
+
+            doc.setFont("helvetica", "normal");
+            doc.text(`NIP. ${s.p1.nip}`, 52, namaY + 5.5, { align: "center" });
+            doc.text(`NIP. ${s.p2.nip}`, 152, namaY + 5.5, { align: "center" });
+
             doc.save(`SIP_${s.nomor.replace(/[\/\\]+/g, "_")}.pdf`);
         };
 
