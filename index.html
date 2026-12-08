@@ -100,7 +100,7 @@
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 class="text-sm font-extrabold text-navy-900">Daftar Barang Ruangan (DBR)</h2>
-                    <p class="text-xs text-slate-500">Untuk mengusulkan pemeliharaan atau melaporkan kondisi barang, klik tombol <strong>Lapor Pemeliharaan</strong> lalu pindai QR label pada masing-masing barang.</p>
+                    <p class="text-xs text-slate-500">Klik thumbnail atau tombol <strong>Preview Foto</strong> untuk melihat foto fisik barang. Untuk mengusulkan pemeliharaan, klik <strong>Lapor Pemeliharaan</strong> lalu pindai QR label barang.</p>
                 </div>
                 <span id="pub-room-count" class="px-3 py-1.5 rounded-xl bg-navy-900 text-amber-300 text-xs font-bold">0 Unit BMN</span>
             </div>
@@ -111,6 +111,7 @@
                         <thead>
                             <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500">
                                 <th class="py-3 px-4 font-bold">No</th>
+                                <th class="py-3 px-4 font-bold">Foto Fisik</th>
                                 <th class="py-3 px-4 font-bold">Kode & NUP</th>
                                 <th class="py-3 px-4 font-bold">Nama Barang & Merk</th>
                                 <th class="py-3 px-4 font-bold">Serial Number</th>
@@ -138,7 +139,10 @@
                             <div class="text-[11px] text-amber-300 font-medium">TVRI Sulawesi Tengah</div>
                         </div>
                     </div>
-                    <button type="button" onclick="logoutAdmin()" class="lg:hidden px-3 py-1.5 bg-red-600/20 text-red-300 rounded-lg text-xs font-bold">Keluar</button>
+                    <div class="flex lg:hidden items-center gap-1.5">
+                        <button type="button" onclick="openChangePinModal()" class="px-2.5 py-1.5 bg-navy-800 text-amber-300 rounded-lg text-xs font-bold border border-slate-700">Ganti PIN</button>
+                        <button type="button" onclick="logoutAdmin()" class="px-3 py-1.5 bg-red-600/20 text-red-300 rounded-lg text-xs font-bold">Keluar</button>
+                    </div>
                 </div>
 
                 <nav class="p-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5 text-xs font-semibold">
@@ -178,6 +182,10 @@
 
             <div class="hidden lg:block p-4 border-t border-slate-800 space-y-2">
                 <div class="text-[10px] text-slate-400 font-mono">Satker: 117011800700231000KD</div>
+                <button type="button" onclick="openChangePinModal()" class="w-full py-2 px-3 bg-navy-800 hover:bg-slate-800 text-amber-300 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border border-slate-700">
+                    <i data-lucide="key-round" class="w-4 h-4"></i>
+                    <span>Ganti Password Admin</span>
+                </button>
                 <button type="button" onclick="logoutAdmin()" class="w-full py-2 px-3 bg-red-600/20 hover:bg-red-600/30 text-red-300 rounded-xl text-xs font-bold flex items-center justify-center gap-2">
                     <i data-lucide="log-out" class="w-4 h-4"></i>
                     <span>Keluar Admin</span>
@@ -196,6 +204,10 @@
                         <p class="text-xs text-slate-500">Kode Satker: <span class="font-mono font-bold text-navy-900">117011800700231000KD</span> &bull; LPP TVRI Stasiun Sulawesi Tengah</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="openChangePinModal()" class="px-3.5 py-2 bg-navy-900 hover:bg-navy-800 text-amber-300 font-bold rounded-xl text-xs flex items-center gap-1.5">
+                            <i data-lucide="key-round" class="w-4 h-4"></i>
+                            <span>Ganti Password Admin</span>
+                        </button>
                         <button type="button" onclick="exportAllBackupJson()" class="px-3.5 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold rounded-xl text-xs flex items-center gap-1.5">
                             <i data-lucide="download" class="w-4 h-4"></i>
                             <span>Backup Data (JSON)</span>
@@ -353,6 +365,7 @@
                             <thead>
                                 <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500">
                                     <th class="py-2.5 px-4 font-bold">No</th>
+                                    <th class="py-2.5 px-4 font-bold">Foto Fisik</th>
                                     <th class="py-2.5 px-4 font-bold">Kode & NUP</th>
                                     <th class="py-2.5 px-4 font-bold">Nama Barang & Merk</th>
                                     <th class="py-2.5 px-4 font-bold">Serial Number</th>
@@ -817,6 +830,26 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL PREVIEW FOTO BARANG BMN ==================== -->
+    <div id="photo-preview-modal" class="fixed inset-0 bg-slate-950/75 z-[70] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
+                <div>
+                    <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Pratinjau Foto Fisik BMN</div>
+                    <h3 id="photo-preview-title" class="font-extrabold text-sm">Foto Barang</h3>
+                </div>
+                <button type="button" onclick="document.getElementById('photo-preview-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 text-center">
+                <div id="photo-preview-meta" class="text-xs text-slate-600 font-mono"></div>
+                <div class="bg-slate-100 rounded-xl border border-slate-200 p-2 flex items-center justify-center min-h-[240px]">
+                    <img id="photo-preview-img" src="" alt="Foto Barang BMN" class="max-h-[60vh] w-auto rounded-lg object-contain">
+                </div>
+                <button type="button" onclick="document.getElementById('photo-preview-modal').classList.add('hidden')" class="w-full py-2.5 bg-navy-900 hover:bg-navy-800 text-white font-bold rounded-xl text-xs">Tutup Pratinjau</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== MODAL RIWAYAT PEMELIHARAAN PER ASET ==================== -->
     <div id="asset-maintenance-history-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
@@ -895,14 +928,45 @@
             <div class="p-5 space-y-4 text-xs">
                 <div id="qr-reader-container" class="w-full min-h-[210px] bg-slate-900 rounded-xl overflow-hidden flex items-center justify-center text-slate-400"></div>
                 <form onsubmit="handleQrCodeStringSubmit(event)" class="space-y-2">
-                    <label class="block font-bold text-slate-700">Input Hasil Barcode / QR Scanner (Format: BMN|KodeBarang|NUP)</label>
+                    <label class="block font-bold text-slate-700">Input Hasil Barcode / QR Scanner (Format: KodeSatker*KodeBarang*NUP)</label>
                     <div class="flex gap-2">
-                        <input id="qr-scanner-raw-input" type="text" placeholder="Contoh: BMN|3060101004|1" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 font-mono">
+                        <input id="qr-scanner-raw-input" type="text" placeholder="Contoh: 117011800700231000KD*3060101004*1" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 font-mono">
                         <button type="submit" class="px-4 py-2 bg-navy-900 text-white font-bold rounded-xl">Proses QR</button>
                     </div>
                 </form>
                 <button type="button" onclick="closeQrLabelScannerModal()" class="w-full py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Tutup Scanner</button>
             </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL GANTI PASSWORD / PIN ADMIN ==================== -->
+    <div id="change-pin-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 class="font-extrabold text-sm flex items-center gap-2">
+                    <i data-lucide="key-round" class="w-4 h-4 text-amber-400"></i>
+                    <span>Ganti Password / PIN Admin</span>
+                </h3>
+                <button type="button" onclick="document.getElementById('change-pin-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
+            </div>
+            <form onsubmit="handleChangeAdminPin(event)" class="p-5 space-y-3 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Password / PIN Lama *</label>
+                    <input id="pin-old-input" type="password" inputmode="numeric" required placeholder="Masukkan PIN Admin saat ini" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Password / PIN Baru (Min. 4 Karakter) *</label>
+                    <input id="pin-new-input" type="password" inputmode="numeric" minlength="4" required placeholder="Masukkan PIN baru" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Konfirmasi Password / PIN Baru *</label>
+                    <input id="pin-confirm-input" type="password" inputmode="numeric" minlength="4" required placeholder="Ulangi PIN baru" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="document.getElementById('change-pin-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Batal</button>
+                    <button type="submit" class="px-5 py-2 bg-navy-900 text-white font-bold rounded-xl">Simpan Password Baru</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -1373,7 +1437,7 @@
             }
         }
 
-        // ==================== LOGIN & NAVIGASI ====================
+        // ==================== LOGIN, GANTI PASSWORD & NAVIGASI ====================
         window.handleAdminLogin = function(e) {
             e.preventDefault();
             const pin = document.getElementById("admin-pin-input").value.trim();
@@ -1385,6 +1449,40 @@
             document.getElementById("public-room-view").classList.add("hidden");
             document.getElementById("admin-app-view").classList.remove("hidden");
             renderAllAdminViews();
+        };
+
+        window.openChangePinModal = function() {
+            document.getElementById("pin-old-input").value = "";
+            document.getElementById("pin-new-input").value = "";
+            document.getElementById("pin-confirm-input").value = "";
+            document.getElementById("change-pin-modal").classList.remove("hidden");
+            if (typeof lucide !== "undefined") lucide.createIcons();
+            setTimeout(() => document.getElementById("pin-old-input")?.focus(), 50);
+        };
+
+        window.handleChangeAdminPin = function(e) {
+            e.preventDefault();
+            const oldPin = document.getElementById("pin-old-input").value.trim();
+            const newPin = document.getElementById("pin-new-input").value.trim();
+            const confirmPin = document.getElementById("pin-confirm-input").value.trim();
+
+            if (oldPin !== String(window.appState.adminPin || "1234")) {
+                showToast("Password / PIN lama tidak sesuai!", "error");
+                return;
+            }
+            if (newPin.length < 4) {
+                showToast("Password / PIN baru minimal 4 karakter!", "error");
+                return;
+            }
+            if (newPin !== confirmPin) {
+                showToast("Konfirmasi password / PIN baru tidak cocok!", "error");
+                return;
+            }
+
+            window.appState.adminPin = newPin;
+            saveAppState();
+            document.getElementById("change-pin-modal").classList.add("hidden");
+            showToast("Password / PIN Admin berhasil diperbarui.", "success");
         };
 
         window.logoutAdmin = function() {
@@ -1571,7 +1669,7 @@
                             : `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">Belum Terdaftar Ruangan</span>`);
 
                     const thumb = b.foto
-                        ? `<img src="${b.foto}" alt="Foto" class="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0">`
+                        ? `<button type="button" onclick="openPhotoPreviewModal('${b.id}')" title="Klik untuk memperbesar foto" class="shrink-0 group relative"><img src="${b.foto}" alt="Foto" class="w-10 h-10 rounded-lg object-cover border border-slate-200 group-hover:ring-2 group-hover:ring-amber-400"></button>`
                         : `<div class="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-400 shrink-0">BMN</div>`;
 
                     return `
@@ -1970,10 +2068,11 @@
             document.getElementById("inline-dbr-title").textContent = `${roomName} (${items.length} Unit)`;
 
             tbody.innerHTML = items.length === 0
-                ? `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada barang DBR di ruangan ini.</td></tr>`
+                ? `<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada barang DBR di ruangan ini.</td></tr>`
                 : items.map((b, i) => `
                     <tr>
                         <td class="py-2.5 px-4">${i + 1}</td>
+                        <td class="py-2.5 px-4">${renderBmnPhotoCell(b)}</td>
                         <td class="py-2.5 px-4 font-mono font-bold">${escapeHtml(b.kode_barang)} (NUP ${b.nup})</td>
                         <td class="py-2.5 px-4"><strong>${escapeHtml(b.nama_barang)}</strong> - ${escapeHtml(b.merk || "-")}</td>
                         <td class="py-2.5 px-4 font-mono">${escapeHtml(b.serial_number || "-")}</td>
@@ -2126,14 +2225,41 @@
             showToast(`Ruangan "${roomName}" dihapus. Barang di dalamnya dikembalikan ke status Belum Terdaftar Ruangan.`, "warning");
         };
 
+        // ==================== PREVIEW FOTO FISIK BARANG ====================
+        function renderBmnPhotoCell(b) {
+            if (b && b.foto) {
+                return `
+                    <button type="button" onclick="openPhotoPreviewModal('${b.id}')" class="inline-flex items-center gap-2 px-2 py-1 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 transition group">
+                        <img src="${b.foto}" alt="Foto ${escapeHtml(b.nama_barang)}" class="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0">
+                        <span class="text-[11px] font-bold text-navy-900 group-hover:text-amber-700 whitespace-nowrap">Preview Foto</span>
+                    </button>
+                `;
+            }
+            return `<span class="inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-400 text-[10px] font-semibold">Belum Ada Foto</span>`;
+        }
+
+        window.openPhotoPreviewModal = function(bmnId) {
+            const b = (window.appState.bmnList || []).find(x => x.id === bmnId);
+            if (!b || !b.foto) {
+                showToast("Foto fisik barang belum tersedia untuk aset ini.", "info");
+                return;
+            }
+            const satker = b.kode_satker || FIXED_SATKER_CODE;
+            document.getElementById("photo-preview-title").textContent = `${b.nama_barang} (${b.merk || "-"})`;
+            document.getElementById("photo-preview-meta").textContent = `${satker}*${b.kode_barang}*${b.nup} • Lokasi: ${b.lokasi || b.jenis_daftar}`;
+            document.getElementById("photo-preview-img").src = b.foto;
+            document.getElementById("photo-preview-modal").classList.remove("hidden");
+        };
+
         // ==================== QR CODE DISPLAY & PORTAL USER RUANGAN (QR-ONLY) ====================
         window.openAssetQrModal = function(bmnId) {
             const b = window.appState.bmnList.find(x => x.id === bmnId);
             if (!b) return;
-            const qrText = `BMN|${b.kode_barang}|${b.nup}`;
+            const satker = b.kode_satker || FIXED_SATKER_CODE;
+            const qrText = `${satker}*${b.kode_barang}*${b.nup}`;
             document.getElementById("qr-modal-header").textContent = "QR Label Barang BMN";
             document.getElementById("qr-modal-title").textContent = b.nama_barang;
-            document.getElementById("qr-modal-subtitle").textContent = `${b.kode_barang} | NUP ${b.nup}`;
+            document.getElementById("qr-modal-subtitle").textContent = qrText;
             const simBtn = document.getElementById("qr-simulate-btn");
             simBtn.classList.add("hidden");
 
@@ -2222,10 +2348,11 @@
 
             const tbody = document.getElementById("pub-room-tbody");
             tbody.innerHTML = items.length === 0
-                ? `<tr><td colspan="6" class="py-8 text-center text-slate-400">Belum ada barang BMN terdaftar pada ruangan ini.</td></tr>`
+                ? `<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada barang BMN terdaftar pada ruangan ini.</td></tr>`
                 : items.map((b, i) => `
                     <tr>
                         <td class="py-3 px-4">${i + 1}</td>
+                        <td class="py-3 px-4">${renderBmnPhotoCell(b)}</td>
                         <td class="py-3 px-4 font-mono font-bold text-navy-900">${escapeHtml(b.kode_barang)} (NUP ${b.nup})</td>
                         <td class="py-3 px-4"><strong>${escapeHtml(b.nama_barang)}</strong><div class="text-[11px] text-slate-500">${escapeHtml(b.merk || "-")}</div></td>
                         <td class="py-3 px-4 font-mono">${escapeHtml(b.serial_number || "-")}</td>
@@ -2330,14 +2457,30 @@
         };
 
         function processScannedQrPayload(rawText) {
-            const parts = String(rawText).trim().split("|");
-            let kode = "", nup = 0;
-            if (parts[0] === "BMN" && parts.length >= 3) {
-                kode = parts[1].trim();
-                nup = Number(parts[2]);
-            } else if (parts.length === 2) {
-                kode = parts[0].trim();
-                nup = Number(parts[1]);
+            const trimmed = String(rawText).trim();
+            let satker = "", kode = "", nup = 0;
+
+            if (trimmed.includes("*")) {
+                const parts = trimmed.split("*");
+                if (parts.length >= 3) {
+                    satker = parts[0].trim();
+                    kode = parts[1].trim();
+                    nup = Number(parts[2]);
+                }
+            } else {
+                const parts = trimmed.split("|");
+                if (parts[0] === "BMN" && parts.length >= 3) {
+                    kode = parts[1].trim();
+                    nup = Number(parts[2]);
+                } else if (parts.length === 2) {
+                    kode = parts[0].trim();
+                    nup = Number(parts[1]);
+                }
+            }
+
+            if (satker && satker !== FIXED_SATKER_CODE) {
+                showToast(`Kode Satker QR (${satker}) tidak sesuai dengan Satker ${FIXED_SATKER_CODE}!`, "error");
+                return;
             }
 
             const asset = (window.appState.bmnList || []).find(
