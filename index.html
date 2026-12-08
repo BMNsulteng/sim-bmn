@@ -371,9 +371,9 @@
                         </div>
 
                         <select id="bmn-sort-tgl" onchange="resetBmnPageAndRender()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-navy-900">
+                            <option value="kode" selected>Urut Kode & NUP</option>
                             <option value="newest">Tgl Perolehan: Terbaru</option>
                             <option value="oldest">Tgl Perolehan: Terlama</option>
-                            <option value="kode">Urut Kode & NUP</option>
                         </select>
                     </div>
 
@@ -1361,10 +1361,36 @@
 
         function formatTanggalDDMMYYYY(isoStr) {
             if (!isoStr) return "-";
-            if (/^\d{2}\/\d{2}\/\d{4}$/.test(isoStr)) return isoStr;
-            const parts = String(isoStr).slice(0, 10).split("-");
-            if (parts.length !== 3) return isoStr;
-            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+            const s = String(isoStr).trim();
+            if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) {
+                const [d, m, y] = s.split("/");
+                return `${d.padStart(2, "0")}/${m.padStart(2, "0")}/${y}`;
+            }
+            const parts = s.slice(0, 10).split("-");
+            if (parts.length !== 3) return s;
+            return `${parts[2].padStart(2, "0")}/${parts[1].padStart(2, "0")}/${parts[0]}`;
+        }
+
+        function normalizeDateToISO(dateStr) {
+            const s = String(dateStr || "").trim();
+            if (!s) return "";
+            if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+            const slashMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+            if (slashMatch) {
+                return `${slashMatch[3]}-${slashMatch[2].padStart(2, "0")}-${slashMatch[1].padStart(2, "0")}`;
+            }
+            const dashDmyMatch = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(s);
+            if (dashDmyMatch) {
+                return `${dashDmyMatch[3]}-${dashDmyMatch[2].padStart(2, "0")}-${dashDmyMatch[1].padStart(2, "0")}`;
+            }
+            return s;
+        }
+
+        function parseDateTimestamp(dateStr) {
+            const iso = normalizeDateToISO(dateStr);
+            if (!iso) return 0;
+            const ts = Date.parse(iso);
+            return Number.isNaN(ts) ? 0 : ts;
         }
 
         function getTodayDDMMYYYY() {
@@ -1402,7 +1428,8 @@
             if (b.nilai_buku !== null && b.nilai_buku !== undefined && b.nilai_buku !== "") {
                 return { masaManfaat: ref.years, kategori: ref.label, nilaiBuku: Number(b.nilai_buku) || 0, isManual: true };
             }
-            const tgl = new Date(b.tgl_perolehan || new Date());
+            const isoTgl = normalizeDateToISO(b.tgl_perolehan);
+            const tgl = new Date(isoTgl || new Date());
             const ageYears = Math.max(0, (Date.now() - tgl.getTime()) / (1000 * 60 * 60 * 24 * 365.25));
             const ratio = Math.max(0, 1 - ageYears / ref.years);
             return { masaManfaat: ref.years, kategori: ref.label, nilaiBuku: Math.round(perolehan * ratio), isManual: false };
@@ -1875,7 +1902,7 @@
             const selKode = window.bmnSelectedFilters.kode;
             const selKondisi = window.bmnSelectedFilters.kondisi;
             const selDaftar = window.bmnSelectedFilters.daftar;
-            const sortBy = document.getElementById("bmn-sort-tgl")?.value || "newest";
+            const sortBy = document.getElementById("bmn-sort-tgl")?.value || "kode";
 
             const filtered = (window.appState.bmnList || []).filter(b => {
                 if (selKode.size > 0 && !selKode.has(b.kode_barang)) return false;
@@ -1894,10 +1921,19 @@
             });
 
             filtered.sort((a, b) => {
-                if (sortBy === "newest") return String(b.tgl_perolehan || "").localeCompare(String(a.tgl_perolehan || ""));
-                if (sortBy === "oldest") return String(a.tgl_perolehan || "").localeCompare(String(b.tgl_perolehan || ""));
                 const cmpKode = String(a.kode_barang).localeCompare(String(b.kode_barang));
-                return cmpKode !== 0 ? cmpKode : (Number(a.nup) || 0) - (Number(b.nup) || 0);
+                const cmpNup = (Number(a.nup) || 0) - (Number(b.nup) || 0);
+                const cmpKodeNup = cmpKode !== 0 ? cmpKode : cmpNup;
+
+                if (sortBy === "newest") {
+                    const diff = parseDateTimestamp(b.tgl_perolehan) - parseDateTimestamp(a.tgl_perolehan);
+                    return diff !== 0 ? diff : cmpKodeNup;
+                }
+                if (sortBy === "oldest") {
+                    const diff = parseDateTimestamp(a.tgl_perolehan) - parseDateTimestamp(b.tgl_perolehan);
+                    return diff !== 0 ? diff : cmpKodeNup;
+                }
+                return cmpKodeNup;
             });
 
             return filtered;
@@ -2158,7 +2194,7 @@
                 document.getElementById("bmn-nama").value = b.nama_barang;
                 document.getElementById("bmn-merk").value = b.merk || "";
                 document.getElementById("bmn-sn").value = b.serial_number || "";
-                document.getElementById("bmn-tgl").value = b.tgl_perolehan || "";
+                document.getElementById("bmn-tgl").value = normalizeDateToISO(b.tgl_perolehan) || "";
                 document.getElementById("bmn-nilai").value = b.nilai_perolehan || 0;
                 document.getElementById("bmn-nilai-buku").value = b.nilai_buku !== null && b.nilai_buku !== undefined ? b.nilai_buku : "";
                 document.getElementById("bmn-jenis-daftar").value = b.jenis_daftar || "DBR";
@@ -2322,6 +2358,7 @@
                     const kode = row.kode_barang;
                     const nup = row.nup ? Number(row.nup) : ((maxNupMap[kode] || Number(window.appState.deletedNupRegistry?.[kode]) || 0) + 1);
                     maxNupMap[kode] = Math.max(maxNupMap[kode] || 0, nup);
+                    const normalizedTgl = normalizeDateToISO(row.tgl_perolehan);
                     const nilaiBukuVal = row.nilai_buku !== undefined && row.nilai_buku !== "" ? Number(row.nilai_buku) : null;
                     const compositeKey = `${kode}|${nup}`;
 
@@ -2333,7 +2370,7 @@
                             nama_barang: row.nama_barang || prev.nama_barang,
                             merk: row.merk !== "" ? row.merk : prev.merk,
                             serial_number: row.serial_number !== "" ? row.serial_number : prev.serial_number,
-                            tgl_perolehan: row.tgl_perolehan || prev.tgl_perolehan,
+                            tgl_perolehan: normalizedTgl || prev.tgl_perolehan,
                             nilai_perolehan: row.nilai_perolehan !== "" ? Number(row.nilai_perolehan) : prev.nilai_perolehan,
                             nilai_buku: nilaiBukuVal !== null ? nilaiBukuVal : prev.nilai_buku,
                             jenis_daftar: row.jenis_daftar || prev.jenis_daftar,
@@ -2352,7 +2389,7 @@
                             nama_barang: row.nama_barang,
                             merk: row.merk || "",
                             serial_number: row.serial_number || "",
-                            tgl_perolehan: row.tgl_perolehan || new Date().toISOString().slice(0, 10),
+                            tgl_perolehan: normalizedTgl || new Date().toISOString().slice(0, 10),
                             nilai_perolehan: Number(row.nilai_perolehan) || 0,
                             nilai_buku: nilaiBukuVal,
                             jenis_daftar: row.jenis_daftar || "DBR",
