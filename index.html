@@ -204,6 +204,14 @@
                         <p class="text-xs text-slate-500">Kode Satker: <span class="font-mono font-bold text-navy-900">117011800700231000KD</span> &bull; LPP TVRI Stasiun Sulawesi Tengah</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
+                        <span id="cloud-sync-badge" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                            <span>Menghubungkan Cloud...</span>
+                        </span>
+                        <button type="button" onclick="openCloudConfigModal()" class="px-3.5 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-navy-900 font-bold rounded-xl text-xs flex items-center gap-1.5">
+                            <i data-lucide="cloud-cog" class="w-4 h-4 text-blue-600"></i>
+                            <span>Pengaturan Cloud</span>
+                        </button>
                         <button type="button" onclick="openChangePinModal()" class="px-3.5 py-2 bg-navy-900 hover:bg-navy-800 text-amber-300 font-bold rounded-xl text-xs flex items-center gap-1.5">
                             <i data-lucide="key-round" class="w-4 h-4"></i>
                             <span>Ganti Password Admin</span>
@@ -1054,11 +1062,293 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL PENGATURAN KONEKSI CLOUD (FIREBASE CONFIG) ==================== -->
+    <div id="cloud-config-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 class="font-extrabold text-sm flex items-center gap-2">
+                    <i data-lucide="cloud-cog" class="w-4 h-4 text-amber-400"></i>
+                    <span>Koneksi Penyimpanan Cloud (Firebase)</span>
+                </h3>
+                <button type="button" onclick="document.getElementById('cloud-config-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+                <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 space-y-1">
+                    <div class="font-bold">Cara Menghubungkan Project Firebase Anda:</div>
+                    <ol class="list-decimal list-inside space-y-0.5 text-[11px]">
+                        <li>Buka <strong>Firebase Console &rarr; Project Settings &rarr; Your apps (Web)</strong>.</li>
+                        <li>Aktifkan <strong>Authentication &rarr; Sign-in method &rarr; Anonymous</strong>.</li>
+                        <li>Aktifkan <strong>Cloud Firestore &rarr; Create database</strong>.</li>
+                        <li>Salin objek <code class="font-mono bg-white px-1 rounded">firebaseConfig</code> Anda dan tempel di bawah ini (atau langsung isi konstanta <code class="font-mono bg-white px-1 rounded">MANUAL_FIREBASE_CONFIG</code> di kode HTML jika di-hosting permanen).</li>
+                    </ol>
+                </div>
+                <form onsubmit="handleSaveManualCloudConfig(event)" class="space-y-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Tempel JSON / Objek <code class="font-mono">firebaseConfig</code></label>
+                        <textarea id="cloud-config-textarea" rows="6" placeholder='{"apiKey": "AIza...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-[11px]"></textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                        <button type="button" onclick="document.getElementById('cloud-config-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Tutup</button>
+                        <button type="submit" class="px-5 py-2 bg-navy-900 text-white font-bold rounded-xl">Hubungkan & Sinkronkan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODULE FIREBASE CLOUD FIRESTORE SYNC ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // OPSIONAL: Tempel firebaseConfig permanen Anda di sini jika file di-hosting di server sendiri
+        const MANUAL_FIREBASE_CONFIG = null;
+
+        const appId = typeof __app_id !== "undefined" ? __app_id : "sim-bmn-tvri-sulteng";
+        let resolvedFirebaseConfig = null;
+
+        if (typeof __firebase_config !== "undefined" && __firebase_config) {
+            try {
+                resolvedFirebaseConfig = typeof __firebase_config === "string"
+                    ? JSON.parse(__firebase_config)
+                    : __firebase_config;
+            } catch (e) {
+                console.error("Invalid __firebase_config:", e);
+            }
+        } else if (MANUAL_FIREBASE_CONFIG && MANUAL_FIREBASE_CONFIG.projectId) {
+            resolvedFirebaseConfig = MANUAL_FIREBASE_CONFIG;
+        }
+
+        window.cloudSync = {
+            enabled: false,
+            ready: false,
+            user: null,
+            db: null,
+            auth: null,
+            lastSyncedBmnMap: new Map(),
+            unsubscribers: []
+        };
+
+        function updateCloudBadge(status, label) {
+            const badge = document.getElementById("cloud-sync-badge");
+            if (!badge) return;
+            if (status === "connected") {
+                badge.className = "px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs flex items-center gap-1.5";
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${label}</span>`;
+            } else if (status === "error") {
+                badge.className = "px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold text-xs flex items-center gap-1.5";
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span>${label}</span>`;
+            } else {
+                badge.className = "px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-bold text-xs flex items-center gap-1.5";
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span><span>${label}</span>`;
+            }
+        }
+
+        function sanitizeDocId(raw) {
+            return String(raw || "").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 120) || ("id_" + Date.now());
+        }
+
+        async function connectFirebaseAndSync(configObj) {
+            if (!configObj || !configObj.projectId) {
+                updateCloudBadge("error", "Cloud Belum Dikonfigurasi");
+                if (typeof window.seedDefaultDataIfEmpty === "function") window.seedDefaultDataIfEmpty();
+                return;
+            }
+
+            try {
+                updateCloudBadge("connecting", "Menghubungkan Cloud...");
+                const fbApp = initializeApp(configObj, "sim_bmn_" + Date.now());
+                const auth = getAuth(fbApp);
+                const db = getFirestore(fbApp);
+
+                // RULE 3: Auth wajib dijalankan & ditunggu sebelum akses Firestore
+                if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                window.cloudSync.auth = auth;
+                window.cloudSync.db = db;
+                window.cloudSync.user = auth.currentUser;
+                window.cloudSync.enabled = true;
+
+                // RULE 1: Gunakan path ketat /artifacts/{appId}/public/data/{collectionName}
+                const settingsDocRef = doc(db, "artifacts", appId, "public", "data", "sim_bmn_meta", "global_settings");
+                const bmnColRef = collection(db, "artifacts", appId, "public", "data", "sim_bmn_assets");
+
+                // Cek inisialisasi awal bila database cloud masih kosong
+                const metaSnap = await getDoc(settingsDocRef);
+                if (!metaSnap.exists()) {
+                    if (typeof window.seedDefaultDataIfEmpty === "function") window.seedDefaultDataIfEmpty();
+                    await window.pushFullStateToCloud();
+                }
+
+                // Bersihkan listener lama jika ada
+                window.cloudSync.unsubscribers.forEach(unsub => { try { unsub(); } catch (e) {} });
+                window.cloudSync.unsubscribers = [];
+
+                // Listener Real-time Metadata (Rooms, Tickets, BAST, SIP, Pegawai, Admin PIN)
+                const unsubMeta = onSnapshot(
+                    settingsDocRef,
+                    (docSnap) => {
+                        if (!docSnap.exists()) return;
+                        const data = docSnap.data();
+                        if (data.adminPin) window.appState.adminPin = data.adminPin;
+                        window.appState.deletedNupRegistry = data.deletedNupRegistry || {};
+                        window.appState.rooms = Array.isArray(data.rooms) ? data.rooms : [];
+                        window.appState.tickets = Array.isArray(data.tickets) ? data.tickets : [];
+                        window.appState.bastList = Array.isArray(data.bastList) ? data.bastList : [];
+                        window.appState.sipList = Array.isArray(data.sipList) ? data.sipList : [];
+                        window.appState.pegawaiList = Array.isArray(data.pegawaiList) ? data.pegawaiList : [];
+
+                        if (typeof window.refreshCurrentVisibleViews === "function") {
+                            window.refreshCurrentVisibleViews();
+                        }
+                    },
+                    (err) => {
+                        console.error("Firestore meta listener error:", err);
+                        updateCloudBadge("error", "Gangguan Listener Cloud");
+                    }
+                );
+
+                // Listener Real-time Koleksi Aset BMN (1 Dokumen per Aset agar aman untuk ribuan data & foto)
+                const unsubBmn = onSnapshot(
+                    bmnColRef,
+                    (querySnap) => {
+                        const nextList = [];
+                        const nextMap = new Map();
+                        querySnap.forEach((docItem) => {
+                            const item = { id: docItem.id, ...docItem.data() };
+                            nextList.push(item);
+                            nextMap.set(item.id, JSON.stringify(item));
+                        });
+                        window.appState.bmnList = nextList;
+                        window.cloudSync.lastSyncedBmnMap = nextMap;
+                        window.cloudSync.ready = true;
+                        updateCloudBadge("connected", `Cloud Aktif (${nextList.length} Aset)`);
+
+                        if (typeof window.refreshCurrentVisibleViews === "function") {
+                            window.refreshCurrentVisibleViews();
+                        }
+                    },
+                    (err) => {
+                        console.error("Firestore assets listener error:", err);
+                        updateCloudBadge("error", "Gagal Sinkron Aset");
+                    }
+                );
+
+                window.cloudSync.unsubscribers.push(unsubMeta, unsubBmn);
+            } catch (err) {
+                console.error("Firebase init error:", err);
+                updateCloudBadge("error", "Koneksi Cloud Gagal");
+                if (typeof window.showToast === "function") {
+                    window.showToast("Gagal menghubungkan Firebase: " + (err.message || err), "error");
+                }
+            }
+        }
+
+        window.pushFullStateToCloud = async function() {
+            if (!window.cloudSync.enabled || !window.cloudSync.user || !window.cloudSync.db) return false;
+            const db = window.cloudSync.db;
+            try {
+                updateCloudBadge("connecting", "Menyinkronkan ke Cloud...");
+                const settingsDocRef = doc(db, "artifacts", appId, "public", "data", "sim_bmn_meta", "global_settings");
+                await setDoc(settingsDocRef, {
+                    adminPin: window.appState.adminPin || "1234",
+                    deletedNupRegistry: window.appState.deletedNupRegistry || {},
+                    rooms: window.appState.rooms || [],
+                    tickets: window.appState.tickets || [],
+                    bastList: window.appState.bastList || [],
+                    sipList: window.appState.sipList || [],
+                    pegawaiList: window.appState.pegawaiList || [],
+                    updatedAt: new Date().toISOString()
+                });
+
+                const currentIds = new Set();
+                const tasks = [];
+
+                for (const item of (window.appState.bmnList || [])) {
+                    const docId = sanitizeDocId(item.id || `${item.kode_barang}_${item.nup}`);
+                    item.id = docId;
+                    currentIds.add(docId);
+                    const serialized = JSON.stringify(item);
+                    if (window.cloudSync.lastSyncedBmnMap.get(docId) !== serialized) {
+                        const assetRef = doc(db, "artifacts", appId, "public", "data", "sim_bmn_assets", docId);
+                        tasks.push(setDoc(assetRef, item));
+                    }
+                }
+
+                for (const oldId of window.cloudSync.lastSyncedBmnMap.keys()) {
+                    if (!currentIds.has(oldId)) {
+                        const delRef = doc(db, "artifacts", appId, "public", "data", "sim_bmn_assets", oldId);
+                        tasks.push(deleteDoc(delRef));
+                    }
+                }
+
+                if (tasks.length > 0) {
+                    await Promise.all(tasks);
+                }
+                updateCloudBadge("connected", `Cloud Aktif (${window.appState.bmnList.length} Aset)`);
+                return true;
+            } catch (err) {
+                console.error("Gagal menyimpan ke Cloud Firestore:", err);
+                updateCloudBadge("error", "Gagal Simpan Cloud");
+                if (typeof window.showToast === "function") {
+                    window.showToast("Gagal menyimpan perubahan ke Cloud: " + (err.message || err), "error");
+                }
+                return false;
+            }
+        };
+
+        window.openCloudConfigModal = function() {
+            const ta = document.getElementById("cloud-config-textarea");
+            if (ta && resolvedFirebaseConfig) {
+                ta.value = JSON.stringify(resolvedFirebaseConfig, null, 2);
+            }
+            document.getElementById("cloud-config-modal").classList.remove("hidden");
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        };
+
+        window.handleSaveManualCloudConfig = async function(e) {
+            e.preventDefault();
+            const raw = document.getElementById("cloud-config-textarea").value.trim();
+            if (!raw) return;
+            try {
+                // Mendukung input JSON murni maupun potongan objek JS firebaseConfig
+                const normalized = raw
+                    .replace(/^[^{]*/, "")
+                    .replace(/[^}]*$/, "")
+                    .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+                    .replace(/'/g, '"');
+                const parsed = JSON.parse(normalized);
+                if (!parsed.apiKey || !parsed.projectId) {
+                    throw new Error("Objek harus memiliki apiKey dan projectId.");
+                }
+                resolvedFirebaseConfig = parsed;
+                document.getElementById("cloud-config-modal").classList.add("hidden");
+                await connectFirebaseAndSync(parsed);
+                if (typeof window.showToast === "function") {
+                    window.showToast("Berhasil terhubung ke project Firebase: " + parsed.projectId, "success");
+                }
+            } catch (err) {
+                if (typeof window.showToast === "function") {
+                    window.showToast("Format firebaseConfig tidak valid: " + err.message, "error");
+                }
+            }
+        };
+
+        // Jalankan koneksi otomatis saat halaman dimuat
+        window.addEventListener("DOMContentLoaded", () => {
+            connectFirebaseAndSync(resolvedFirebaseConfig);
+        });
+    </script>
+
     <!-- ==================== APLIKASI JAVASCRIPT TERPADU ==================== -->
     <script>
         const FIXED_SATKER_CODE = "117011800700231000KD";
         const FIXED_SATKER_NAME = "LPP TVRI Stasiun Sulawesi Tengah";
-        const STORAGE_KEY = "SIM_BMN_TVRI_SULTENG_STATE_V3";
         const BMN_PAGE_SIZE = 50;
 
         const KMK_MASA_MANFAAT_TABLE = [
@@ -1526,38 +1816,41 @@
         }
 
         function loadAppState() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    window.appState = { ...window.appState, ...parsed };
-                }
-            } catch (e) {
-                console.error("Gagal membaca penyimpanan lokal:", e);
-            }
-            if (!Array.isArray(window.appState.bmnList) || window.appState.bmnList.length === 0) {
-                if (!Array.isArray(window.appState.rooms) || window.appState.rooms.length === 0) {
-                    seedDefaultData();
-                }
-            }
+            // Penyimpanan utama menggunakan Cloud Firestore secara real-time (tanpa localStorage)
+            if (!Array.isArray(window.appState.bmnList)) window.appState.bmnList = [];
+            if (!Array.isArray(window.appState.rooms)) window.appState.rooms = [];
         }
+
+        window.seedDefaultDataIfEmpty = function() {
+            if ((!window.appState.bmnList || window.appState.bmnList.length === 0) &&
+                (!window.appState.rooms || window.appState.rooms.length === 0)) {
+                seedDefaultData();
+            }
+        };
 
         function saveAppState() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(window.appState));
+            if (typeof window.pushFullStateToCloud === "function" && window.cloudSync?.enabled) {
+                window.pushFullStateToCloud();
                 return true;
-            } catch (e) {
-                console.error("Gagal menyimpan state (batas kuota storage):", e);
-                showToast("Peringatan Kapasitas: Penyimpanan browser penuh. Gunakan Backup JSON atau kurangi ukuran foto aset.", "warning");
-                return false;
             }
+            showToast("Perubahan tersimpan di sesi aktif. Hubungkan Pengaturan Cloud agar sinkron ke semua perangkat.", "warning");
+            return true;
         }
 
-        // ==================== LOGIN, GANTI PASSWORD & NAVIGASI ====================
+        window.refreshCurrentVisibleViews = function() {
+            if (!document.getElementById("admin-app-view").classList.contains("hidden")) {
+                renderAllAdminViews();
+            }
+            if (!document.getElementById("public-room-view").classList.contains("hidden") && window.activePublicRoom) {
+                enterPublicRoomView(window.activePublicRoom);
+            }
+        };
+
+        // ==================== LOGIN, GANTI PIN & NAVIGASI ADMIN ====================
         window.handleAdminLogin = function(e) {
             e.preventDefault();
             const pin = document.getElementById("admin-pin-input").value.trim();
-            if (pin !== window.appState.adminPin) {
+            if (pin !== String(window.appState.adminPin || "1234")) {
                 showToast("PIN Admin tidak sesuai!", "error");
                 return;
             }
@@ -1587,7 +1880,7 @@
             const newPin = document.getElementById("pin-new-input").value.trim();
             const confirmPin = document.getElementById("pin-confirm-input").value.trim();
 
-            if (oldPin !== window.appState.adminPin) {
+            if (oldPin !== String(window.appState.adminPin || "1234")) {
                 showToast("Password / PIN lama tidak sesuai!", "error");
                 return;
             }
@@ -1596,10 +1889,9 @@
                 return;
             }
             if (newPin !== confirmPin) {
-                showToast("Konfirmasi Password / PIN baru tidak cocok!", "error");
+                showToast("Konfirmasi password / PIN baru tidak cocok!", "error");
                 return;
             }
-
             window.appState.adminPin = newPin;
             saveAppState();
             document.getElementById("change-pin-modal").classList.add("hidden");
@@ -1690,188 +1982,168 @@
             }
         }
 
-        // ==================== MASTER DATA BMN (PAGINASI 50 UNIT/HALAMAN & MULTI-FILTER) ====================
-        function populateKodeBarangFilter() {
-            const container = document.getElementById("ms-kode-options");
-            if (!container) return;
+        // ==================== MASTER DATA BMN (MULTI-FILTER & PAGINASI 50 UNIT) ====================
+        window.toggleBmnMultiDropdown = function(group) {
+            const panel = document.getElementById(`ms-${group}-panel`);
+            if (!panel) return;
+            const willOpen = panel.classList.contains("hidden");
+            ["kode", "kondisi", "daftar"].forEach(g => {
+                document.getElementById(`ms-${g}-panel`)?.classList.add("hidden");
+            });
+            if (willOpen) {
+                panel.classList.remove("hidden");
+                if (group === "kode") document.getElementById("ms-kode-search")?.focus();
+            }
+        };
 
+        document.addEventListener("click", function(e) {
+            if (!e.target.closest(".bmn-multiselect")) {
+                ["kode", "kondisi", "daftar"].forEach(g => {
+                    document.getElementById(`ms-${g}-panel`)?.classList.add("hidden");
+                });
+            }
+        });
+
+        function populateKodeBarangFilter() {
+            const box = document.getElementById("ms-kode-options");
+            if (!box) return;
             const kodeMap = new Map();
             (window.appState.bmnList || []).forEach(b => {
-                if (!kodeMap.has(b.kode_barang)) kodeMap.set(b.kode_barang, b.nama_barang);
+                if (b.kode_barang && !kodeMap.has(b.kode_barang)) {
+                    kodeMap.set(b.kode_barang, b.nama_barang);
+                }
             });
-
-            // Bersihkan kode yang sudah tidak ada di database
-            Array.from(window.bmnSelectedFilters.kode).forEach(k => {
+            for (const k of Array.from(window.bmnSelectedFilters.kode)) {
                 if (!kodeMap.has(k)) window.bmnSelectedFilters.kode.delete(k);
-            });
-
-            const sortedEntries = Array.from(kodeMap.entries()).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
-            if (sortedEntries.length === 0) {
-                container.innerHTML = `<div class="p-3 text-center text-slate-400 text-[11px]">Belum ada kode barang.</div>`;
-            } else {
-                container.innerHTML = sortedEntries.map(([kode, nama]) => {
+            }
+            const entries = Array.from(kodeMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+            box.innerHTML = entries.length === 0
+                ? `<div class="p-3 text-center text-slate-400 text-[11px]">Belum ada kode barang</div>`
+                : entries.map(([kode, nama]) => {
                     const checked = window.bmnSelectedFilters.kode.has(kode) ? "checked" : "";
-                    const searchAttr = escapeHtml(`${kode} ${nama}`.toLowerCase());
                     return `
-                        <label data-search="${searchAttr}" class="ms-kode-item flex items-start gap-2 px-2.5 py-2 hover:bg-slate-50 cursor-pointer">
+                        <label class="ms-kode-item flex items-start gap-2 px-2.5 py-1.5 hover:bg-slate-50 cursor-pointer" data-search="${escapeHtml((kode + " " + nama).toLowerCase())}">
                             <input type="checkbox" value="${escapeHtml(kode)}" ${checked} onchange="handleBmnMultiCheckboxChange('kode')" class="mt-0.5 rounded text-navy-900">
                             <div class="leading-tight">
                                 <div class="font-mono font-bold text-navy-900 text-[11px]">${escapeHtml(kode)}</div>
-                                <div class="text-[11px] text-slate-600">${escapeHtml(nama)}</div>
+                                <div class="text-[10px] text-slate-500">${escapeHtml(nama)}</div>
                             </div>
                         </label>
                     `;
                 }).join("");
-            }
-            updateBmnMultiFilterUI();
+            updateBmnMultiLabelsAndChips();
         }
 
-        window.toggleBmnMultiDropdown = function(type) {
-            const panels = ["kode", "kondisi", "daftar"];
-            panels.forEach(p => {
-                const el = document.getElementById(`ms-${p}-panel`);
-                if (!el) return;
-                if (p === type) {
-                    el.classList.toggle("hidden");
-                    if (p === "kode" && !el.classList.contains("hidden")) {
-                        const s = document.getElementById("ms-kode-search");
-                        if (s) { s.value = ""; filterBmnKodeCheckboxList(); s.focus(); }
-                    }
-                } else {
-                    el.classList.add("hidden");
-                }
-            });
-        };
-
         window.filterBmnKodeCheckboxList = function() {
-            const q = (document.getElementById("ms-kode-search")?.value || "").toLowerCase().trim();
-            document.querySelectorAll("#ms-kode-options .ms-kode-item").forEach(row => {
-                const hay = row.dataset.search || "";
-                row.classList.toggle("hidden", q !== "" && !hay.includes(q));
+            const q = (document.getElementById("ms-kode-search")?.value || "").toLowerCase();
+            document.querySelectorAll(".ms-kode-item").forEach(el => {
+                const match = !q || (el.dataset.search || "").includes(q);
+                el.classList.toggle("hidden", !match);
             });
         };
 
-        window.handleBmnMultiCheckboxChange = function(type) {
-            const box = document.getElementById(`ms-${type}-options`);
-            if (!box) return;
-            const nextSet = new Set();
-            box.querySelectorAll("input[type='checkbox']:checked").forEach(cb => nextSet.add(cb.value));
-            window.bmnSelectedFilters[type] = nextSet;
-            updateBmnMultiFilterUI();
+        window.handleBmnMultiCheckboxChange = function(group) {
+            const set = window.bmnSelectedFilters[group];
+            set.clear();
+            document.querySelectorAll(`#ms-${group}-options input[type="checkbox"]:checked`).forEach(cb => {
+                set.add(cb.value);
+            });
+            updateBmnMultiLabelsAndChips();
             resetBmnPageAndRender();
         };
 
-        window.selectAllBmnMulti = function(type, selectAll) {
-            const box = document.getElementById(`ms-${type}-options`);
-            if (!box) return;
-            box.querySelectorAll("input[type='checkbox']").forEach(cb => {
-                const parentLabel = cb.closest("label");
-                if (selectAll && parentLabel && parentLabel.classList.contains("hidden")) return;
-                cb.checked = selectAll;
+        window.selectAllBmnMulti = function(group, selectAll) {
+            const set = window.bmnSelectedFilters[group];
+            set.clear();
+            document.querySelectorAll(`#ms-${group}-options input[type="checkbox"]`).forEach(cb => {
+                if (selectAll && !cb.closest(".hidden")) {
+                    cb.checked = true;
+                    set.add(cb.value);
+                } else {
+                    cb.checked = false;
+                }
             });
-            handleBmnMultiCheckboxChange(type);
+            updateBmnMultiLabelsAndChips();
+            resetBmnPageAndRender();
         };
 
-        window.removeSingleBmnFilterChip = function(type, val) {
-            window.bmnSelectedFilters[type].delete(val);
-            const box = document.getElementById(`ms-${type}-options`);
-            if (box) {
-                box.querySelectorAll("input[type='checkbox']").forEach(cb => {
-                    if (cb.value === val) cb.checked = false;
-                });
-            }
-            updateBmnMultiFilterUI();
+        window.removeBmnFilterChip = function(group, val) {
+            window.bmnSelectedFilters[group].delete(val);
+            document.querySelectorAll(`#ms-${group}-options input[type="checkbox"]`).forEach(cb => {
+                if (cb.value === val) cb.checked = false;
+            });
+            updateBmnMultiLabelsAndChips();
             resetBmnPageAndRender();
         };
 
         window.resetAllBmnFilters = function() {
-            const searchEl = document.getElementById("bmn-search");
-            if (searchEl) searchEl.value = "";
-            ["kode", "kondisi", "daftar"].forEach(type => {
-                window.bmnSelectedFilters[type].clear();
-                const box = document.getElementById(`ms-${type}-options`);
-                if (box) box.querySelectorAll("input[type='checkbox']").forEach(cb => { cb.checked = false; });
+            document.getElementById("bmn-search").value = "";
+            ["kode", "kondisi", "daftar"].forEach(g => {
+                window.bmnSelectedFilters[g].clear();
+                document.querySelectorAll(`#ms-${g}-options input[type="checkbox"]`).forEach(cb => { cb.checked = false; });
             });
-            updateBmnMultiFilterUI();
+            updateBmnMultiLabelsAndChips();
             resetBmnPageAndRender();
         };
 
-        function updateBmnMultiFilterUI() {
-            const kodeSet = window.bmnSelectedFilters.kode;
-            const kondisiSet = window.bmnSelectedFilters.kondisi;
-            const daftarSet = window.bmnSelectedFilters.daftar;
+        function updateBmnMultiLabelsAndChips() {
+            const f = window.bmnSelectedFilters;
+            document.getElementById("ms-kode-label").textContent = f.kode.size === 0 ? "Semua Kode Barang" : `${f.kode.size} Kode Dipilih`;
+            document.getElementById("ms-kondisi-label").textContent = f.kondisi.size === 0 ? "Semua Kondisi" : `${f.kondisi.size} Kondisi Dipilih`;
+            document.getElementById("ms-daftar-label").textContent = f.daftar.size === 0 ? "Semua Kategori (DBR & DBL)" : `${f.daftar.size} Kategori Dipilih`;
 
-            const totalKode = document.querySelectorAll("#ms-kode-options input[type='checkbox']").length;
-            const kodeLabel = document.getElementById("ms-kode-label");
-            if (kodeLabel) {
-                if (kodeSet.size === 0) {
-                    kodeLabel.textContent = `Semua Kode Barang (${totalKode})`;
-                    kodeLabel.className = "truncate font-medium text-slate-700";
-                } else {
-                    kodeLabel.textContent = `${kodeSet.size} Kode Barang Dipilih`;
-                    kodeLabel.className = "truncate font-bold text-navy-900";
-                }
-            }
-
-            const kondisiLabel = document.getElementById("ms-kondisi-label");
-            if (kondisiLabel) {
-                if (kondisiSet.size === 0) {
-                    kondisiLabel.textContent = "Semua Kondisi";
-                    kondisiLabel.className = "truncate font-medium text-slate-700";
-                } else {
-                    kondisiLabel.textContent = Array.from(kondisiSet).join(", ");
-                    kondisiLabel.className = "truncate font-bold text-navy-900";
-                }
-            }
-
-            const daftarNameMap = {
-                "DBR": "DBR",
-                "DBL": "DBL",
-                "UNASSIGNED": "Belum Terdaftar Ruangan"
-            };
-            const daftarLabel = document.getElementById("ms-daftar-label");
-            if (daftarLabel) {
-                if (daftarSet.size === 0) {
-                    daftarLabel.textContent = "Semua Kategori (DBR & DBL)";
-                    daftarLabel.className = "truncate font-medium text-slate-700";
-                } else {
-                    daftarLabel.textContent = Array.from(daftarSet).map(v => daftarNameMap[v] || v).join(", ");
-                    daftarLabel.className = "truncate font-bold text-navy-900";
-                }
-            }
-
-            // Render Chip Filter Aktif
             const bar = document.getElementById("bmn-active-filters-bar");
             const chipsBox = document.getElementById("bmn-active-filter-chips");
-            if (!bar || !chipsBox) return;
-
             const chips = [];
-            kodeSet.forEach(k => {
-                chips.push(`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-navy-900 text-amber-300 text-[11px] font-bold">Kode: ${escapeHtml(k)} <button type="button" onclick="removeSingleBmnFilterChip('kode', '${escapeHtml(k).replace(/'/g, "\\'")}')" class="hover:text-white ml-0.5">&times;</button></span>`);
-            });
-            kondisiSet.forEach(c => {
-                chips.push(`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-bold">Kondisi: ${escapeHtml(c)} <button type="button" onclick="removeSingleBmnFilterChip('kondisi', '${escapeHtml(c).replace(/'/g, "\\'")}')" class="hover:text-red-600 ml-0.5">&times;</button></span>`);
-            });
-            daftarSet.forEach(d => {
-                chips.push(`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-100 text-blue-900 text-[11px] font-bold">Kategori: ${escapeHtml(daftarNameMap[d] || d)} <button type="button" onclick="removeSingleBmnFilterChip('daftar', '${escapeHtml(d).replace(/'/g, "\\'")}')" class="hover:text-red-600 ml-0.5">&times;</button></span>`);
-            });
+            f.kode.forEach(v => chips.push({ group: "kode", val: v, label: `Kode: ${v}` }));
+            f.kondisi.forEach(v => chips.push({ group: "kondisi", val: v, label: `Kondisi: ${v}` }));
+            f.daftar.forEach(v => chips.push({ group: "daftar", val: v, label: v === "UNASSIGNED" ? "Belum Terdaftar Ruangan" : `Kategori: ${v}` }));
 
-            if (chips.length > 0) {
-                chipsBox.innerHTML = chips.join("");
-                bar.classList.remove("hidden");
-            } else {
-                chipsBox.innerHTML = "";
+            if (chips.length === 0) {
                 bar.classList.add("hidden");
+                chipsBox.innerHTML = "";
+            } else {
+                bar.classList.remove("hidden");
+                chipsBox.innerHTML = chips.map(c => `
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-navy-900 text-amber-300 text-[11px] font-bold">
+                        <span>${escapeHtml(c.label)}</span>
+                        <button type="button" onclick="removeBmnFilterChip('${c.group}', '${escapeHtml(c.val)}')" class="hover:text-white">&times;</button>
+                    </span>
+                `).join("");
             }
         }
 
-        document.addEventListener("click", function(ev) {
-            if (!ev.target.closest(".bmn-multiselect")) {
-                ["kode", "kondisi", "daftar"].forEach(p => {
-                    document.getElementById(`ms-${p}-panel`)?.classList.add("hidden");
-                });
-            }
-        });
+        function getFilteredAndSortedBmnList() {
+            const q = (document.getElementById("bmn-search")?.value || "").toLowerCase();
+            const fKode = window.bmnSelectedFilters.kode;
+            const fKondisi = window.bmnSelectedFilters.kondisi;
+            const fDaftar = window.bmnSelectedFilters.daftar;
+            const sortBy = document.getElementById("bmn-sort-tgl")?.value || "kode";
+
+            const filtered = (window.appState.bmnList || []).filter(b => {
+                if (fKode.size > 0 && !fKode.has(String(b.kode_barang))) return false;
+                if (fKondisi.size > 0 && !fKondisi.has(String(b.kondisi))) return false;
+                if (fDaftar.size > 0) {
+                    const isUnassigned = b.jenis_daftar !== "DBL" && (!b.lokasi || b.lokasi.trim() === "");
+                    const cat = isUnassigned ? "UNASSIGNED" : b.jenis_daftar;
+                    if (!fDaftar.has(cat)) return false;
+                }
+                if (q) {
+                    const hay = `${b.nama_barang} ${b.kode_barang} ${b.nup} ${b.merk} ${b.serial_number || ""} ${b.lokasi || ""} ${b.pemegang || ""}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            filtered.sort((a, b) => {
+                if (sortBy === "newest") return parseDateTimestamp(b.tgl_perolehan) - parseDateTimestamp(a.tgl_perolehan);
+                if (sortBy === "oldest") return parseDateTimestamp(a.tgl_perolehan) - parseDateTimestamp(b.tgl_perolehan);
+                const cmpKode = String(a.kode_barang).localeCompare(String(b.kode_barang));
+                return cmpKode !== 0 ? cmpKode : (Number(a.nup) || 0) - (Number(b.nup) || 0);
+            });
+
+            return filtered;
+        }
 
         window.resetBmnPageAndRender = function() {
             window.bmnCurrentPage = 1;
@@ -1897,159 +2169,12 @@
             resetBmnPageAndRender();
         };
 
-        function getFilteredAndSortedBmnList() {
-            const q = (document.getElementById("bmn-search")?.value || "").toLowerCase();
-            const selKode = window.bmnSelectedFilters.kode;
-            const selKondisi = window.bmnSelectedFilters.kondisi;
-            const selDaftar = window.bmnSelectedFilters.daftar;
-            const sortBy = document.getElementById("bmn-sort-tgl")?.value || "kode";
-
-            const filtered = (window.appState.bmnList || []).filter(b => {
-                if (selKode.size > 0 && !selKode.has(b.kode_barang)) return false;
-                if (selKondisi.size > 0 && !selKondisi.has(b.kondisi)) return false;
-                if (selDaftar.size > 0) {
-                    const itemKategori = b.jenis_daftar === "DBL"
-                        ? "DBL"
-                        : ((b.lokasi && b.lokasi.trim() !== "") ? "DBR" : "UNASSIGNED");
-                    if (!selDaftar.has(itemKategori)) return false;
-                }
-                if (q) {
-                    const hay = `${b.nama_barang} ${b.kode_barang} ${b.nup} ${b.merk} ${b.serial_number || ""} ${b.lokasi || ""} ${b.pemegang || ""}`.toLowerCase();
-                    if (!hay.includes(q)) return false;
-                }
-                return true;
-            });
-
-            filtered.sort((a, b) => {
-                const cmpKode = String(a.kode_barang).localeCompare(String(b.kode_barang));
-                const cmpNup = (Number(a.nup) || 0) - (Number(b.nup) || 0);
-                const cmpKodeNup = cmpKode !== 0 ? cmpKode : cmpNup;
-
-                if (sortBy === "newest") {
-                    const diff = parseDateTimestamp(b.tgl_perolehan) - parseDateTimestamp(a.tgl_perolehan);
-                    return diff !== 0 ? diff : cmpKodeNup;
-                }
-                if (sortBy === "oldest") {
-                    const diff = parseDateTimestamp(a.tgl_perolehan) - parseDateTimestamp(b.tgl_perolehan);
-                    return diff !== 0 ? diff : cmpKodeNup;
-                }
-                return cmpKodeNup;
-            });
-
-            return filtered;
-        }
-
-        window.exportFilteredBmnExcel = function() {
-            const filtered = getFilteredAndSortedBmnList();
-            if (filtered.length === 0) {
-                showToast("Tidak ada data BMN yang sesuai filter untuk diunduh.", "warning");
-                return;
-            }
-
-            const q = (document.getElementById("bmn-search")?.value || "").trim();
-            const selKode = Array.from(window.bmnSelectedFilters.kode);
-            const selKondisi = Array.from(window.bmnSelectedFilters.kondisi);
-            const selDaftar = Array.from(window.bmnSelectedFilters.daftar);
-
-            const filterParts = [];
-            if (q) filterParts.push(`Pencarian: "${q}"`);
-            if (selKode.length > 0) filterParts.push(`Kode Barang: ${selKode.join(", ")}`);
-            if (selKondisi.length > 0) filterParts.push(`Kondisi: ${selKondisi.join(", ")}`);
-            if (selDaftar.length > 0) filterParts.push(`Kategori: ${selDaftar.join(", ")}`);
-            const filterSummary = filterParts.length > 0 ? filterParts.join(" | ") : "Semua Data Master BMN";
-
-            let totalPerolehan = 0;
-            let totalBuku = 0;
-
-            const rowsHtml = filtered.map((b, idx) => {
-                const kmk = getKmkDepreciationInfo(b);
-                const nilaiPerolehan = Number(b.nilai_perolehan) || 0;
-                const nilaiBuku = Number(kmk.nilaiBuku) || 0;
-                totalPerolehan += nilaiPerolehan;
-                totalBuku += nilaiBuku;
-
-                const lokasiStr = b.jenis_daftar === "DBL"
-                    ? "DBL (Luar Ruangan)"
-                    : (b.lokasi && b.lokasi.trim() !== "" ? `DBR - ${b.lokasi}` : "Belum Terdaftar Ruangan");
-
-                return `
-                    <tr>
-                        <td style="text-align:center;">${idx + 1}</td>
-                        <td style="mso-number-format:'\\@';">${escapeHtml(b.kode_satker || FIXED_SATKER_CODE)}</td>
-                        <td style="mso-number-format:'\\@';">${escapeHtml(b.kode_barang)}</td>
-                        <td style="text-align:center;">${escapeHtml(b.nup)}</td>
-                        <td>${escapeHtml(b.nama_barang)}</td>
-                        <td>${escapeHtml(b.merk || "-")}</td>
-                        <td style="mso-number-format:'\\@';">${escapeHtml(b.serial_number || "-")}</td>
-                        <td style="text-align:center;">${formatTanggalDDMMYYYY(b.tgl_perolehan)}</td>
-                        <td style="text-align:right;mso-number-format:'#,##0';">${nilaiPerolehan}</td>
-                        <td style="text-align:right;mso-number-format:'#,##0';">${nilaiBuku}</td>
-                        <td style="text-align:center;">${kmk.masaManfaat} Tahun</td>
-                        <td style="text-align:center;">${escapeHtml(b.jenis_daftar || "DBR")}</td>
-                        <td>${escapeHtml(lokasiStr)}</td>
-                        <td>${escapeHtml(b.pemegang || "-")}</td>
-                        <td style="text-align:center;">${escapeHtml(b.kondisi || "-")}</td>
-                        <td>${escapeHtml(b.keterangan || "-")}</td>
-                    </tr>
-                `;
-            }).join("");
-
-            const htmlExcel = `
-                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-                <head><meta charset="UTF-8"></head>
-                <body>
-                    <table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:11px;">
-                        <tr><td colspan="16" style="font-weight:bold;font-size:14px;text-align:center;">DAFTAR BARANG MILIK NEGARA (BMN) - HASIL FILTER MASTER DATA</td></tr>
-                        <tr><td colspan="16" style="font-weight:bold;text-align:center;">${escapeHtml(FIXED_SATKER_NAME)} (${FIXED_SATKER_CODE})</td></tr>
-                        <tr><td colspan="16" style="text-align:center;">Filter Aktif: ${escapeHtml(filterSummary)} | Total: ${filtered.length} Unit | Dicetak: ${getTodayDDMMYYYY()}</td></tr>
-                        <tr><td colspan="16"></td></tr>
-                        <tr style="background-color:#09172e;color:#ffffff;font-weight:bold;text-align:center;">
-                            <th>No</th>
-                            <th>Kode Satker</th>
-                            <th>Kode Barang</th>
-                            <th>NUP</th>
-                            <th>Nama Barang</th>
-                            <th>Merk / Tipe</th>
-                            <th>Serial Number</th>
-                            <th>Tgl Perolehan</th>
-                            <th>Nilai Perolehan (Rp)</th>
-                            <th>Nilai Buku KMK (Rp)</th>
-                            <th>Masa Manfaat</th>
-                            <th>Kategori</th>
-                            <th>Lokasi / Ruangan DBR</th>
-                            <th>Pemegang / Penggunaan</th>
-                            <th>Kondisi</th>
-                            <th>Keterangan</th>
-                        </tr>
-                        ${rowsHtml}
-                        <tr style="background-color:#f1f5f9;font-weight:bold;">
-                            <td colspan="8" style="text-align:right;">TOTAL (${filtered.length} UNIT)</td>
-                            <td style="text-align:right;mso-number-format:'#,##0';">${totalPerolehan}</td>
-                            <td style="text-align:right;mso-number-format:'#,##0';">${totalBuku}</td>
-                            <td colspan="6"></td>
-                        </tr>
-                    </table>
-                </body>
-                </html>
-            `;
-
-            const blob = new Blob(["\ufeff", htmlExcel], { type: "application/vnd.ms-excel;charset=utf-8;" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `Master_Data_BMN_Filter_${new Date().toISOString().slice(0, 10)}.xls`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast(`Berhasil mengunduh ${filtered.length} unit BMN hasil filter ke Excel.`, "success");
-        };
-
         window.renderBmnTable = function() {
             const tbody = document.getElementById("bmn-tbody");
             const pagBar = document.getElementById("bmn-pagination-bar");
             if (!tbody) return;
 
             const filtered = getFilteredAndSortedBmnList();
-
             const totalItems = filtered.length;
             const totalPages = Math.max(1, Math.ceil(totalItems / BMN_PAGE_SIZE));
             if (window.bmnCurrentPage > totalPages) window.bmnCurrentPage = totalPages;
@@ -2075,7 +2200,7 @@
                             : `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">Belum Terdaftar Ruangan</span>`);
 
                     const thumb = b.foto
-                        ? `<button type="button" onclick="openPhotoPreviewModal('${b.id}')" title="Klik untuk memperbesar foto" class="shrink-0 group relative"><img src="${b.foto}" alt="Foto" class="w-10 h-10 rounded-lg object-cover border border-slate-200 group-hover:ring-2 group-hover:ring-amber-400"></button>`
+                        ? `<img src="${b.foto}" onclick="openPhotoPreviewModal('${b.id}')" alt="Foto" class="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0 cursor-pointer">`
                         : `<div class="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-400 shrink-0">BMN</div>`;
 
                     return `
@@ -2121,7 +2246,6 @@
             if (pagBar) {
                 const showFrom = totalItems === 0 ? 0 : startIdx + 1;
                 const showTo = Math.min(totalItems, startIdx + BMN_PAGE_SIZE);
-
                 const pageButtons = [];
                 const maxVisiblePages = 5;
                 let startPage = Math.max(1, window.bmnCurrentPage - Math.floor(maxVisiblePages / 2));
@@ -2134,14 +2258,12 @@
                     pageButtons.push(`<button type="button" onclick="goToBmnPage(1)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold">1</button>`);
                     if (startPage > 2) pageButtons.push(`<span class="px-1 text-slate-400">...</span>`);
                 }
-
                 for (let p = startPage; p <= endPage; p++) {
                     const activeCls = p === window.bmnCurrentPage
                         ? "bg-navy-900 text-amber-300 border-navy-900"
                         : "bg-white hover:bg-slate-100 text-slate-700 border-slate-300";
                     pageButtons.push(`<button type="button" onclick="goToBmnPage(${p})" class="px-3 py-1.5 rounded-lg border font-bold ${activeCls}">${p}</button>`);
                 }
-
                 if (endPage < totalPages) {
                     if (endPage < totalPages - 1) pageButtons.push(`<span class="px-1 text-slate-400">...</span>`);
                     pageButtons.push(`<button type="button" onclick="goToBmnPage(${totalPages})" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold">${totalPages}</button>`);
@@ -2150,14 +2272,82 @@
                 pagBar.innerHTML = `
                     <div class="text-slate-600 font-medium">Menampilkan <strong>${showFrom}–${showTo}</strong> dari <strong>${totalItems.toLocaleString("id-ID")}</strong> unit BMN (Hal ${window.bmnCurrentPage} dari ${totalPages})</div>
                     <div class="flex flex-wrap items-center gap-1">
-                        <button type="button" ${window.bmnCurrentPage <= 1 ? "disabled" : ""} onclick="goToBmnPage(1)" title="Halaman Pertama" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold disabled:opacity-40">&laquo;</button>
+                        <button type="button" ${window.bmnCurrentPage <= 1 ? "disabled" : ""} onclick="goToBmnPage(1)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold disabled:opacity-40">&laquo;</button>
                         <button type="button" ${window.bmnCurrentPage <= 1 ? "disabled" : ""} onclick="goToBmnPage(${window.bmnCurrentPage - 1})" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold disabled:opacity-40">Sebelumnya</button>
                         ${pageButtons.join("")}
                         <button type="button" ${window.bmnCurrentPage >= totalPages ? "disabled" : ""} onclick="goToBmnPage(${window.bmnCurrentPage + 1})" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold disabled:opacity-40">Berikutnya</button>
-                        <button type="button" ${window.bmnCurrentPage >= totalPages ? "disabled" : ""} onclick="goToBmnPage(${totalPages})" title="Halaman Terakhir" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold disabled:opacity-40">&raquo;</button>
+                        <button type="button" ${window.bmnCurrentPage >= totalPages ? "disabled" : ""} onclick="goToBmnPage(${totalPages})" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold disabled:opacity-40">&raquo;</button>
                     </div>
                 `;
             }
+        };
+
+        window.exportFilteredBmnExcel = function() {
+            const rows = getFilteredAndSortedBmnList();
+            if (rows.length === 0) {
+                showToast("Tidak ada data BMN yang sesuai filter untuk diunduh.", "warning");
+                return;
+            }
+            const totalPerolehan = rows.reduce((s, r) => s + (Number(r.nilai_perolehan) || 0), 0);
+            const totalBuku = rows.reduce((s, r) => s + getKmkDepreciationInfo(r).nilaiBuku, 0);
+
+            const bodyHtml = rows.map((b, i) => {
+                const kmk = getKmkDepreciationInfo(b);
+                return `
+                    <tr>
+                        <td style="text-align:center;">${i + 1}</td>
+                        <td style="mso-number-format:'\\@';">${escapeHtml(b.kode_satker || FIXED_SATKER_CODE)}</td>
+                        <td style="mso-number-format:'\\@';">${escapeHtml(b.kode_barang)}</td>
+                        <td style="text-align:center;">${b.nup}</td>
+                        <td>${escapeHtml(b.nama_barang)}</td>
+                        <td>${escapeHtml(b.merk || "-")}</td>
+                        <td style="mso-number-format:'\\@';">${escapeHtml(b.serial_number || "-")}</td>
+                        <td style="text-align:center;">${formatTanggalDDMMYYYY(b.tgl_perolehan)}</td>
+                        <td style="text-align:right;">${Number(b.nilai_perolehan) || 0}</td>
+                        <td style="text-align:right;">${kmk.nilaiBuku}</td>
+                        <td style="text-align:center;">${escapeHtml(b.jenis_daftar || "-")}</td>
+                        <td>${escapeHtml(b.lokasi || "-")}</td>
+                        <td>${escapeHtml(b.pemegang || "-")}</td>
+                        <td>${escapeHtml(b.kondisi || "-")}</td>
+                        <td>${escapeHtml(b.keterangan || "-")}</td>
+                    </tr>
+                `;
+            }).join("");
+
+            const htmlExcel = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+                <head><meta charset="UTF-8"></head>
+                <body>
+                    <table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:11px;">
+                        <tr><td colspan="15" style="font-weight:bold;font-size:14px;text-align:center;">DAFTAR MASTER BARANG MILIK NEGARA (BMN) - HASIL FILTER</td></tr>
+                        <tr><td colspan="15" style="font-weight:bold;text-align:center;">${escapeHtml(FIXED_SATKER_NAME)} (${FIXED_SATKER_CODE})</td></tr>
+                        <tr><td colspan="15" style="text-align:center;">Jumlah Unit: ${rows.length} | Dicetak: ${getTodayDDMMYYYY()}</td></tr>
+                        <tr><td colspan="15"></td></tr>
+                        <tr style="background-color:#09172e;color:#ffffff;font-weight:bold;text-align:center;">
+                            <th>No</th><th>Kode Satker</th><th>Kode Barang</th><th>NUP</th><th>Nama Barang</th><th>Merk / Tipe</th>
+                            <th>Serial Number</th><th>Tgl Perolehan</th><th>Nilai Perolehan</th><th>Nilai Buku KMK</th>
+                            <th>Kategori</th><th>Lokasi Ruangan</th><th>Pemegang</th><th>Kondisi</th><th>Keterangan</th>
+                        </tr>
+                        ${bodyHtml}
+                        <tr style="font-weight:bold;background-color:#f1f5f9;">
+                            <td colspan="8" style="text-align:right;">TOTAL (${rows.length} Unit)</td>
+                            <td style="text-align:right;">${totalPerolehan}</td>
+                            <td style="text-align:right;">${totalBuku}</td>
+                            <td colspan="5"></td>
+                        </tr>
+                    </table>
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob(["\ufeff", htmlExcel], { type: "application/vnd.ms-excel;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `Master_BMN_TVRI_Sulteng_${getTodayDDMMYYYY().replace(/\//g, "-")}.xls`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`Data BMN (${rows.length} unit) berhasil diunduh ke Excel.`, "success");
         };
 
         function getNextNupForKode(kode) {
