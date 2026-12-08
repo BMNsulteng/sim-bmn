@@ -269,6 +269,10 @@
                         <p class="text-xs text-slate-500">Satker: <span class="font-mono font-bold text-navy-900">117011800700231000KD</span> &bull; Anti-duplikat Kode Barang + NUP</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="exportFilteredBmnExcel()" class="px-3 py-2 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-sm">
+                            <i data-lucide="download" class="w-4 h-4 text-amber-300"></i>
+                            <span>Unduh Excel (Hasil Filter)</span>
+                        </button>
                         <button type="button" onclick="downloadCsvTemplate()" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold rounded-xl text-xs flex items-center gap-1.5">
                             <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
                             <span>Template CSV</span>
@@ -285,30 +289,99 @@
                     </div>
                 </div>
 
-                <!-- Bilah Pencarian, Filter Kode Barang, Kondisi, Daftar & Sort Tgl Perolehan -->
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
-                    <input id="bmn-search" oninput="debouncedBmnSearch()" type="text" placeholder="Cari nama, kode, NUP, SN, pemegang..." class="px-3 py-2 rounded-xl border border-slate-300">
-                    <select id="bmn-filter-kode" onchange="resetBmnPageAndRender()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
-                        <option value="ALL">Semua Kode Barang</option>
-                    </select>
-                    <select id="bmn-filter-kondisi" onchange="resetBmnPageAndRender()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
-                        <option value="ALL">Semua Kondisi</option>
-                        <option value="Baik">Baik</option>
-                        <option value="Rusak Ringan">Rusak Ringan</option>
-                        <option value="Rusak Berat">Rusak Berat</option>
-                        <option value="Hilang">Hilang</option>
-                    </select>
-                    <select id="bmn-filter-daftar" onchange="resetBmnPageAndRender()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
-                        <option value="ALL">Semua Kategori (DBR & DBL)</option>
-                        <option value="DBR">DBR (Dalam Ruangan)</option>
-                        <option value="DBL">DBL (Luar Ruangan)</option>
-                        <option value="UNASSIGNED">Belum Terdaftar Ruangan</option>
-                    </select>
-                    <select id="bmn-sort-tgl" onchange="resetBmnPageAndRender()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-navy-900">
-                        <option value="newest">Tgl Perolehan: Terbaru</option>
-                        <option value="oldest">Tgl Perolehan: Terlama</option>
-                        <option value="kode">Urut Kode & NUP</option>
-                    </select>
+                <!-- Bilah Pencarian, Multi-Filter Kode Barang, Kondisi, Kategori & Sort Tgl Perolehan -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3 text-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <input id="bmn-search" oninput="debouncedBmnSearch()" type="text" placeholder="Cari nama, kode, NUP, SN, pemegang..." class="px-3 py-2 rounded-xl border border-slate-300">
+
+                        <!-- Multi-Select Kode Barang -->
+                        <div class="relative bmn-multiselect" id="ms-kode-wrapper">
+                            <button type="button" onclick="toggleBmnMultiDropdown('kode')" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white flex items-center justify-between gap-2 text-left hover:border-navy-900">
+                                <span id="ms-kode-label" class="truncate font-medium text-slate-700">Semua Kode Barang</span>
+                                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                            </button>
+                            <div id="ms-kode-panel" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-xl z-40 p-2.5 space-y-2 min-w-[260px]">
+                                <input id="ms-kode-search" oninput="filterBmnKodeCheckboxList()" type="text" placeholder="Cari kode / nama barang..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">
+                                <div class="flex items-center justify-between text-[11px] px-1">
+                                    <button type="button" onclick="selectAllBmnMulti('kode', true)" class="text-navy-900 font-bold hover:underline">Pilih Semua</button>
+                                    <button type="button" onclick="selectAllBmnMulti('kode', false)" class="text-red-600 font-bold hover:underline">Reset</button>
+                                </div>
+                                <div id="ms-kode-options" class="max-h-52 overflow-y-auto custom-scroll divide-y divide-slate-100 border border-slate-100 rounded-xl"></div>
+                            </div>
+                        </div>
+
+                        <!-- Multi-Select Kondisi -->
+                        <div class="relative bmn-multiselect" id="ms-kondisi-wrapper">
+                            <button type="button" onclick="toggleBmnMultiDropdown('kondisi')" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white flex items-center justify-between gap-2 text-left hover:border-navy-900">
+                                <span id="ms-kondisi-label" class="truncate font-medium text-slate-700">Semua Kondisi</span>
+                                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                            </button>
+                            <div id="ms-kondisi-panel" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-xl z-40 p-2.5 space-y-1.5 min-w-[210px]">
+                                <div class="flex items-center justify-between text-[11px] px-1 pb-1 border-b border-slate-100">
+                                    <span class="font-bold text-slate-500">Pilih Kondisi</span>
+                                    <button type="button" onclick="selectAllBmnMulti('kondisi', false)" class="text-red-600 font-bold hover:underline">Reset</button>
+                                </div>
+                                <div id="ms-kondisi-options" class="space-y-1">
+                                    <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-50 cursor-pointer">
+                                        <input type="checkbox" value="Baik" onchange="handleBmnMultiCheckboxChange('kondisi')" class="rounded text-navy-900">
+                                        <span class="font-medium text-emerald-700">Baik</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-50 cursor-pointer">
+                                        <input type="checkbox" value="Rusak Ringan" onchange="handleBmnMultiCheckboxChange('kondisi')" class="rounded text-navy-900">
+                                        <span class="font-medium text-amber-700">Rusak Ringan</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-50 cursor-pointer">
+                                        <input type="checkbox" value="Rusak Berat" onchange="handleBmnMultiCheckboxChange('kondisi')" class="rounded text-navy-900">
+                                        <span class="font-medium text-red-700">Rusak Berat</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-50 cursor-pointer">
+                                        <input type="checkbox" value="Hilang" onchange="handleBmnMultiCheckboxChange('kondisi')" class="rounded text-navy-900">
+                                        <span class="font-medium text-slate-700">Hilang</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Multi-Select Kategori Daftar (DBR / DBL / Belum Terdaftar) -->
+                        <div class="relative bmn-multiselect" id="ms-daftar-wrapper">
+                            <button type="button" onclick="toggleBmnMultiDropdown('daftar')" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white flex items-center justify-between gap-2 text-left hover:border-navy-900">
+                                <span id="ms-daftar-label" class="truncate font-medium text-slate-700">Semua Kategori (DBR & DBL)</span>
+                                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                            </button>
+                            <div id="ms-daftar-panel" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-xl z-40 p-2.5 space-y-1.5 min-w-[230px]">
+                                <div class="flex items-center justify-between text-[11px] px-1 pb-1 border-b border-slate-100">
+                                    <span class="font-bold text-slate-500">Pilih Kategori</span>
+                                    <button type="button" onclick="selectAllBmnMulti('daftar', false)" class="text-red-600 font-bold hover:underline">Reset</button>
+                                </div>
+                                <div id="ms-daftar-options" class="space-y-1">
+                                    <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-50 cursor-pointer">
+                                        <input type="checkbox" value="DBR" onchange="handleBmnMultiCheckboxChange('daftar')" class="rounded text-navy-900">
+                                        <span class="font-medium text-blue-800">DBR (Dalam Ruangan)</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-50 cursor-pointer">
+                                        <input type="checkbox" value="DBL" onchange="handleBmnMultiCheckboxChange('daftar')" class="rounded text-navy-900">
+                                        <span class="font-medium text-purple-800">DBL (Luar Ruangan)</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-50 cursor-pointer">
+                                        <input type="checkbox" value="UNASSIGNED" onchange="handleBmnMultiCheckboxChange('daftar')" class="rounded text-navy-900">
+                                        <span class="font-medium text-amber-800">Belum Terdaftar Ruangan</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <select id="bmn-sort-tgl" onchange="resetBmnPageAndRender()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-navy-900">
+                            <option value="newest">Tgl Perolehan: Terbaru</option>
+                            <option value="oldest">Tgl Perolehan: Terlama</option>
+                            <option value="kode">Urut Kode & NUP</option>
+                        </select>
+                    </div>
+
+                    <!-- Chip Filter Aktif & Tombol Reset Semua -->
+                    <div id="bmn-active-filters-bar" class="hidden flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                        <div id="bmn-active-filter-chips" class="flex flex-wrap items-center gap-1.5"></div>
+                        <button type="button" onclick="resetAllBmnFilters()" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[11px] shrink-0">Reset Semua Filter</button>
+                    </div>
                 </div>
 
                 <!-- Tabel Master Aset (50 Unit per Halaman) -->
@@ -1251,6 +1324,11 @@
         };
 
         window.bmnCurrentPage = 1;
+        window.bmnSelectedFilters = {
+            kode: new Set(),
+            kondisi: new Set(),
+            daftar: new Set()
+        };
         window.activePublicRoom = "";
         window.activeAdminInlineRoom = "";
         window.scannedReportBmnIds = [];
@@ -1462,13 +1540,18 @@
             renderAllAdminViews();
         };
 
+        window.logoutAdmin = function() {
+            document.getElementById("admin-app-view").classList.add("hidden");
+            document.getElementById("admin-pin-input").value = "";
+            document.getElementById("admin-login-view").classList.remove("hidden");
+        };
+
         window.openChangePinModal = function() {
             document.getElementById("pin-old-input").value = "";
             document.getElementById("pin-new-input").value = "";
             document.getElementById("pin-confirm-input").value = "";
             document.getElementById("change-pin-modal").classList.remove("hidden");
             if (typeof lucide !== "undefined") lucide.createIcons();
-            setTimeout(() => document.getElementById("pin-old-input")?.focus(), 50);
         };
 
         window.handleChangeAdminPin = function(e) {
@@ -1477,7 +1560,7 @@
             const newPin = document.getElementById("pin-new-input").value.trim();
             const confirmPin = document.getElementById("pin-confirm-input").value.trim();
 
-            if (oldPin !== String(window.appState.adminPin || "1234")) {
+            if (oldPin !== window.appState.adminPin) {
                 showToast("Password / PIN lama tidak sesuai!", "error");
                 return;
             }
@@ -1486,7 +1569,7 @@
                 return;
             }
             if (newPin !== confirmPin) {
-                showToast("Konfirmasi password / PIN baru tidak cocok!", "error");
+                showToast("Konfirmasi Password / PIN baru tidak cocok!", "error");
                 return;
             }
 
@@ -1494,12 +1577,6 @@
             saveAppState();
             document.getElementById("change-pin-modal").classList.add("hidden");
             showToast("Password / PIN Admin berhasil diperbarui.", "success");
-        };
-
-        window.logoutAdmin = function() {
-            document.getElementById("admin-app-view").classList.add("hidden");
-            document.getElementById("admin-pin-input").value = "";
-            document.getElementById("admin-login-view").classList.remove("hidden");
         };
 
         window.switchAdminTab = function(tabName) {
@@ -1586,19 +1663,188 @@
             }
         }
 
-        // ==================== MASTER DATA BMN (PAGINASI 50 UNIT/HALAMAN) ====================
+        // ==================== MASTER DATA BMN (PAGINASI 50 UNIT/HALAMAN & MULTI-FILTER) ====================
         function populateKodeBarangFilter() {
-            const sel = document.getElementById("bmn-filter-kode");
-            if (!sel) return;
-            const currentVal = sel.value || "ALL";
+            const container = document.getElementById("ms-kode-options");
+            if (!container) return;
+
             const kodeMap = new Map();
             (window.appState.bmnList || []).forEach(b => {
                 if (!kodeMap.has(b.kode_barang)) kodeMap.set(b.kode_barang, b.nama_barang);
             });
-            sel.innerHTML = `<option value="ALL">Semua Kode Barang (${kodeMap.size})</option>` +
-                Array.from(kodeMap.entries()).map(([kode, nama]) => `<option value="${escapeHtml(kode)}">${escapeHtml(kode)} - ${escapeHtml(nama)}</option>`).join("");
-            sel.value = kodeMap.has(currentVal) ? currentVal : "ALL";
+
+            // Bersihkan kode yang sudah tidak ada di database
+            Array.from(window.bmnSelectedFilters.kode).forEach(k => {
+                if (!kodeMap.has(k)) window.bmnSelectedFilters.kode.delete(k);
+            });
+
+            const sortedEntries = Array.from(kodeMap.entries()).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+            if (sortedEntries.length === 0) {
+                container.innerHTML = `<div class="p-3 text-center text-slate-400 text-[11px]">Belum ada kode barang.</div>`;
+            } else {
+                container.innerHTML = sortedEntries.map(([kode, nama]) => {
+                    const checked = window.bmnSelectedFilters.kode.has(kode) ? "checked" : "";
+                    const searchAttr = escapeHtml(`${kode} ${nama}`.toLowerCase());
+                    return `
+                        <label data-search="${searchAttr}" class="ms-kode-item flex items-start gap-2 px-2.5 py-2 hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" value="${escapeHtml(kode)}" ${checked} onchange="handleBmnMultiCheckboxChange('kode')" class="mt-0.5 rounded text-navy-900">
+                            <div class="leading-tight">
+                                <div class="font-mono font-bold text-navy-900 text-[11px]">${escapeHtml(kode)}</div>
+                                <div class="text-[11px] text-slate-600">${escapeHtml(nama)}</div>
+                            </div>
+                        </label>
+                    `;
+                }).join("");
+            }
+            updateBmnMultiFilterUI();
         }
+
+        window.toggleBmnMultiDropdown = function(type) {
+            const panels = ["kode", "kondisi", "daftar"];
+            panels.forEach(p => {
+                const el = document.getElementById(`ms-${p}-panel`);
+                if (!el) return;
+                if (p === type) {
+                    el.classList.toggle("hidden");
+                    if (p === "kode" && !el.classList.contains("hidden")) {
+                        const s = document.getElementById("ms-kode-search");
+                        if (s) { s.value = ""; filterBmnKodeCheckboxList(); s.focus(); }
+                    }
+                } else {
+                    el.classList.add("hidden");
+                }
+            });
+        };
+
+        window.filterBmnKodeCheckboxList = function() {
+            const q = (document.getElementById("ms-kode-search")?.value || "").toLowerCase().trim();
+            document.querySelectorAll("#ms-kode-options .ms-kode-item").forEach(row => {
+                const hay = row.dataset.search || "";
+                row.classList.toggle("hidden", q !== "" && !hay.includes(q));
+            });
+        };
+
+        window.handleBmnMultiCheckboxChange = function(type) {
+            const box = document.getElementById(`ms-${type}-options`);
+            if (!box) return;
+            const nextSet = new Set();
+            box.querySelectorAll("input[type='checkbox']:checked").forEach(cb => nextSet.add(cb.value));
+            window.bmnSelectedFilters[type] = nextSet;
+            updateBmnMultiFilterUI();
+            resetBmnPageAndRender();
+        };
+
+        window.selectAllBmnMulti = function(type, selectAll) {
+            const box = document.getElementById(`ms-${type}-options`);
+            if (!box) return;
+            box.querySelectorAll("input[type='checkbox']").forEach(cb => {
+                const parentLabel = cb.closest("label");
+                if (selectAll && parentLabel && parentLabel.classList.contains("hidden")) return;
+                cb.checked = selectAll;
+            });
+            handleBmnMultiCheckboxChange(type);
+        };
+
+        window.removeSingleBmnFilterChip = function(type, val) {
+            window.bmnSelectedFilters[type].delete(val);
+            const box = document.getElementById(`ms-${type}-options`);
+            if (box) {
+                box.querySelectorAll("input[type='checkbox']").forEach(cb => {
+                    if (cb.value === val) cb.checked = false;
+                });
+            }
+            updateBmnMultiFilterUI();
+            resetBmnPageAndRender();
+        };
+
+        window.resetAllBmnFilters = function() {
+            const searchEl = document.getElementById("bmn-search");
+            if (searchEl) searchEl.value = "";
+            ["kode", "kondisi", "daftar"].forEach(type => {
+                window.bmnSelectedFilters[type].clear();
+                const box = document.getElementById(`ms-${type}-options`);
+                if (box) box.querySelectorAll("input[type='checkbox']").forEach(cb => { cb.checked = false; });
+            });
+            updateBmnMultiFilterUI();
+            resetBmnPageAndRender();
+        };
+
+        function updateBmnMultiFilterUI() {
+            const kodeSet = window.bmnSelectedFilters.kode;
+            const kondisiSet = window.bmnSelectedFilters.kondisi;
+            const daftarSet = window.bmnSelectedFilters.daftar;
+
+            const totalKode = document.querySelectorAll("#ms-kode-options input[type='checkbox']").length;
+            const kodeLabel = document.getElementById("ms-kode-label");
+            if (kodeLabel) {
+                if (kodeSet.size === 0) {
+                    kodeLabel.textContent = `Semua Kode Barang (${totalKode})`;
+                    kodeLabel.className = "truncate font-medium text-slate-700";
+                } else {
+                    kodeLabel.textContent = `${kodeSet.size} Kode Barang Dipilih`;
+                    kodeLabel.className = "truncate font-bold text-navy-900";
+                }
+            }
+
+            const kondisiLabel = document.getElementById("ms-kondisi-label");
+            if (kondisiLabel) {
+                if (kondisiSet.size === 0) {
+                    kondisiLabel.textContent = "Semua Kondisi";
+                    kondisiLabel.className = "truncate font-medium text-slate-700";
+                } else {
+                    kondisiLabel.textContent = Array.from(kondisiSet).join(", ");
+                    kondisiLabel.className = "truncate font-bold text-navy-900";
+                }
+            }
+
+            const daftarNameMap = {
+                "DBR": "DBR",
+                "DBL": "DBL",
+                "UNASSIGNED": "Belum Terdaftar Ruangan"
+            };
+            const daftarLabel = document.getElementById("ms-daftar-label");
+            if (daftarLabel) {
+                if (daftarSet.size === 0) {
+                    daftarLabel.textContent = "Semua Kategori (DBR & DBL)";
+                    daftarLabel.className = "truncate font-medium text-slate-700";
+                } else {
+                    daftarLabel.textContent = Array.from(daftarSet).map(v => daftarNameMap[v] || v).join(", ");
+                    daftarLabel.className = "truncate font-bold text-navy-900";
+                }
+            }
+
+            // Render Chip Filter Aktif
+            const bar = document.getElementById("bmn-active-filters-bar");
+            const chipsBox = document.getElementById("bmn-active-filter-chips");
+            if (!bar || !chipsBox) return;
+
+            const chips = [];
+            kodeSet.forEach(k => {
+                chips.push(`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-navy-900 text-amber-300 text-[11px] font-bold">Kode: ${escapeHtml(k)} <button type="button" onclick="removeSingleBmnFilterChip('kode', '${escapeHtml(k).replace(/'/g, "\\'")}')" class="hover:text-white ml-0.5">&times;</button></span>`);
+            });
+            kondisiSet.forEach(c => {
+                chips.push(`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-bold">Kondisi: ${escapeHtml(c)} <button type="button" onclick="removeSingleBmnFilterChip('kondisi', '${escapeHtml(c).replace(/'/g, "\\'")}')" class="hover:text-red-600 ml-0.5">&times;</button></span>`);
+            });
+            daftarSet.forEach(d => {
+                chips.push(`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-100 text-blue-900 text-[11px] font-bold">Kategori: ${escapeHtml(daftarNameMap[d] || d)} <button type="button" onclick="removeSingleBmnFilterChip('daftar', '${escapeHtml(d).replace(/'/g, "\\'")}')" class="hover:text-red-600 ml-0.5">&times;</button></span>`);
+            });
+
+            if (chips.length > 0) {
+                chipsBox.innerHTML = chips.join("");
+                bar.classList.remove("hidden");
+            } else {
+                chipsBox.innerHTML = "";
+                bar.classList.add("hidden");
+            }
+        }
+
+        document.addEventListener("click", function(ev) {
+            if (!ev.target.closest(".bmn-multiselect")) {
+                ["kode", "kondisi", "daftar"].forEach(p => {
+                    document.getElementById(`ms-${p}-panel`)?.classList.add("hidden");
+                });
+            }
+        });
 
         window.resetBmnPageAndRender = function() {
             window.bmnCurrentPage = 1;
@@ -1624,23 +1870,22 @@
             resetBmnPageAndRender();
         };
 
-        window.renderBmnTable = function() {
-            const tbody = document.getElementById("bmn-tbody");
-            const pagBar = document.getElementById("bmn-pagination-bar");
-            if (!tbody) return;
-
+        function getFilteredAndSortedBmnList() {
             const q = (document.getElementById("bmn-search")?.value || "").toLowerCase();
-            const fKode = document.getElementById("bmn-filter-kode")?.value || "ALL";
-            const fKondisi = document.getElementById("bmn-filter-kondisi")?.value || "ALL";
-            const fDaftar = document.getElementById("bmn-filter-daftar")?.value || "ALL";
+            const selKode = window.bmnSelectedFilters.kode;
+            const selKondisi = window.bmnSelectedFilters.kondisi;
+            const selDaftar = window.bmnSelectedFilters.daftar;
             const sortBy = document.getElementById("bmn-sort-tgl")?.value || "newest";
 
-            let filtered = (window.appState.bmnList || []).filter(b => {
-                if (fKode !== "ALL" && b.kode_barang !== fKode) return false;
-                if (fKondisi !== "ALL" && b.kondisi !== fKondisi) return false;
-                if (fDaftar === "DBR" && b.jenis_daftar !== "DBR") return false;
-                if (fDaftar === "DBL" && b.jenis_daftar !== "DBL") return false;
-                if (fDaftar === "UNASSIGNED" && (b.jenis_daftar === "DBL" || (b.lokasi && b.lokasi.trim() !== ""))) return false;
+            const filtered = (window.appState.bmnList || []).filter(b => {
+                if (selKode.size > 0 && !selKode.has(b.kode_barang)) return false;
+                if (selKondisi.size > 0 && !selKondisi.has(b.kondisi)) return false;
+                if (selDaftar.size > 0) {
+                    const itemKategori = b.jenis_daftar === "DBL"
+                        ? "DBL"
+                        : ((b.lokasi && b.lokasi.trim() !== "") ? "DBR" : "UNASSIGNED");
+                    if (!selDaftar.has(itemKategori)) return false;
+                }
                 if (q) {
                     const hay = `${b.nama_barang} ${b.kode_barang} ${b.nup} ${b.merk} ${b.serial_number || ""} ${b.lokasi || ""} ${b.pemegang || ""}`.toLowerCase();
                     if (!hay.includes(q)) return false;
@@ -1654,6 +1899,120 @@
                 const cmpKode = String(a.kode_barang).localeCompare(String(b.kode_barang));
                 return cmpKode !== 0 ? cmpKode : (Number(a.nup) || 0) - (Number(b.nup) || 0);
             });
+
+            return filtered;
+        }
+
+        window.exportFilteredBmnExcel = function() {
+            const filtered = getFilteredAndSortedBmnList();
+            if (filtered.length === 0) {
+                showToast("Tidak ada data BMN yang sesuai filter untuk diunduh.", "warning");
+                return;
+            }
+
+            const q = (document.getElementById("bmn-search")?.value || "").trim();
+            const selKode = Array.from(window.bmnSelectedFilters.kode);
+            const selKondisi = Array.from(window.bmnSelectedFilters.kondisi);
+            const selDaftar = Array.from(window.bmnSelectedFilters.daftar);
+
+            const filterParts = [];
+            if (q) filterParts.push(`Pencarian: "${q}"`);
+            if (selKode.length > 0) filterParts.push(`Kode Barang: ${selKode.join(", ")}`);
+            if (selKondisi.length > 0) filterParts.push(`Kondisi: ${selKondisi.join(", ")}`);
+            if (selDaftar.length > 0) filterParts.push(`Kategori: ${selDaftar.join(", ")}`);
+            const filterSummary = filterParts.length > 0 ? filterParts.join(" | ") : "Semua Data Master BMN";
+
+            let totalPerolehan = 0;
+            let totalBuku = 0;
+
+            const rowsHtml = filtered.map((b, idx) => {
+                const kmk = getKmkDepreciationInfo(b);
+                const nilaiPerolehan = Number(b.nilai_perolehan) || 0;
+                const nilaiBuku = Number(kmk.nilaiBuku) || 0;
+                totalPerolehan += nilaiPerolehan;
+                totalBuku += nilaiBuku;
+
+                const lokasiStr = b.jenis_daftar === "DBL"
+                    ? "DBL (Luar Ruangan)"
+                    : (b.lokasi && b.lokasi.trim() !== "" ? `DBR - ${b.lokasi}` : "Belum Terdaftar Ruangan");
+
+                return `
+                    <tr>
+                        <td style="text-align:center;">${idx + 1}</td>
+                        <td style="mso-number-format:'\\@';">${escapeHtml(b.kode_satker || FIXED_SATKER_CODE)}</td>
+                        <td style="mso-number-format:'\\@';">${escapeHtml(b.kode_barang)}</td>
+                        <td style="text-align:center;">${escapeHtml(b.nup)}</td>
+                        <td>${escapeHtml(b.nama_barang)}</td>
+                        <td>${escapeHtml(b.merk || "-")}</td>
+                        <td style="mso-number-format:'\\@';">${escapeHtml(b.serial_number || "-")}</td>
+                        <td style="text-align:center;">${formatTanggalDDMMYYYY(b.tgl_perolehan)}</td>
+                        <td style="text-align:right;mso-number-format:'#,##0';">${nilaiPerolehan}</td>
+                        <td style="text-align:right;mso-number-format:'#,##0';">${nilaiBuku}</td>
+                        <td style="text-align:center;">${kmk.masaManfaat} Tahun</td>
+                        <td style="text-align:center;">${escapeHtml(b.jenis_daftar || "DBR")}</td>
+                        <td>${escapeHtml(lokasiStr)}</td>
+                        <td>${escapeHtml(b.pemegang || "-")}</td>
+                        <td style="text-align:center;">${escapeHtml(b.kondisi || "-")}</td>
+                        <td>${escapeHtml(b.keterangan || "-")}</td>
+                    </tr>
+                `;
+            }).join("");
+
+            const htmlExcel = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+                <head><meta charset="UTF-8"></head>
+                <body>
+                    <table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:11px;">
+                        <tr><td colspan="16" style="font-weight:bold;font-size:14px;text-align:center;">DAFTAR BARANG MILIK NEGARA (BMN) - HASIL FILTER MASTER DATA</td></tr>
+                        <tr><td colspan="16" style="font-weight:bold;text-align:center;">${escapeHtml(FIXED_SATKER_NAME)} (${FIXED_SATKER_CODE})</td></tr>
+                        <tr><td colspan="16" style="text-align:center;">Filter Aktif: ${escapeHtml(filterSummary)} | Total: ${filtered.length} Unit | Dicetak: ${getTodayDDMMYYYY()}</td></tr>
+                        <tr><td colspan="16"></td></tr>
+                        <tr style="background-color:#09172e;color:#ffffff;font-weight:bold;text-align:center;">
+                            <th>No</th>
+                            <th>Kode Satker</th>
+                            <th>Kode Barang</th>
+                            <th>NUP</th>
+                            <th>Nama Barang</th>
+                            <th>Merk / Tipe</th>
+                            <th>Serial Number</th>
+                            <th>Tgl Perolehan</th>
+                            <th>Nilai Perolehan (Rp)</th>
+                            <th>Nilai Buku KMK (Rp)</th>
+                            <th>Masa Manfaat</th>
+                            <th>Kategori</th>
+                            <th>Lokasi / Ruangan DBR</th>
+                            <th>Pemegang / Penggunaan</th>
+                            <th>Kondisi</th>
+                            <th>Keterangan</th>
+                        </tr>
+                        ${rowsHtml}
+                        <tr style="background-color:#f1f5f9;font-weight:bold;">
+                            <td colspan="8" style="text-align:right;">TOTAL (${filtered.length} UNIT)</td>
+                            <td style="text-align:right;mso-number-format:'#,##0';">${totalPerolehan}</td>
+                            <td style="text-align:right;mso-number-format:'#,##0';">${totalBuku}</td>
+                            <td colspan="6"></td>
+                        </tr>
+                    </table>
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob(["\ufeff", htmlExcel], { type: "application/vnd.ms-excel;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `Master_Data_BMN_Filter_${new Date().toISOString().slice(0, 10)}.xls`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`Berhasil mengunduh ${filtered.length} unit BMN hasil filter ke Excel.`, "success");
+        };
+
+        window.renderBmnTable = function() {
+            const tbody = document.getElementById("bmn-tbody");
+            const pagBar = document.getElementById("bmn-pagination-bar");
+            if (!tbody) return;
+
+            const filtered = getFilteredAndSortedBmnList();
 
             const totalItems = filtered.length;
             const totalPages = Math.max(1, Math.ceil(totalItems / BMN_PAGE_SIZE));
