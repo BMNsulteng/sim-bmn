@@ -104,7 +104,7 @@
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 class="text-sm font-extrabold text-navy-900">Daftar Barang Ruangan (DBR)</h2>
-                    <p class="text-xs text-slate-500">Klik thumbnail atau tombol <strong>Preview Foto</strong> untuk melihat foto fisik barang. Untuk mengusulkan pemeliharaan, klik <strong>Lapor Pemeliharaan</strong> lalu pindai QR label barang.</p>
+                    <p class="text-xs text-slate-500">Klik foto thumbnail untuk melihat foto fisik barang. Untuk mengusulkan pemeliharaan, klik <strong>Lapor Pemeliharaan</strong> lalu pindai QR label barang.</p>
                 </div>
                 <span id="pub-room-count" class="px-3 py-1.5 rounded-xl bg-navy-900 text-amber-300 text-xs font-bold">0 Unit BMN</span>
             </div>
@@ -740,9 +740,22 @@
 
             <!-- TAB 7: DATA PEGAWAI -->
             <section id="tab-pegawai" class="admin-tab-section hidden space-y-5">
-                <div>
-                    <h2 class="text-xl font-extrabold text-navy-900">Data Pegawai & Penanggung Jawab</h2>
-                    <p class="text-xs text-slate-500">Database pegawai untuk otomatis mengisi formulir BAST, SIP, dan PJ Ruangan.</p>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-navy-900">Data Pegawai & Penanggung Jawab</h2>
+                        <p class="text-xs text-slate-500">Database pegawai untuk otomatis mengisi formulir BAST, SIP, dan PJ Ruangan.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="downloadPegawaiCsvTemplate()" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold rounded-xl text-xs flex items-center gap-1.5">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+                            <span>Template CSV Pegawai</span>
+                        </button>
+                        <label class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer shadow-sm">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            <span>Import / Update CSV</span>
+                            <input type="file" accept=".csv" onchange="handlePegawaiCsvUpload(event)" class="hidden">
+                        </label>
+                    </div>
                 </div>
 
                 <form onsubmit="handleAddPegawai(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
@@ -876,10 +889,14 @@
             </div>
             <form onsubmit="handleSaveRoomAndAssets(event)" class="p-5 space-y-4 text-xs max-h-[82vh] overflow-y-auto">
                 <input type="hidden" id="room-edit-original-name">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Kode / Nomor Lantai Ruangan</label>
+                        <input id="room-code-input" type="text" placeholder="Contoh: 1 Ruang R3.008" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+                    </div>
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Nama Ruangan *</label>
-                        <input id="room-name-input" type="text" required placeholder="Contoh: Studio Berita / Ruang Editing" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                        <input id="room-name-input" type="text" required placeholder="Contoh: Ruangan Rias Studio 1" class="w-full px-3 py-2 rounded-xl border border-slate-300">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Penanggung Jawab (PJ) Ruangan</label>
@@ -1106,7 +1123,7 @@ service cloud.firestore {
         // LANGKAH 1: TEMPELKAN firebaseConfig PROJECT FIREBASE ANDA DI BAWAH INI
         // =========================================================================
         const MANUAL_FIREBASE_CONFIG = {
-            apiKey: "AIzaSyClOjEFUsr-qvTIWf1J4V0DCb-z_4eczBM",
+             apiKey: "AIzaSyClOjEFUsr-qvTIWf1J4V0DCb-z_4eczBM",
             authDomain: "sim-bmn.firebaseapp.com",
             projectId: "sim-bmn",
             storageBucket: "sim-bmn.firebasestorage.app",
@@ -1800,9 +1817,9 @@ service cloud.firestore {
 
         function seedDefaultData() {
             window.appState.rooms = [
-                { name: "Studio Berita", pj: "Andi Saputra, S.Kom" },
-                { name: "Ruang Master Control (MCR)", pj: "Budi Santoso, S.T" },
-                { name: "Ruang Tata Usaha & BMN", pj: "Siti Rahmawati, S.E" }
+                { code: "1 Ruang R1.001", name: "Studio Berita", pj: "Andi Saputra, S.Kom" },
+                { code: "1 Ruang R1.002", name: "Ruang Master Control (MCR)", pj: "Budi Santoso, S.T" },
+                { code: "2 Ruang R2.001", name: "Ruang Tata Usaha & BMN", pj: "Siti Rahmawati, S.E" }
             ];
             window.appState.pegawaiList = [
                 { id: "peg-1", nama: "Andi Saputra, S.Kom", nip: "198804122015031002", jabatan: "Pranata Siaran Ahli Muda" },
@@ -2832,11 +2849,11 @@ service cloud.firestore {
         function getAllUniqueRooms() {
             const map = new Map();
             (window.appState.rooms || []).forEach(r => {
-                if (r && r.name) map.set(r.name, { name: r.name, pj: r.pj || "-" });
+                if (r && r.name) map.set(r.name, { code: r.code || "", name: r.name, pj: r.pj || "-" });
             });
             (window.appState.bmnList || []).forEach(b => {
                 if (b.jenis_daftar === "DBR" && b.lokasi && !map.has(b.lokasi)) {
-                    map.set(b.lokasi, { name: b.lokasi, pj: "-" });
+                    map.set(b.lokasi, { code: "", name: b.lokasi, pj: "-" });
                 }
             });
             return Array.from(map.values());
@@ -2853,12 +2870,18 @@ service cloud.firestore {
             grid.innerHTML = rooms.map(r => {
                 const count = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === r.name).length;
                 const safeName = escapeHtml(r.name).replace(/'/g, "\\'");
+                const codeBadge = r.code
+                    ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-mono text-[10px] font-bold">${escapeHtml(r.code)}</span>`
+                    : "";
                 return `
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
                         <div>
                             <div class="flex items-start justify-between gap-2">
                                 <div>
-                                    <span class="px-2.5 py-0.5 rounded-full bg-navy-900 text-amber-300 text-[10px] font-bold">${count} Unit BMN</span>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="px-2.5 py-0.5 rounded-full bg-navy-900 text-amber-300 text-[10px] font-bold">${count} Unit BMN</span>
+                                        ${codeBadge}
+                                    </div>
                                     <h3 class="text-base font-extrabold text-navy-900 mt-1.5">${escapeHtml(r.name)}</h3>
                                     <p class="text-xs text-slate-500 mt-0.5">PJ: <strong class="text-slate-700">${escapeHtml(r.pj)}</strong></p>
                                 </div>
@@ -2886,8 +2909,10 @@ service cloud.firestore {
             window.activeAdminInlineRoom = roomName;
             const panel = document.getElementById("admin-inline-dbr-panel");
             const tbody = document.getElementById("inline-dbr-tbody");
+            const roomObj = getAllUniqueRooms().find(r => r.name === roomName);
             const items = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === roomName);
-            document.getElementById("inline-dbr-title").textContent = `${roomName} (${items.length} Unit)`;
+            const codePrefix = roomObj && roomObj.code ? `[${roomObj.code}] ` : "";
+            document.getElementById("inline-dbr-title").textContent = `${codePrefix}${roomName} (${items.length} Unit)`;
 
             tbody.innerHTML = items.length === 0
                 ? `<tr><td colspan="9" class="py-6 text-center text-slate-400">Belum ada barang DBR di ruangan ini.</td></tr>`
@@ -2925,6 +2950,7 @@ service cloud.firestore {
                 const room = getAllUniqueRooms().find(r => r.name === editRoomName);
                 document.getElementById("room-modal-title").textContent = `Edit Ruangan & Penempatan Barang: ${editRoomName}`;
                 document.getElementById("room-edit-original-name").value = editRoomName;
+                document.getElementById("room-code-input").value = room && room.code ? room.code : "";
                 document.getElementById("room-name-input").value = editRoomName;
                 document.getElementById("room-pj-input").value = room && room.pj !== "-" ? room.pj : "";
                 window.roomCheckedIdsBuffer = new Set(
@@ -2935,6 +2961,7 @@ service cloud.firestore {
             } else {
                 document.getElementById("room-modal-title").textContent = "Tambah Ruangan Baru & Penempatan Barang";
                 document.getElementById("room-edit-original-name").value = "";
+                document.getElementById("room-code-input").value = "";
                 document.getElementById("room-name-input").value = "";
                 document.getElementById("room-pj-input").value = "";
                 window.roomCheckedIdsBuffer = new Set();
@@ -3006,6 +3033,7 @@ service cloud.firestore {
         window.handleSaveRoomAndAssets = function(e) {
             e.preventDefault();
             const origName = document.getElementById("room-edit-original-name").value.trim();
+            const newCode = document.getElementById("room-code-input").value.trim();
             const newName = document.getElementById("room-name-input").value.trim();
             const newPj = document.getElementById("room-pj-input").value.trim();
             if (!newName) return;
@@ -3015,9 +3043,9 @@ service cloud.firestore {
             if (origName) {
                 const idx = window.appState.rooms.findIndex(r => r.name === origName);
                 if (idx !== -1) {
-                    window.appState.rooms[idx] = { name: newName, pj: newPj };
+                    window.appState.rooms[idx] = { code: newCode, name: newName, pj: newPj };
                 } else {
-                    window.appState.rooms.push({ name: newName, pj: newPj });
+                    window.appState.rooms.push({ code: newCode, name: newName, pj: newPj });
                 }
                 window.appState.bmnList.forEach(b => {
                     if (b.lokasi === origName && origName !== newName) {
@@ -3031,7 +3059,7 @@ service cloud.firestore {
                     showToast("Nama ruangan sudah ada!", "error");
                     return;
                 }
-                window.appState.rooms.push({ name: newName, pj: newPj });
+                window.appState.rooms.push({ code: newCode, name: newName, pj: newPj });
             }
 
             const checkedIds = window.roomCheckedIdsBuffer;
@@ -3072,13 +3100,12 @@ service cloud.firestore {
         function renderBmnPhotoCell(b) {
             if (b && b.foto) {
                 return `
-                    <button type="button" onclick="openPhotoPreviewModal('${b.id}')" class="inline-flex items-center gap-2 px-2 py-1 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 transition group">
-                        <img src="${b.foto}" alt="Foto ${escapeHtml(b.nama_barang)}" class="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0">
-                        <span class="text-[11px] font-bold text-navy-900 group-hover:text-amber-700 whitespace-nowrap">Preview Foto</span>
+                    <button type="button" onclick="openPhotoPreviewModal('${b.id}')" title="Klik untuk memperbesar foto ${escapeHtml(b.nama_barang)}" class="inline-flex items-center justify-center rounded-xl overflow-hidden border border-slate-200 hover:border-amber-400 hover:ring-2 hover:ring-amber-300 transition group">
+                        <img src="${b.foto}" alt="Foto ${escapeHtml(b.nama_barang)}" class="w-11 h-11 object-cover shrink-0">
                     </button>
                 `;
             }
-            return `<span class="inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-400 text-[10px] font-semibold">Belum Ada Foto</span>`;
+            return `<span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-slate-100 border border-slate-200 text-slate-400 text-[9px] font-semibold text-center leading-tight px-1">No Foto</span>`;
         }
 
         window.openPhotoPreviewModal = function(bmnId) {
@@ -3716,6 +3743,7 @@ service cloud.firestore {
 
             const p2Nama = document.getElementById("sip-p2-nama").value.trim();
             const modifiedAssets = [];
+
             const items = window.sipTempItems.map(id => window.appState.bmnList.find(b => b.id === id)).filter(Boolean).map(b => {
                 b.pemegang = p2Nama;
                 modifiedAssets.push(b);
@@ -3724,8 +3752,7 @@ service cloud.firestore {
                     nup: b.nup,
                     nama_barang: b.nama_barang,
                     merk: b.merk || "-",
-                    serial_number: b.serial_number || "-",
-                    nilai_perolehan: b.nilai_perolehan || 0
+                    serial_number: b.serial_number || "-"
                 };
             });
 
@@ -3775,108 +3802,289 @@ service cloud.firestore {
             `).join("");
         }
 
-        // ==================== CETAK PDF (DBR, BAST, SIP) ====================
         function angkaTerbilangIndonesia(n) {
             const satuan = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"];
             n = Math.floor(Math.abs(Number(n) || 0));
+            if (n === 0) return "Nol";
             if (n < 12) return satuan[n];
-            if (n < 20) return `${angkaTerbilangIndonesia(n - 10)} Belas`;
-            if (n < 100) return `${angkaTerbilangIndonesia(Math.floor(n / 10))} Puluh${n % 10 ? " " + angkaTerbilangIndonesia(n % 10) : ""}`;
-            if (n < 200) return `Seratus${n % 100 ? " " + angkaTerbilangIndonesia(n - 100) : ""}`;
-            if (n < 1000) return `${angkaTerbilangIndonesia(Math.floor(n / 100))} Ratus${n % 100 ? " " + angkaTerbilangIndonesia(n % 100) : ""}`;
-            if (n < 2000) return `Seribu${n % 1000 ? " " + angkaTerbilangIndonesia(n - 1000) : ""}`;
-            if (n < 1000000) return `${angkaTerbilangIndonesia(Math.floor(n / 1000))} Ribu${n % 1000 ? " " + angkaTerbilangIndonesia(n % 1000) : ""}`;
+            if (n < 20) return angkaTerbilangIndonesia(n - 10) + " Belas";
+            if (n < 100) return satuan[Math.floor(n / 10)] + " Puluh" + (n % 10 ? " " + angkaTerbilangIndonesia(n % 10) : "");
+            if (n < 200) return "Seratus" + (n - 100 ? " " + angkaTerbilangIndonesia(n - 100) : "");
+            if (n < 1000) return satuan[Math.floor(n / 100)] + " Ratus" + (n % 100 ? " " + angkaTerbilangIndonesia(n % 100) : "");
+            if (n < 2000) return "Seribu" + (n - 1000 ? " " + angkaTerbilangIndonesia(n - 1000) : "");
+            if (n < 1000000) return angkaTerbilangIndonesia(Math.floor(n / 1000)) + " Ribu" + (n % 1000 ? " " + angkaTerbilangIndonesia(n % 1000) : "");
             return String(n);
         }
 
         function parseTanggalIndonesiaParts(ddmmyyyy) {
-            const namaHari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-            const namaBulan = ["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            const hariList = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+            const bulanList = [
+                "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+                "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+            ];
             const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(ddmmyyyy || "").trim());
-            if (!m) {
-                return {
-                    hari: "-",
-                    tanggalAngka: ddmmyyyy || "-",
-                    tanggalTerbilang: "-",
-                    bulanNama: "-",
-                    tahunAngka: "-",
-                    tahunTerbilang: "-",
-                    tanggalPanjang: ddmmyyyy || "-"
-                };
+            let dt = new Date();
+            let day = dt.getDate(), monthIdx = dt.getMonth(), year = dt.getFullYear();
+            if (m) {
+                day = Number(m[1]);
+                monthIdx = Math.max(0, Math.min(11, Number(m[2]) - 1));
+                year = Number(m[3]);
+                dt = new Date(year, monthIdx, day);
             }
-            const day = Number(m[1]), month = Number(m[2]), year = Number(m[3]);
-            const dt = new Date(year, month - 1, day);
+            const hari = hariList[dt.getDay()];
+            const bulanNama = bulanList[monthIdx];
             return {
-                hari: namaHari[dt.getDay()] || "-",
-                tanggalAngka: day,
+                hari,
                 tanggalTerbilang: angkaTerbilangIndonesia(day),
-                bulanNama: namaBulan[month] || "-",
-                tahunAngka: year,
+                bulanNama,
                 tahunTerbilang: angkaTerbilangIndonesia(year),
-                tanggalPanjang: `${day} ${namaBulan[month] || ""} ${year}`
+                tanggalPanjang: `${day} ${bulanNama} ${year}`
             };
         }
 
         function drawTvriOfficialHeaderAndFooter(doc, websiteUrl = "www.tvri.go.id") {
-            // Logo TVRI Kiri Atas (Badge Oval Biru Navy + Teks TVRI)
-            doc.setFillColor(12, 45, 114);
-            doc.roundedRect(20, 14, 24, 12, 5, 5, "F");
-            doc.setTextColor(255, 255, 255);
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(12);
-            doc.text("TVRI", 32, 22, { align: "center" });
-
-            // Reset Warna Teks
             doc.setTextColor(15, 23, 42);
-
-            // Footer Resmi LPP TVRI Stasiun Sulawesi Tengah
-            const footerY = 273;
-            doc.setDrawColor(180, 190, 205);
-            doc.setLineWidth(0.3);
-            doc.line(20, footerY - 4, 190, footerY - 4);
-
             doc.setFont("helvetica", "bold");
-            doc.setFontSize(8);
-            doc.setTextColor(12, 45, 114);
-            doc.text("LEMBAGA PENYIARAN PUBLIK", 20, footerY);
-            doc.text("TELEVISI REPUBLIK INDONESIA", 20, footerY + 3.8);
+            doc.setFontSize(11);
+            doc.text("LEMBAGA PENYIARAN PUBLIK TELEVISI REPUBLIK INDONESIA", 105, 14, { align: "center" });
+            doc.setFontSize(10.5);
+            doc.text("STASIUN SULAWESI TENGAH", 105, 19.5, { align: "center" });
             doc.setFont("helvetica", "normal");
-            doc.text("STASIUN SULAWESI TENGAH", 20, footerY + 7.6);
+            doc.setFontSize(8.5);
+            doc.text("Jl. Cik Ditiro No. 23 Palu 94111 • Telp. (0451) 421384 • Laman: " + websiteUrl, 105, 24.5, { align: "center" });
 
-            doc.setTextColor(51, 65, 85);
-            doc.text("Jl Undata No.1, Palu,", 92, footerY);
-            doc.text("Sulawesi Tengah 94111,", 92, footerY + 3.8);
-            doc.text("Indonesia", 92, footerY + 7.6);
-
-            doc.text("P (0451) 421521", 152, footerY);
-            doc.text("F (0451) 424123", 152, footerY + 3.8);
-            doc.text(websiteUrl, 152, footerY + 7.6);
-
-            doc.setTextColor(15, 23, 42);
+            doc.setDrawColor(15, 23, 42);
+            doc.setLineWidth(0.7);
+            doc.line(20, 27, 190, 27);
+            doc.setLineWidth(0.2);
+            doc.line(20, 28, 190, 28);
         }
 
-        window.printDbrPdf = function(roomName) {
+        function generateRoomQrDataUrl(roomName) {
+            return new Promise((resolve) => {
+                if (typeof QRCode === "undefined") {
+                    resolve(null);
+                    return;
+                }
+                const baseUrl = window.location.href.split("?")[0];
+                const roomUrl = `${baseUrl}?room=${encodeURIComponent(roomName)}`;
+                const tempDiv = document.createElement("div");
+                tempDiv.style.position = "fixed";
+                tempDiv.style.left = "-9999px";
+                tempDiv.style.top = "-9999px";
+                document.body.appendChild(tempDiv);
+
+                new QRCode(tempDiv, {
+                    text: roomUrl,
+                    width: 240,
+                    height: 240,
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+
+                setTimeout(() => {
+                    try {
+                        const canvas = tempDiv.querySelector("canvas");
+                        if (canvas) {
+                            resolve(canvas.toDataURL("image/png"));
+                        } else {
+                            const img = tempDiv.querySelector("img");
+                            resolve(img && img.src ? img.src : null);
+                        }
+                    } catch (_) {
+                        resolve(null);
+                    } finally {
+                        tempDiv.remove();
+                    }
+                }, 60);
+            });
+        }
+
+        function getTodayDDMMYYYYHyphen() {
+            const now = new Date();
+            const d = String(now.getDate()).padStart(2, "0");
+            const m = String(now.getMonth() + 1).padStart(2, "0");
+            const y = now.getFullYear();
+            return `${d}-${m}-${y}`;
+        }
+
+        window.printDbrPdf = async function(roomName) {
             if (!window.jspdf) return;
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF();
-            const roomObj = getAllUniqueRooms().find(r => r.name === roomName);
-            const items = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === roomName);
+            const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
 
-            doc.setFontSize(12);
-            doc.text("DAFTAR BARANG RUANGAN (DBR)", 105, 16, { align: "center" });
-            doc.setFontSize(10);
-            doc.text(`${FIXED_SATKER_NAME} (${FIXED_SATKER_CODE})`, 105, 22, { align: "center" });
-            doc.text(`Ruangan: ${roomName} | Penanggung Jawab: ${roomObj ? roomObj.pj : "-"}`, 14, 32);
+            const roomObj = getAllUniqueRooms().find(r => r.name === roomName) || { code: "", name: roomName, pj: "-" };
+            const pjName = roomObj.pj && roomObj.pj !== "-" ? roomObj.pj : "";
+            const pjPegawai = (window.appState.pegawaiList || []).find(
+                p => String(p.nama || "").trim().toLowerCase() === String(pjName).trim().toLowerCase()
+            );
+            const pjNip = pjPegawai && pjPegawai.nip ? String(pjPegawai.nip).replace(/\s+/g, "") : "";
+
+            const items = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === roomName);
+            const roomQrDataUrl = await generateRoomQrDataUrl(roomName);
+
+            const leftX = 14;
+            const rightX = 196;
+            const labelW = 46;
+            const kodeRuanganLabel = roomObj.code ? `${roomObj.code} - ${roomName}` : roomName;
+            const tglCetakStr = getTodayDDMMYYYYHyphen();
+
+            const drawDbrHeaderOnCurrentPage = (pageNum) => {
+                doc.setTextColor(15, 23, 42);
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(8.5);
+
+                const topRows = [
+                    ["UAPB", ": 117-LEMBAGA PENYIARAN PUBLIK TVRI"],
+                    ["UAPPB-E1", ": 11701- LPP TVRI"],
+                    ["UAPPB-W", ": 117011800KD -KORWIL"],
+                    ["UAKPB", `: ${FIXED_SATKER_CODE} - TVRI STASIUN SULAWESI TENGAH`]
+                ];
+
+                let y = 14;
+                topRows.forEach(([lbl, val]) => {
+                    doc.text(lbl, leftX, y);
+                    doc.text(val, leftX + 24, y);
+                    y += 4.3;
+                });
+
+                // QR Ruangan di Pojok Kanan Atas
+                if (roomQrDataUrl) {
+                    doc.addImage(roomQrDataUrl, "PNG", rightX - 24, 11, 24, 24);
+                }
+                doc.setFontSize(8);
+                doc.text(`Halaman: ${pageNum}`, rightX, 39, { align: "right" });
+
+                // Blok Identitas UAKPB / Bangunan / Nomor Lantai - Ruangan
+                let y2 = 43;
+                doc.setFontSize(8.5);
+                const subRows = [
+                    ["UAKPB/UAPKPB", `: ${FIXED_SATKER_CODE} - TVRI STASIUN SULAWESI TENGAH`],
+                    ["Bangunan", ": 4010101001 - Bangunan Gedung Kantor Permanen NUP 14"],
+                    ["Nomor Lantai - Ruangan", `: ${kodeRuanganLabel}`]
+                ];
+                subRows.forEach(([lbl, val]) => {
+                    doc.text(lbl, leftX, y2);
+                    const lines = doc.splitTextToSize(val, rightX - (leftX + labelW));
+                    doc.text(lines, leftX + labelW, y2);
+                    y2 += Math.max(4.5, lines.length * 4.2);
+                });
+
+                // Judul Tengah
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(11);
+                doc.text("DAFTAR BARANG RUANGAN", 105, y2 + 4, { align: "center" });
+                doc.setFont("helvetica", "normal");
+
+                return y2 + 8;
+            };
+
+            const startTableY = drawDbrHeaderOnCurrentPage(1);
+
+            const tableBody = items.length > 0
+                ? items.map((b, i) => {
+                    const isoTgl = normalizeDateToISO(b.tgl_perolehan);
+                    const tahunPerolehan = isoTgl && isoTgl.length >= 4 ? isoTgl.slice(0, 4) : "-";
+                    const penguasaanText = b.pemegang && b.pemegang.trim() !== ""
+                        ? b.pemegang
+                        : "Digunakan sendiri untuk operasional";
+                    return [
+                        `${i + 1}.`,
+                        b.kode_barang || "-",
+                        b.nama_barang || "-",
+                        b.nup ?? "-",
+                        b.merk || "-",
+                        tahunPerolehan,
+                        penguasaanText,
+                        b.keterangan || ""
+                    ];
+                })
+                : [["-", "-", "Belum ada barang BMN terdaftar pada ruangan ini", "-", "-", "-", "-", ""]];
 
             doc.autoTable({
-                startY: 37,
-                head: [["No", "Kode Barang", "NUP", "Nama Barang & Merk", "Serial Number", "Tgl Perolehan", "Nama Pemegang", "Kondisi"]],
-                body: items.map((b, i) => [
-                    i + 1, b.kode_barang, b.nup, `${b.nama_barang} (${b.merk || "-"})`, b.serial_number || "-", formatTanggalDDMMYYYY(b.tgl_perolehan), b.pemegang || "-", b.kondisi
-                ]),
-                styles: { fontSize: 8 }
+                startY: startTableY,
+                margin: { top: 68, left: leftX, right: 14, bottom: 52 },
+                head: [["No.", "Kode Barang", "Nama Barang", "NUP", "Merk/Tipe", "Tahun\nPerolehan", "Penguasaan", "Ket"]],
+                body: tableBody,
+                theme: "grid",
+                styles: {
+                    font: "helvetica",
+                    fontSize: 8,
+                    cellPadding: 2.2,
+                    textColor: [15, 23, 42],
+                    lineColor: [30, 41, 59],
+                    lineWidth: 0.25,
+                    valign: "top"
+                },
+                headStyles: {
+                    fillColor: [255, 255, 255],
+                    textColor: [15, 23, 42],
+                    fontStyle: "bold",
+                    halign: "center",
+                    valign: "middle",
+                    lineColor: [30, 41, 59],
+                    lineWidth: 0.3
+                },
+                columnStyles: {
+                    0: { cellWidth: 10, halign: "center" },
+                    1: { cellWidth: 24, halign: "center" },
+                    2: { cellWidth: 34 },
+                    3: { cellWidth: 12, halign: "center" },
+                    4: { cellWidth: 30 },
+                    5: { cellWidth: 18, halign: "center" },
+                    6: { cellWidth: 34 },
+                    7: { cellWidth: 20 }
+                },
+                didDrawPage: (data) => {
+                    if (data.pageNumber > 1) {
+                        drawDbrHeaderOnCurrentPage(data.pageNumber);
+                    }
+                }
             });
-            doc.save(`DBR_${roomName.replace(/\s+/g, "_")}.pdf`);
+
+            let finalY = (doc.lastAutoTable?.finalY || startTableY + 20) + 4;
+            if (finalY > 235) {
+                doc.addPage();
+                finalY = drawDbrHeaderOnCurrentPage(doc.getNumberOfPages()) + 2;
+            }
+
+            // Catatan Larangan Pemindahan Barang
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(8);
+            const noteText = "Tidak dibenarkan memindahkan barang-barang yang ada pada daftar ini tanpa sepengetahuan penanggungjawab Unit Akuntansi Kuasa Pengguna Barang (UAKPB) dan penanggungjawab ruangan ini";
+            const noteLines = doc.splitTextToSize(noteText, rightX - leftX);
+            doc.text(noteLines, leftX, finalY);
+
+            const sigTopY = finalY + (noteLines.length * 3.8) + 6;
+            const leftColCenter = 52;
+            const rightColCenter = 156;
+
+            // Blok Tanda Tangan Manual (Kosong untuk ditandatangani basah setelah dicetak)
+            doc.setFontSize(8.5);
+            doc.text("Penanggungjawab UAKPB", leftColCenter, sigTopY, { align: "center" });
+            doc.text("Kepala TVRI Stasiun Sulawesi Tengah", leftColCenter, sigTopY + 4.5, { align: "center" });
+
+            doc.text(`KOTA PALU, ${tglCetakStr}`, rightColCenter, sigTopY - 4.5, { align: "center" });
+            doc.text("Penanggung Jawab Ruangan", rightColCenter, sigTopY, { align: "center" });
+
+            // Ruang kosong tanda tangan manual ~18mm
+            const nameY = sigTopY + 23;
+            doc.setFont("helvetica", "normal");
+            doc.text("( ........................................ )", leftColCenter, nameY, { align: "center" });
+
+            if (pjName) {
+                doc.setFont("helvetica", "bold");
+                doc.text(pjName, rightColCenter, nameY, { align: "center" });
+                doc.setFont("helvetica", "normal");
+                if (pjNip) {
+                    doc.text(pjNip, rightColCenter, nameY + 4.5, { align: "center" });
+                }
+            } else {
+                doc.text("( ........................................ )", rightColCenter, nameY, { align: "center" });
+            }
+
+            const safeFileRoom = (roomObj.code ? `${roomObj.code}_${roomName}` : roomName).replace(/[^a-zA-Z0-9._-]+/g, "_");
+            doc.save(`DBR_${safeFileRoom}.pdf`);
+            showToast(`PDF DBR "${roomName}" berhasil diunduh.`, "success");
         };
 
         window.printBastPdf = function(bastId) {
@@ -4128,7 +4336,12 @@ service cloud.firestore {
         window.renderPegawaiTable = function() {
             const tbody = document.getElementById("pegawai-tbody");
             if (!tbody) return;
-            tbody.innerHTML = (window.appState.pegawaiList || []).map(p => `
+            const list = window.appState.pegawaiList || [];
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">Belum ada data pegawai. Tambahkan secara manual atau import file CSV.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = list.map(p => `
                 <tr>
                     <td class="py-3 px-4 font-bold text-navy-900">${escapeHtml(p.nama)}</td>
                     <td class="py-3 px-4 font-mono">${escapeHtml(p.nip)}</td>
@@ -4136,6 +4349,120 @@ service cloud.firestore {
                     <td class="py-3 px-4 text-right"><button type="button" onclick="deletePegawai('${p.id}')" class="px-2.5 py-1 bg-red-50 text-red-600 rounded-lg font-bold text-[11px]">Hapus</button></td>
                 </tr>
             `).join("");
+        };
+
+        function parseCsvLineSmart(line, delimiter = ",") {
+            const result = [];
+            let current = "";
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (ch === delimiter && !inQuotes) {
+                    result.push(current.trim());
+                    current = "";
+                } else {
+                    current += ch;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        window.downloadPegawaiCsvTemplate = function() {
+            const header = "nama,nip,jabatan";
+            const sample = [
+                '"Andi Saputra, S.Kom",198804122015031002,Pranata Siaran Ahli Muda',
+                '"Budi Santoso, S.T",198511202010121001,Teknisi Siaran Penyelia',
+                '"Siti Rahmawati, S.E",199002152018012003,Pengelola BMN'
+            ].join("\n");
+            const blob = new Blob(["\ufeff", header + "\n" + sample], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "template_data_pegawai_tvri_sulteng.csv";
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("Template CSV Data Pegawai berhasil diunduh.", "success");
+        };
+
+        window.handlePegawaiCsvUpload = function(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                const rawText = String(ev.target.result || "").replace(/^\uFEFF/, "");
+                const lines = rawText.split(/\r?\n/).filter(l => l.trim() !== "");
+                if (lines.length < 2) {
+                    showToast("File CSV kosong atau tidak memiliki baris data.", "error");
+                    e.target.value = "";
+                    return;
+                }
+
+                // Deteksi otomatis pemisah koma (,) atau titik koma (;) dari Excel Indonesia
+                const delimiter = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ";" : ",";
+                const rawHeaders = parseCsvLineSmart(lines[0], delimiter).map(h => h.toLowerCase().replace(/\s+/g, "_"));
+
+                const namaIdx = rawHeaders.findIndex(h => h === "nama" || h === "nama_pegawai" || h === "nama_lengkap");
+                const nipIdx = rawHeaders.findIndex(h => h === "nip");
+                const jabatanIdx = rawHeaders.findIndex(h => h === "jabatan" || h === "unit_kerja" || h === "jabatan_/_unit_kerja");
+
+                if (namaIdx === -1) {
+                    showToast("Header CSV wajib memiliki kolom 'nama' (contoh: nama,nip,jabatan).", "error");
+                    e.target.value = "";
+                    return;
+                }
+
+                if (!Array.isArray(window.appState.pegawaiList)) window.appState.pegawaiList = [];
+                let addedCount = 0;
+                let updatedCount = 0;
+
+                for (let i = 1; i < lines.length; i++) {
+                    const cols = parseCsvLineSmart(lines[i], delimiter);
+                    const nama = (cols[namaIdx] || "").trim();
+                    const nip = nipIdx !== -1 ? (cols[nipIdx] || "").trim() : "";
+                    const jabatan = jabatanIdx !== -1 ? (cols[jabatanIdx] || "").trim() : "-";
+                    if (!nama) continue;
+
+                    const cleanNip = nip.replace(/\s+/g, "");
+                    const existingIdx = window.appState.pegawaiList.findIndex(p => {
+                        const pNip = String(p.nip || "").replace(/\s+/g, "");
+                        if (cleanNip && cleanNip !== "-" && pNip === cleanNip) return true;
+                        return String(p.nama || "").trim().toLowerCase() === nama.toLowerCase();
+                    });
+
+                    if (existingIdx !== -1) {
+                        const prev = window.appState.pegawaiList[existingIdx];
+                        window.appState.pegawaiList[existingIdx] = {
+                            ...prev,
+                            nama: nama || prev.nama,
+                            nip: nip || prev.nip,
+                            jabatan: jabatan && jabatan !== "-" ? jabatan : prev.jabatan
+                        };
+                        updatedCount++;
+                    } else {
+                        window.appState.pegawaiList.push({
+                            id: "peg-csv-" + Date.now() + "-" + i,
+                            nama,
+                            nip: nip || "-",
+                            jabatan: jabatan || "-"
+                        });
+                        addedCount++;
+                    }
+                }
+
+                saveAppState({ syncMeta: true });
+                renderPegawaiTable();
+                e.target.value = "";
+                showToast(`Import CSV Pegawai selesai: ${addedCount} pegawai baru ditambahkan, ${updatedCount} diperbarui.`, "success");
+            };
+            reader.readAsText(file);
         };
 
         window.handleAddPegawai = function(e) {
