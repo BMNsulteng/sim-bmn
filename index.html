@@ -1137,7 +1137,7 @@ service cloud.firestore {
         // LANGKAH 1: TEMPELKAN firebaseConfig PROJECT FIREBASE ANDA DI BAWAH INI
         // =========================================================================
         const MANUAL_FIREBASE_CONFIG = {
-            apiKey: "AIzaSyClOjEFUsr-qvTIWf1J4V0DCb-z_4eczBM",
+           apiKey: "AIzaSyClOjEFUsr-qvTIWf1J4V0DCb-z_4eczBM",
             authDomain: "sim-bmn.firebaseapp.com",
             projectId: "sim-bmn",
             storageBucket: "sim-bmn.firebasestorage.app",
@@ -2064,8 +2064,7 @@ service cloud.firestore {
 
             const leftX = 14;
             const rightX = 196;
-            const labelW = 46;
-            const kodeRuanganLabel = roomObj.code ? `${roomObj.code} - ${roomName}` : roomName;
+            const labelW = 36;
             const tglCetakStr = getTodayDDMMYYYYHyphen();
 
             const drawDbrHeaderOnCurrentPage = (pageNum) => {
@@ -2094,13 +2093,12 @@ service cloud.firestore {
                 doc.setFontSize(8);
                 doc.text(`Halaman: ${pageNum}`, rightX, 39, { align: "right" });
 
-                // Blok Identitas UAKPB / Bangunan / Nomor Lantai - Ruangan
+                // Blok Identitas UAKPB & Ruangan (tanpa baris Bangunan & Nomor Lantai)
                 let y2 = 43;
                 doc.setFontSize(8.5);
                 const subRows = [
                     ["UAKPB/UAPKPB", `: ${FIXED_SATKER_CODE} - TVRI STASIUN SULAWESI TENGAH`],
-                    ["Bangunan", ": 4010101001 - Bangunan Gedung Kantor Permanen NUP 14"],
-                    ["Nomor Lantai - Ruangan", `: ${kodeRuanganLabel}`]
+                    ["Ruangan", `: ${roomName}`]
                 ];
                 subRows.forEach(([lbl, val]) => {
                     doc.text(lbl, leftX, y2);
