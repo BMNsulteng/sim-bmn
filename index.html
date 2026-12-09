@@ -120,7 +120,9 @@
                                 <th class="py-3 px-4 font-bold">Nama Barang & Merk</th>
                                 <th class="py-3 px-4 font-bold">Serial Number</th>
                                 <th class="py-3 px-4 font-bold">Tgl Perolehan</th>
+                                <th class="py-3 px-4 font-bold">Nama Pemegang</th>
                                 <th class="py-3 px-4 font-bold">Kondisi</th>
+                                <th class="py-3 px-4 font-bold text-right">QR Barang</th>
                             </tr>
                         </thead>
                         <tbody id="pub-room-tbody" class="divide-y divide-slate-100"></tbody>
@@ -394,6 +396,7 @@
 
                 <!-- Tabel Master Aset (50 Unit per Halaman) -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div id="bmn-pagination-bar" class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs"></div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-xs">
                             <thead>
@@ -409,7 +412,6 @@
                             <tbody id="bmn-tbody" class="divide-y divide-slate-100"></tbody>
                         </table>
                     </div>
-                    <div id="bmn-pagination-bar" class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs"></div>
                 </div>
             </section>
 
@@ -451,7 +453,9 @@
                                     <th class="py-2.5 px-4 font-bold">Nama Barang & Merk</th>
                                     <th class="py-2.5 px-4 font-bold">Serial Number</th>
                                     <th class="py-2.5 px-4 font-bold">Tgl Perolehan</th>
+                                    <th class="py-2.5 px-4 font-bold">Nama Pemegang</th>
                                     <th class="py-2.5 px-4 font-bold">Kondisi</th>
+                                    <th class="py-2.5 px-4 font-bold text-right">QR Barang</th>
                                 </tr>
                             </thead>
                             <tbody id="inline-dbr-tbody" class="divide-y divide-slate-100"></tbody>
@@ -752,10 +756,10 @@
                     <table class="w-full text-left border-collapse text-xs">
                         <thead>
                             <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500">
-                                <th class="py-3 px-4 font-bold">Nama Pegawai</th>
-                                <th class="py-3 px-4 font-bold">NIP</th>
-                                <th class="py-3 px-4 font-bold">Jabatan</th>
-                                <th class="py-3 px-4 font-bold text-right">Aksi</th>
+                                <th class="py-2.5 px-4 font-bold">Nama Pegawai</th>
+                                <th class="py-2.5 px-4 font-bold">NIP</th>
+                                <th class="py-2.5 px-4 font-bold">Jabatan / Unit Kerja</th>
+                                <th class="py-2.5 px-4 font-bold text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="pegawai-tbody" class="divide-y divide-slate-100"></tbody>
@@ -1102,7 +1106,7 @@ service cloud.firestore {
         // LANGKAH 1: TEMPELKAN firebaseConfig PROJECT FIREBASE ANDA DI BAWAH INI
         // =========================================================================
         const MANUAL_FIREBASE_CONFIG = {
-           apiKey: "AIzaSyClOjEFUsr-qvTIWf1J4V0DCb-z_4eczBM",
+            apiKey: "AIzaSyClOjEFUsr-qvTIWf1J4V0DCb-z_4eczBM",
             authDomain: "sim-bmn.firebaseapp.com",
             projectId: "sim-bmn",
             storageBucket: "sim-bmn.firebasestorage.app",
@@ -2886,7 +2890,7 @@ service cloud.firestore {
             document.getElementById("inline-dbr-title").textContent = `${roomName} (${items.length} Unit)`;
 
             tbody.innerHTML = items.length === 0
-                ? `<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada barang DBR di ruangan ini.</td></tr>`
+                ? `<tr><td colspan="9" class="py-6 text-center text-slate-400">Belum ada barang DBR di ruangan ini.</td></tr>`
                 : items.map((b, i) => `
                     <tr>
                         <td class="py-2.5 px-4">${i + 1}</td>
@@ -2895,9 +2899,17 @@ service cloud.firestore {
                         <td class="py-2.5 px-4"><strong>${escapeHtml(b.nama_barang)}</strong> - ${escapeHtml(b.merk || "-")}</td>
                         <td class="py-2.5 px-4 font-mono">${escapeHtml(b.serial_number || "-")}</td>
                         <td class="py-2.5 px-4">${formatTanggalDDMMYYYY(b.tgl_perolehan)}</td>
+                        <td class="py-2.5 px-4 font-semibold text-slate-700">${escapeHtml(b.pemegang || "-")}</td>
                         <td class="py-2.5 px-4 font-bold">${escapeHtml(b.kondisi)}</td>
+                        <td class="py-2.5 px-4 text-right whitespace-nowrap">
+                            <button type="button" onclick="openAssetQrModal('${b.id}')" class="px-2.5 py-1.5 bg-navy-900 hover:bg-navy-800 text-amber-300 font-bold rounded-lg text-[11px] inline-flex items-center gap-1">
+                                <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+                                <span>QR</span>
+                            </button>
+                        </td>
                     </tr>
                 `).join("");
+            if (typeof lucide !== "undefined") lucide.createIcons();
             panel.classList.remove("hidden");
             panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
         };
@@ -3179,7 +3191,7 @@ service cloud.firestore {
 
             const tbody = document.getElementById("pub-room-tbody");
             tbody.innerHTML = items.length === 0
-                ? `<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada barang BMN terdaftar pada ruangan ini.</td></tr>`
+                ? `<tr><td colspan="9" class="py-8 text-center text-slate-400">Belum ada barang BMN terdaftar pada ruangan ini.</td></tr>`
                 : items.map((b, i) => `
                     <tr>
                         <td class="py-3 px-4">${i + 1}</td>
@@ -3188,7 +3200,14 @@ service cloud.firestore {
                         <td class="py-3 px-4"><strong>${escapeHtml(b.nama_barang)}</strong><div class="text-[11px] text-slate-500">${escapeHtml(b.merk || "-")}</div></td>
                         <td class="py-3 px-4 font-mono">${escapeHtml(b.serial_number || "-")}</td>
                         <td class="py-3 px-4">${formatTanggalDDMMYYYY(b.tgl_perolehan)}</td>
+                        <td class="py-3 px-4 font-semibold text-slate-700">${escapeHtml(b.pemegang || "-")}</td>
                         <td class="py-3 px-4 font-bold">${escapeHtml(b.kondisi)}</td>
+                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                            <button type="button" onclick="openAssetQrModal('${b.id}')" class="px-2.5 py-1.5 bg-navy-900 hover:bg-navy-800 text-amber-300 font-bold rounded-lg text-[11px] inline-flex items-center gap-1">
+                                <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+                                <span>QR</span>
+                            </button>
+                        </td>
                     </tr>
                 `).join("");
             if (typeof lucide !== "undefined") lucide.createIcons();
@@ -3851,9 +3870,9 @@ service cloud.firestore {
 
             doc.autoTable({
                 startY: 37,
-                head: [["No", "Kode Barang", "NUP", "Nama Barang & Merk", "Serial Number", "Tgl Perolehan", "Kondisi"]],
+                head: [["No", "Kode Barang", "NUP", "Nama Barang & Merk", "Serial Number", "Tgl Perolehan", "Nama Pemegang", "Kondisi"]],
                 body: items.map((b, i) => [
-                    i + 1, b.kode_barang, b.nup, `${b.nama_barang} (${b.merk || "-"})`, b.serial_number || "-", formatTanggalDDMMYYYY(b.tgl_perolehan), b.kondisi
+                    i + 1, b.kode_barang, b.nup, `${b.nama_barang} (${b.merk || "-"})`, b.serial_number || "-", formatTanggalDDMMYYYY(b.tgl_perolehan), b.pemegang || "-", b.kondisi
                 ]),
                 styles: { fontSize: 8 }
             });
