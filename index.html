@@ -1102,7 +1102,7 @@ service cloud.firestore {
         // LANGKAH 1: TEMPELKAN firebaseConfig PROJECT FIREBASE ANDA DI BAWAH INI
         // =========================================================================
         const MANUAL_FIREBASE_CONFIG = {
-            apiKey: "AIzaSyClOjEFUsr-qvTIWf1J4V0DCb-z_4eczBM",
+           apiKey: "AIzaSyClOjEFUsr-qvTIWf1J4V0DCb-z_4eczBM",
             authDomain: "sim-bmn.firebaseapp.com",
             projectId: "sim-bmn",
             storageBucket: "sim-bmn.firebasestorage.app",
@@ -1171,7 +1171,8 @@ service cloud.firestore {
             return doc(db, "artifacts", currentAppId, "public", "data", "sim_bmn_assets", String(id));
         }
 
-        window.pushAppStateToFirebase = async function () {
+        // Menyimpan hanya dokumen metadata (Pegawai, Ruangan, Tiket, BAST, SIP, PIN) agar instan
+        window.pushMetaToFirebase = async function () {
             if (!db || !auth || !auth.currentUser || isApplyingRemote || !window.appState) return;
             try {
                 const metaPayload = {
@@ -1184,29 +1185,71 @@ service cloud.firestore {
                     pegawaiList: window.appState.pegawaiList || [],
                     updatedAt: Date.now()
                 };
-
-                const currentList = window.appState.bmnList || [];
-                const currentIds = new Set(currentList.map(b => String(b.id)));
-                const ops = [setDoc(getMetaDocRef(), metaPayload, { merge: true })];
-
-                currentList.forEach(item => {
-                    ops.push(setDoc(getAssetDocRef(item.id), { ...item, updatedAt: Date.now() }, { merge: true }));
-                });
-
-                syncedAssetIds.forEach(oldId => {
-                    if (!currentIds.has(oldId)) {
-                        ops.push(deleteDoc(getAssetDocRef(oldId)));
-                    }
-                });
-
-                await Promise.all(ops);
-                syncedAssetIds = currentIds;
+                await setDoc(getMetaDocRef(), metaPayload, { merge: true });
                 setCloudBadge("online", "Cloud Terhubung (Real-Time)");
             } catch (err) {
-                console.warn("Sinkronisasi Cloud tertunda (periksa Firestore Rules):", err?.code || err?.message);
+                console.warn("Sinkronisasi Meta Cloud tertunda:", err?.code || err?.message);
                 const permDenied = err?.code === "permission-denied" || String(err?.message || "").includes("Missing or insufficient permissions");
                 setCloudBadge("error", permDenied ? "Izin Firestore Ditolak (Klik Cek Rules)" : "Gagal Sinkron Cloud");
             }
+        };
+
+        // Menyimpan hanya aset spesifik yang berubah atau dihapus (bukan seluruh database)
+        window.pushAssetsDeltaToFirebase = async function (upsertedItems = [], deletedIds = []) {
+            if (!db || !auth || !auth.currentUser || isApplyingRemote || !window.appState) return;
+            try {
+                const ops = [];
+                upsertedItems.forEach(item => {
+                    if (!item || !item.id) return;
+                    syncedAssetIds.add(String(item.id));
+                    ops.push(setDoc(getAssetDocRef(item.id), { ...item, updatedAt: Date.now() }, { merge: true }));
+                });
+                deletedIds.forEach(delId => {
+                    const strId = String(delId);
+                    syncedAssetIds.delete(strId);
+                    ops.push(deleteDoc(getAssetDocRef(strId)));
+                });
+
+                // Proses bertahap per 100 dokumen agar main-thread browser tidak freeze saat import CSV besar
+                const CHUNK_SIZE = 100;
+                for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+                    await Promise.all(ops.slice(i, i + CHUNK_SIZE));
+                }
+                setCloudBadge("online", "Cloud Terhubung (Real-Time)");
+            } catch (err) {
+                console.warn("Sinkronisasi Aset Cloud tertunda:", err?.code || err?.message);
+                const permDenied = err?.code === "permission-denied" || String(err?.message || "").includes("Missing or insufficient permissions");
+                setCloudBadge("error", permDenied ? "Izin Firestore Ditolak (Klik Cek Rules)" : "Gagal Sinkron Cloud");
+            }
+        };
+
+        window.pushAppStateToFirebase = async function (options = {}) {
+            if (!db || !auth || !auth.currentUser || isApplyingRemote || !window.appState) return;
+            const {
+                syncMeta = true,
+                upsertedAssets = null,
+                deletedAssetIds = []
+            } = options;
+
+            const tasks = [];
+            if (syncMeta) {
+                tasks.push(window.pushMetaToFirebase());
+            }
+
+            if (Array.isArray(upsertedAssets) || deletedAssetIds.length > 0) {
+                tasks.push(window.pushAssetsDeltaToFirebase(upsertedAssets || [], deletedAssetIds));
+            } else if (options.fullAssetSync === true) {
+                // Sinkronisasi penuh hanya dijalankan saat inisialisasi awal kosong
+                const currentList = window.appState.bmnList || [];
+                const currentIds = new Set(currentList.map(b => String(b.id)));
+                const staleIds = [];
+                syncedAssetIds.forEach(oldId => {
+                    if (!currentIds.has(oldId)) staleIds.push(oldId);
+                });
+                tasks.push(window.pushAssetsDeltaToFirebase(currentList, staleIds));
+            }
+
+            await Promise.all(tasks);
         };
 
         function attachRealtimeListeners() {
@@ -1228,7 +1271,7 @@ service cloud.firestore {
                         isApplyingRemote = false;
                     }
                 } else if (!metaInitialized && window.appState) {
-                    window.pushAppStateToFirebase();
+                    window.pushAppStateToFirebase({ syncMeta: true, fullAssetSync: false });
                 }
                 metaInitialized = true;
                 if (metaInitialized && assetsInitialized) setCloudBadge("online", "Cloud Terhubung (Real-Time)");
@@ -1257,7 +1300,7 @@ service cloud.firestore {
                         isApplyingRemote = false;
                     }
                 } else if (!assetsInitialized && window.appState && (window.appState.bmnList || []).length > 0) {
-                    window.pushAppStateToFirebase();
+                    window.pushAppStateToFirebase({ syncMeta: false, fullAssetSync: true });
                 }
                 assetsInitialized = true;
                 if (metaInitialized && assetsInitialized) setCloudBadge("online", "Cloud Terhubung (Real-Time)");
@@ -1802,14 +1845,17 @@ service cloud.firestore {
             }
         }
 
-        function saveAppState() {
-            const ok = saveLocalOnlyState();
-            if (!ok) {
-                showToast("Peringatan Kapasitas: Penyimpanan browser penuh. Gunakan Backup JSON atau kurangi ukuran foto aset.", "warning");
-            }
-            if (typeof window.pushAppStateToFirebase === "function") {
-                window.pushAppStateToFirebase();
-            }
+        function saveAppState(syncOptions = { syncMeta: true }) {
+            // Tunda serialisasi JSON localStorage & network push 1 frame agar UI tidak freeze saat klik tombol
+            setTimeout(() => {
+                const ok = saveLocalOnlyState();
+                if (!ok) {
+                    showToast("Peringatan Kapasitas: Penyimpanan browser penuh. Gunakan Backup JSON atau kurangi ukuran foto aset.", "warning");
+                }
+                if (typeof window.pushAppStateToFirebase === "function") {
+                    window.pushAppStateToFirebase(syncOptions);
+                }
+            }, 0);
         }
 
         window.onFirebaseRemoteUpdate = function() {
@@ -2565,14 +2611,18 @@ service cloud.firestore {
 
             if (editId) {
                 const idx = window.appState.bmnList.findIndex(x => x.id === editId);
-                if (idx !== -1) window.appState.bmnList[idx] = { ...window.appState.bmnList[idx], ...payload };
+                if (idx !== -1) {
+                    window.appState.bmnList[idx] = { ...window.appState.bmnList[idx], ...payload };
+                    saveAppState({ syncMeta: false, upsertedAssets: [window.appState.bmnList[idx]] });
+                }
                 showToast("Data barang BMN berhasil diperbarui.", "success");
             } else {
-                window.appState.bmnList.unshift({ id: "bmn-" + Date.now(), ...payload });
+                const newAsset = { id: "bmn-" + Date.now(), ...payload };
+                window.appState.bmnList.unshift(newAsset);
+                saveAppState({ syncMeta: false, upsertedAssets: [newAsset] });
                 showToast("Barang BMN baru berhasil ditambahkan.", "success");
             }
 
-            saveAppState();
             document.getElementById("bmn-form-modal").classList.add("hidden");
             populateKodeBarangFilter();
             renderBmnTable();
@@ -2588,7 +2638,7 @@ service cloud.firestore {
                 Number(item.nup) || 0
             );
             window.appState.bmnList.splice(idx, 1);
-            saveAppState();
+            saveAppState({ syncMeta: true, deletedAssetIds: [item.id] });
             populateKodeBarangFilter();
             renderBmnTable();
             showToast(`Barang ${item.nama_barang} (NUP ${item.nup}) dihapus. Riwayat NUP terkunci agar tidak terpakai ulang.`, "warning");
@@ -2623,6 +2673,7 @@ service cloud.firestore {
                 const headers = lines[0].split(",").map(h => h.trim().toLowerCase());
                 let addedCount = 0;
                 let updatedCount = 0;
+                const changedAssets = [];
 
                 const existingIndexMap = new Map();
                 window.appState.bmnList.forEach((b, idx) => {
@@ -2663,10 +2714,11 @@ service cloud.firestore {
                             kondisi: row.kondisi || prev.kondisi,
                             keterangan: row.keterangan !== "" ? row.keterangan : prev.keterangan
                         };
+                        changedAssets.push(window.appState.bmnList[existingIdx]);
                         updatedCount++;
                     } else {
                         const newIdx = window.appState.bmnList.length;
-                        window.appState.bmnList.push({
+                        const createdItem = {
                             id: "bmn-csv-" + Date.now() + "-" + i,
                             kode_satker: FIXED_SATKER_CODE,
                             kode_barang: kode,
@@ -2683,13 +2735,15 @@ service cloud.firestore {
                             pemegang: "",
                             keterangan: row.keterangan || "",
                             foto: ""
-                        });
+                        };
+                        window.appState.bmnList.push(createdItem);
+                        changedAssets.push(createdItem);
                         existingIndexMap.set(compositeKey, newIdx);
                         addedCount++;
                     }
                 }
 
-                saveAppState();
+                saveAppState({ syncMeta: false, upsertedAssets: changedAssets });
                 populateKodeBarangFilter();
                 resetBmnPageAndRender();
                 e.target.value = "";
@@ -2872,6 +2926,8 @@ service cloud.firestore {
             const newPj = document.getElementById("room-pj-input").value.trim();
             if (!newName) return;
 
+            const modifiedAssets = [];
+
             if (origName) {
                 const idx = window.appState.rooms.findIndex(r => r.name === origName);
                 if (idx !== -1) {
@@ -2880,7 +2936,10 @@ service cloud.firestore {
                     window.appState.rooms.push({ name: newName, pj: newPj });
                 }
                 window.appState.bmnList.forEach(b => {
-                    if (b.lokasi === origName) b.lokasi = newName;
+                    if (b.lokasi === origName && origName !== newName) {
+                        b.lokasi = newName;
+                        modifiedAssets.push(b);
+                    }
                 });
             } else {
                 const exists = window.appState.rooms.some(r => r.name.toLowerCase() === newName.toLowerCase());
@@ -2894,14 +2953,18 @@ service cloud.firestore {
             const checkedIds = window.roomCheckedIdsBuffer;
             window.appState.bmnList.forEach(b => {
                 if (checkedIds.has(b.id)) {
-                    b.jenis_daftar = "DBR";
-                    b.lokasi = newName;
+                    if (b.jenis_daftar !== "DBR" || b.lokasi !== newName) {
+                        b.jenis_daftar = "DBR";
+                        b.lokasi = newName;
+                        if (!modifiedAssets.includes(b)) modifiedAssets.push(b);
+                    }
                 } else if (b.lokasi === newName) {
                     b.lokasi = "";
+                    if (!modifiedAssets.includes(b)) modifiedAssets.push(b);
                 }
             });
 
-            saveAppState();
+            saveAppState({ syncMeta: true, upsertedAssets: modifiedAssets });
             document.getElementById("room-pj-modal").classList.add("hidden");
             renderDbrRoomsGrid();
             showToast(`Ruangan "${newName}" dan penempatan barang berhasil disimpan.`, "success");
@@ -2909,10 +2972,14 @@ service cloud.firestore {
 
         window.deleteRoom = function(roomName) {
             window.appState.rooms = (window.appState.rooms || []).filter(r => r.name !== roomName);
+            const modifiedAssets = [];
             window.appState.bmnList.forEach(b => {
-                if (b.lokasi === roomName) b.lokasi = "";
+                if (b.lokasi === roomName) {
+                    b.lokasi = "";
+                    modifiedAssets.push(b);
+                }
             });
-            saveAppState();
+            saveAppState({ syncMeta: true, upsertedAssets: modifiedAssets });
             renderDbrRoomsGrid();
             showToast(`Ruangan "${roomName}" dihapus. Barang di dalamnya dikembalikan ke status Belum Terdaftar Ruangan.`, "warning");
         };
@@ -3388,6 +3455,7 @@ service cloud.firestore {
 
             const p2Nama = document.getElementById("bast-p2-nama").value.trim();
             const targetRoom = document.getElementById("bast-ruangan").value;
+            const modifiedAssets = [];
 
             const items = window.bastTempItems.map(id => window.appState.bmnList.find(b => b.id === id)).filter(Boolean).map(b => {
                 b.pemegang = p2Nama;
@@ -3395,6 +3463,7 @@ service cloud.firestore {
                     b.jenis_daftar = "DBR";
                     b.lokasi = targetRoom;
                 }
+                modifiedAssets.push(b);
                 return {
                     kode_barang: b.kode_barang,
                     nup: b.nup,
@@ -3428,7 +3497,7 @@ service cloud.firestore {
 
             window.appState.bastList.unshift(record);
             window.bastTempItems = [];
-            saveAppState();
+            saveAppState({ syncMeta: true, upsertedAssets: modifiedAssets });
             renderBastSelectedItems();
             renderBastHistory();
             showToast("Dokumen BAST berhasil diterbitkan dan disimpan.", "success");
@@ -3555,8 +3624,10 @@ service cloud.firestore {
             }
 
             const p2Nama = document.getElementById("sip-p2-nama").value.trim();
+            const modifiedAssets = [];
             const items = window.sipTempItems.map(id => window.appState.bmnList.find(b => b.id === id)).filter(Boolean).map(b => {
                 b.pemegang = p2Nama;
+                modifiedAssets.push(b);
                 return {
                     kode_barang: b.kode_barang,
                     nup: b.nup,
@@ -3589,7 +3660,7 @@ service cloud.firestore {
 
             window.appState.sipList.unshift(record);
             window.sipTempItems = [];
-            saveAppState();
+            saveAppState({ syncMeta: true, upsertedAssets: modifiedAssets });
             renderSipSelectedItems();
             renderSipHistory();
             showToast("Dokumen SIP berhasil diterbitkan dan disimpan.", "success");
