@@ -1748,6 +1748,52 @@ service cloud.firestore {
         }
 
         // ==================== INISIALISASI DATA & STORAGE ====================
+        const IDB_NAME = "SIM_BMN_TVRI_SULTENG_IDB_V1";
+        const IDB_STORE = "app_state_store";
+        const IDB_STATE_KEY = "main_state";
+        let idbSaveTimer = null;
+        let cloudSyncTimer = null;
+
+        function openStateIdb() {
+            return new Promise((resolve, reject) => {
+                if (typeof indexedDB === "undefined") {
+                    reject(new Error("IndexedDB tidak tersedia"));
+                    return;
+                }
+                const req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(IDB_STORE)) {
+                        db.createObjectStore(IDB_STORE);
+                    }
+                };
+                req.onsuccess = (e) => resolve(e.target.result);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function writeStateToIdb(stateObj) {
+            const db = await openStateIdb();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(IDB_STORE, "readwrite");
+                const store = tx.objectStore(IDB_STORE);
+                store.put(stateObj, IDB_STATE_KEY);
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function readStateFromIdb() {
+            const db = await openStateIdb();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(IDB_STORE, "readonly");
+                const store = tx.objectStore(IDB_STORE);
+                const req = store.get(IDB_STATE_KEY);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
         function seedDefaultData() {
             window.appState.rooms = [
                 { name: "Studio Berita", pj: "Andi Saputra, S.Kom" },
@@ -1818,16 +1864,33 @@ service cloud.firestore {
             saveAppState();
         }
 
-        function loadAppState() {
+        async function loadAppState() {
+            let loaded = false;
             try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    window.appState = { ...window.appState, ...parsed };
+                const idbData = await readStateFromIdb();
+                if (idbData && typeof idbData === "object") {
+                    window.appState = { ...window.appState, ...idbData };
+                    loaded = true;
                 }
             } catch (e) {
-                console.error("Gagal membaca penyimpanan lokal:", e);
+                console.warn("Membaca IndexedDB fallback ke localStorage:", e);
             }
+
+            if (!loaded) {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        window.appState = { ...window.appState, ...parsed };
+                        loaded = true;
+                        writeStateToIdb(window.appState).catch(() => {});
+                        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+                    }
+                } catch (e) {
+                    console.error("Gagal membaca penyimpanan lokal:", e);
+                }
+            }
+
             if (!Array.isArray(window.appState.bmnList) || window.appState.bmnList.length === 0) {
                 if (!Array.isArray(window.appState.rooms) || window.appState.rooms.length === 0) {
                     seedDefaultData();
@@ -1836,26 +1899,23 @@ service cloud.firestore {
         }
 
         function saveLocalOnlyState() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(window.appState));
-                return true;
-            } catch (e) {
-                console.error("Gagal menyimpan cache lokal:", e);
-                return false;
-            }
+            clearTimeout(idbSaveTimer);
+            idbSaveTimer = setTimeout(() => {
+                writeStateToIdb(window.appState).catch((err) => {
+                    console.warn("Gagal menyimpan ke IndexedDB:", err);
+                });
+            }, 250);
+            return true;
         }
 
         function saveAppState(syncOptions = { syncMeta: true }) {
-            // Tunda serialisasi JSON localStorage & network push 1 frame agar UI tidak freeze saat klik tombol
-            setTimeout(() => {
-                const ok = saveLocalOnlyState();
-                if (!ok) {
-                    showToast("Peringatan Kapasitas: Penyimpanan browser penuh. Gunakan Backup JSON atau kurangi ukuran foto aset.", "warning");
-                }
+            saveLocalOnlyState();
+            clearTimeout(cloudSyncTimer);
+            cloudSyncTimer = setTimeout(() => {
                 if (typeof window.pushAppStateToFirebase === "function") {
                     window.pushAppStateToFirebase(syncOptions);
                 }
-            }, 0);
+            }, 300);
         }
 
         window.onFirebaseRemoteUpdate = function() {
@@ -1865,7 +1925,9 @@ service cloud.firestore {
                 enterPublicRoomView(window.activePublicRoom);
             }
             if (adminView && !adminView.classList.contains("hidden")) {
-                renderAllAdminViews();
+                debounceCall("remoteAdminRefresh", () => {
+                    renderActiveAdminTabOnly();
+                }, 250);
             }
         };
 
@@ -1938,6 +2000,7 @@ service cloud.firestore {
         };
 
         window.switchAdminTab = function(tabName) {
+            window.currentAdminTab = tabName;
             document.querySelectorAll(".admin-tab-section").forEach(el => el.classList.add("hidden"));
             const target = document.getElementById(`tab-${tabName}`);
             if (target) target.classList.remove("hidden");
@@ -1950,6 +2013,15 @@ service cloud.firestore {
                 }
             });
 
+            renderActiveAdminTabOnly();
+        };
+
+        function renderActiveAdminTabOnly() {
+            const tabName = window.currentAdminTab || "dashboard";
+            const openTickets = (window.appState.tickets || []).filter(t => t.status !== "Selesai").length;
+            const badge = document.getElementById("nav-ticket-badge");
+            if (badge) badge.textContent = openTickets;
+
             if (tabName === "dashboard") renderDashboard();
             if (tabName === "master") { populateKodeBarangFilter(); renderBmnTable(); }
             if (tabName === "dbr") renderDbrRoomsGrid();
@@ -1958,7 +2030,7 @@ service cloud.firestore {
             if (tabName === "sip") refreshSipFormSelectors();
             if (tabName === "pegawai") renderPegawaiTable();
             if (typeof lucide !== "undefined") lucide.createIcons();
-        };
+        }
 
         // ==================== DASHBOARD & PIE CHART ====================
         function renderDashboard() {
@@ -4080,20 +4152,13 @@ service cloud.firestore {
         };
 
         function renderAllAdminViews() {
-            renderDashboard();
-            populateKodeBarangFilter();
-            renderBmnTable();
-            renderDbrRoomsGrid();
-            renderTicketsList();
-            refreshBastFormSelectors();
-            refreshSipFormSelectors();
-            renderPegawaiTable();
-            if (typeof lucide !== "undefined") lucide.createIcons();
+            window.currentAdminTab = window.currentAdminTab || "dashboard";
+            switchAdminTab(window.currentAdminTab);
         }
 
         // ==================== BOOTSTRAP APLIKASI ====================
-        window.addEventListener("DOMContentLoaded", () => {
-            loadAppState();
+        window.addEventListener("DOMContentLoaded", async () => {
+            await loadAppState();
             const params = new URLSearchParams(window.location.search);
             const roomParam = params.get("room");
             if (roomParam) {
