@@ -1261,9 +1261,10 @@ service cloud.firestore {
                 });
 
                 // Proses bertahap per 100 dokumen agar main-thread browser tidak freeze saat import CSV besar
-                const CHUNK_SIZE = 100;
+                const CHUNK_SIZE = 40;
                 for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
                     await Promise.all(ops.slice(i, i + CHUNK_SIZE));
+                    await new Promise(r => setTimeout(r, 25));
                 }
                 setCloudBadge("online", "Cloud Terhubung (Real-Time)");
             } catch (err) {
@@ -1372,12 +1373,12 @@ service cloud.firestore {
 
                         syncedAssetIds = nextIds;
                         window.appState.bmnList = mergedItems;
-                        if (typeof window.saveLocalOnlyState === "function") window.saveLocalOnlyState({ flushImmediate: true });
+                        if (typeof window.saveLocalOnlyState === "function") window.saveLocalOnlyState({ flushImmediate: false });
                         if (typeof window.onFirebaseRemoteUpdate === "function") window.onFirebaseRemoteUpdate();
                     } finally {
                         isApplyingRemote = false;
                     }
-                    if (localToPushBack.length > 0) {
+                    if (localToPushBack.length > 0 && pendingLocalAssetWrites.size === 0) {
                         window.pushAssetsDeltaToFirebase(localToPushBack, []);
                     }
                 } else if (!assetsInitialized && window.appState && (window.appState.bmnList || []).length > 0) {
@@ -1444,15 +1445,28 @@ service cloud.firestore {
             { prefix: "30201", label: "Kendaraan Bermotor", years: 7 }
         ];
 
-        window.appState = {
+        window.appState = window.appState || {
             adminPin: "1234",
-            bmnList: [],
             deletedNupRegistry: {},
+            bmnList: [],
             rooms: [],
             tickets: [],
             bastList: [],
             sipList: [],
             pegawaiList: []
+        };
+
+        let remoteUiUpdateTimer = null;
+        window.onFirebaseRemoteUpdate = function() {
+            clearTimeout(remoteUiUpdateTimer);
+            remoteUiUpdateTimer = setTimeout(() => {
+                if (!document.getElementById("public-room-view").classList.contains("hidden") && window.activePublicRoom) {
+                    renderPublicRoomTable(window.activePublicRoom);
+                }
+                if (!document.getElementById("admin-app-view").classList.contains("hidden")) {
+                    renderActiveAdminTabOnly();
+                }
+            }, 350);
         };
 
         // ==================== TIKET PEMELIHARAAN & REKAP (ADMIN) ====================
@@ -3214,6 +3228,7 @@ service cloud.firestore {
         window.handleCsvUpload = function(e) {
             const file = e.target.files?.[0];
             if (!file) return;
+            showToast("Membaca dan memproses file CSV...", "info");
             const reader = new FileReader();
             reader.onload = async ev => {
                 const rawText = String(ev.target.result || "").replace(/^\uFEFF/, "");
@@ -3228,7 +3243,13 @@ service cloud.firestore {
                     h.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "")
                 );
 
-                // Pemetaan alias kolom CSV agar fleksibel dengan berbagai variasi nama header
+                // Indeks O(1) berdasarkan kode_barang|nup agar pencarian ribuan baris instan
+                const existingIndexMap = new Map();
+                (window.appState.bmnList || []).forEach(b => {
+                    const key = `${String(b.kode_barang).trim()}|${Number(b.nup)}`;
+                    existingIndexMap.set(key, b);
+                });
+
                 const pickCol = (row, aliases) => {
                     for (const key of aliases) {
                         if (Object.prototype.hasOwnProperty.call(row, key)) return row[key];
@@ -3238,6 +3259,7 @@ service cloud.firestore {
 
                 const upserted = [];
                 const batchTs = Date.now();
+                const ROW_CHUNK = 250;
 
                 for (let i = 1; i < lines.length; i++) {
                     const cols = parseCsvLineSmart(lines[i], delimiter);
@@ -3247,10 +3269,8 @@ service cloud.firestore {
                     const rawKode = String(pickCol(row, ["kode_barang", "kode", "kd_brg"]) || "").trim();
                     if (!rawKode) continue;
                     const nup = Number(pickCol(row, ["nup", "no_urut_pendaftaran"])) || 1;
-
-                    const existing = window.appState.bmnList.find(
-                        b => String(b.kode_barang).trim() === rawKode && Number(b.nup) === nup
-                    );
+                    const lookupKey = `${rawKode}|${nup}`;
+                    const existing = existingIndexMap.get(lookupKey);
 
                     const rawReg = pickCol(row, ["no_register", "nomor_register", "kode_register", "register", "no_reg"]);
                     const cleanReg = rawReg !== undefined && String(rawReg).trim() !== ""
@@ -3288,21 +3308,33 @@ service cloud.firestore {
                         updatedAt: batchTs + i
                     };
 
-                    if (existing) Object.assign(existing, assetObj);
-                    else window.appState.bmnList.push(assetObj);
+                    if (existing) {
+                        Object.assign(existing, assetObj);
+                    } else {
+                        window.appState.bmnList.push(assetObj);
+                        existingIndexMap.set(lookupKey, assetObj);
+                    }
                     upserted.push(assetObj);
+
+                    // Beri jeda 1 animation frame setiap 250 baris agar UI tetap responsif
+                    if (i % ROW_CHUNK === 0) {
+                        await new Promise(resolve => requestAnimationFrame(resolve));
+                    }
                 }
 
-                // Tulis langsung ke IndexedDB (tanpa debounce) lalu sinkronkan ke Cloud Firestore
+                // Tulis langsung ke IndexedDB dan perbarui tabel segera
                 await window.saveLocalOnlyState({ flushImmediate: true });
-                if (typeof window.pushAppStateToFirebase === "function") {
-                    window.pushAppStateToFirebase({ syncMeta: false, upsertedAssets: upserted });
-                }
-
                 populateBmnKodeFilterOptions();
                 renderBmnTable();
                 e.target.value = "";
-                showToast(`Import CSV selesai & tersimpan permanen: ${upserted.length} unit BMN diproses.`, "success");
+                showToast(`Import CSV selesai: ${upserted.length} unit BMN tersimpan. Menyinkronkan ke Cloud di latar belakang...`, "success");
+
+                // Sinkronkan ke Firestore secara non-blocking di latar belakang
+                if (typeof window.pushAppStateToFirebase === "function") {
+                    setTimeout(() => {
+                        window.pushAppStateToFirebase({ syncMeta: false, upsertedAssets: upserted });
+                    }, 100);
+                }
             };
             reader.readAsText(file);
         };
