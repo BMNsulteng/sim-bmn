@@ -2083,6 +2083,14 @@ service cloud.firestore {
             );
             const pjNip = pjPegawai && pjPegawai.nip ? String(pjPegawai.nip).replace(/\s+/g, "") : "";
 
+            // Otomatis cari nama & NIP Kepala TVRI Stasiun Sulawesi Tengah (Kuasa Pengguna Barang) dari Data Pegawai
+            const kepalaPegawai = (window.appState.pegawaiList || []).find(p => {
+                const jab = String(p.jabatan || "").toLowerCase();
+                return jab.includes("kepala tvri") || jab.includes("kepala stasiun") || jab === "kepala";
+            });
+            const kepalaNama = kepalaPegawai && kepalaPegawai.nama ? String(kepalaPegawai.nama).trim() : "";
+            const kepalaNip = kepalaPegawai && kepalaPegawai.nip ? String(kepalaPegawai.nip).replace(/\s+/g, "") : "";
+
             const items = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === roomName);
             const roomQrDataUrl = await generateRoomQrDataUrl(roomName);
 
@@ -2230,8 +2238,17 @@ service cloud.firestore {
 
             // Ruang kosong tanda tangan manual ~18mm
             const nameY = sigTopY + 23;
-            doc.setFont("helvetica", "normal");
-            doc.text("( ........................................ )", leftColCenter, nameY, { align: "center" });
+            if (kepalaNama) {
+                doc.setFont("helvetica", "bold");
+                doc.text(kepalaNama, leftColCenter, nameY, { align: "center" });
+                doc.setFont("helvetica", "normal");
+                if (kepalaNip) {
+                    doc.text(kepalaNip, leftColCenter, nameY + 4.5, { align: "center" });
+                }
+            } else {
+                doc.setFont("helvetica", "normal");
+                doc.text("( ........................................ )", leftColCenter, nameY, { align: "center" });
+            }
 
             if (pjName) {
                 doc.setFont("helvetica", "bold");
