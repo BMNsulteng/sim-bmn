@@ -1122,21 +1122,16 @@
             <form onsubmit="submitPublicMaintenanceReport(event)" class="p-4 sm:p-5 space-y-4 text-xs overflow-y-auto flex-1">
                 <div class="space-y-2.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <span class="font-extrabold text-navy-900">1. Scan QR / Input Kode Register Barang</span>
-                        <button type="button" id="pub-qr-cam-toggle-btn" onclick="togglePublicQrCamera()" class="w-full sm:w-auto justify-center px-3.5 py-2.5 bg-navy-900 hover:bg-navy-800 text-amber-300 font-extrabold rounded-xl text-xs flex items-center gap-1.5 shadow-sm">
+                        <div>
+                            <span class="font-extrabold text-navy-900 block">1. Scan QR Label Barang</span>
+                            <span class="text-[11px] text-slate-500">Arahkan kamera ke stiker QR pada fisik barang untuk menambahkan ke laporan.</span>
+                        </div>
+                        <button type="button" id="pub-qr-cam-toggle-btn" onclick="togglePublicQrCamera()" class="w-full sm:w-auto justify-center px-3.5 py-2.5 bg-navy-900 hover:bg-navy-800 text-amber-300 font-extrabold rounded-xl text-xs flex items-center gap-1.5 shadow-sm shrink-0">
                             <i data-lucide="camera" class="w-4 h-4"></i>
                             <span id="pub-qr-cam-btn-label">Buka Kamera Scan QR</span>
                         </button>
                     </div>
                     <div id="pub-qr-reader" class="hidden w-full rounded-xl overflow-hidden border-2 border-amber-400 bg-slate-950"></div>
-                    <div class="flex flex-col sm:flex-row gap-2">
-                        <input id="pub-qr-manual-input" type="text" placeholder="Ketik #NoRegister atau Kode*NUP atau SN..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-mono text-xs focus:outline-none focus:ring-2 focus:ring-navy-900">
-                        <button type="button" onclick="lookupPublicAssetByCode(document.getElementById('pub-qr-manual-input').value)" class="px-4 py-2.5 bg-navy-900 text-white font-bold rounded-xl shrink-0">Cari Kode</button>
-                    </div>
-                    <div class="flex flex-col sm:flex-row gap-2 pt-1">
-                        <select id="pub-room-item-select" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs"></select>
-                        <button type="button" onclick="addPublicSelectedAssetFromDropdown()" class="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-navy-950 font-extrabold rounded-xl shrink-0">+ Pilih Barang</button>
-                    </div>
                     <div id="pub-scanned-items-list" class="space-y-1.5 pt-1"></div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1239,7 +1234,7 @@ service cloud.firestore {
         import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const MANUAL_FIREBASE_CONFIG = {
-           apiKey: "AIzaSyClOjEFUsr-qvTIWf1J4V0DCb-z_4eczBM",
+            apiKey: "AIzaSyClOjEFUsr-qvTIWf1J4V0DCb-z_4eczBM",
             authDomain: "sim-bmn.firebaseapp.com",
             projectId: "sim-bmn",
             storageBucket: "sim-bmn.firebasestorage.app",
@@ -4871,16 +4866,16 @@ service cloud.firestore {
 
         window.openPublicMaintenanceReport = function() {
             window.publicScannedItems = [];
-            const manualInp = document.getElementById("pub-qr-manual-input");
-            if (manualInp) manualInp.value = "";
-            const sel = document.getElementById("pub-room-item-select");
-            const roomItems = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === window.activePublicRoom);
-            sel.innerHTML = roomItems.length > 0
-                ? roomItems.map(b => `<option value="${b.id}">${escapeHtml(b.nama_barang)} (Kode ${escapeHtml(b.kode_barang)} NUP ${b.nup}${b.no_register ? ` | #${escapeHtml(b.no_register)}` : ""})</option>`).join("")
-                : `<option value="">-- Tidak ada daftar barang di ruangan ini --</option>`;
             renderPublicScannedItemsList();
             document.getElementById("public-action-modal").classList.remove("hidden");
             if (typeof lucide !== "undefined") lucide.createIcons();
+            // Otomatis nyalakan kamera scanner saat modal dibuka
+            setTimeout(() => {
+                const readerEl = document.getElementById("pub-qr-reader");
+                if (readerEl && readerEl.classList.contains("hidden")) {
+                    togglePublicQrCamera();
+                }
+            }, 150);
         };
 
         window.closePublicMaintenanceModal = function() {
@@ -4942,8 +4937,74 @@ service cloud.firestore {
 
         window.lookupPublicAssetByCode = function(rawText, fromCamera = false) {
             const q = String(rawText || "").trim();
-            if (!q) {
-                if (!fromCamera) showToast("Masukkan kode register (#...) atau kode barang terlebih dahulu.", "warning");
+            if (!q) return;
+            const now = Date.now();
+            if (fromCamera && q === lastPublicScanText && now - lastPublicScanTime < 2200) return;
+            lastPublicScanText = q;
+            lastPublicScanTime = now;
+
+            const found = findBmnAssetByScannedCode(q);
+            if (!found) {
+                showToast(`QR "${q}" tidak ditemukan pada data aset BMN.`, "error");
+                return;
+            }
+            if (window.publicScannedItems.some(x => x.id === found.id)) {
+                showToast(`Barang "${found.nama_barang}" sudah ada di daftar laporan.`, "info");
+                return;
+            }
+            window.publicScannedItems.push(found);
+            renderPublicScannedItemsList();
+            showToast(`Berhasil dipindai: ${found.nama_barang} (NUP ${found.nup})`, "success");
+        };
+
+        window.togglePublicQrCamera = function() {
+            const readerEl = document.getElementById("pub-qr-reader");
+            const btnLabel = document.getElementById("pub-qr-cam-btn-label");
+            if (!readerEl || typeof Html5Qrcode === "undefined") return;
+
+            if (!readerEl.classList.contains("hidden")) {
+                if (window.html5QrScannerInstance) {
+                    window.html5QrScannerInstance.stop().catch(() => {});
+                    window.html5QrScannerInstance = null;
+                }
+                readerEl.innerHTML = "";
+                readerEl.classList.add("hidden");
+                if (btnLabel) btnLabel.textContent = "Buka Kamera Scan QR";
+                return;
+            }
+
+            readerEl.innerHTML = "";
+            readerEl.classList.remove("hidden");
+            if (btnLabel) btnLabel.textContent = "Tutup Kamera";
+
+            window.html5QrScannerInstance = new Html5Qrcode("pub-qr-reader");
+            window.html5QrScannerInstance.start(
+                { facingMode: "environment" },
+                {
+                    fps: 12,
+                    aspectRatio: 1.0,
+                    qrbox: (viewfinderWidth, viewfinderHeight) => {
+                        const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+                        const boxSize = Math.max(180, Math.floor(minEdge * 0.72));
+                        return { width: boxSize, height: boxSize };
+                    }
+                },
+                (decodedText) => {
+                    lookupPublicAssetByCode(decodedText, true);
+                },
+                () => {}
+            ).catch(() => {
+                showToast("Kamera tidak dapat diakses. Pastikan izin kamera pada browser diaktifkan.", "error");
+                readerEl.classList.add("hidden");
+                if (btnLabel) btnLabel.textContent = "Buka Kamera Scan QR";
+            });
+        };
+
+        function renderPublicScannedItemsList() {
+            const box = document.getElementById("pub-scanned-items-list");
+            if (!box) return;
+            if (window.publicScannedItems.length === 0) {
+                box.innerHTML = `<div class="text-slate-400 italic py-1">Belum ada barang dipindai. Silakan scan QR pada label barang.</div>`;
                 return;
             }
             const now = Date.now();
