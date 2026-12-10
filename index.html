@@ -111,19 +111,19 @@
             </div>
 
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div class="overflow-x-auto">
+                <div class="overflow-auto max-h-[72vh] custom-scroll relative">
                     <table class="w-full text-left border-collapse text-xs">
-                        <thead>
-                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500">
-                                <th class="py-3 px-4 font-bold">No</th>
-                                <th class="py-3 px-4 font-bold">Foto Fisik</th>
-                                <th class="py-3 px-4 font-bold">Kode & NUP</th>
-                                <th class="py-3 px-4 font-bold">Nama Barang & Merk</th>
-                                <th class="py-3 px-4 font-bold">Serial Number</th>
-                                <th class="py-3 px-4 font-bold">Tgl Perolehan</th>
-                                <th class="py-3 px-4 font-bold">Nama Pemegang</th>
-                                <th class="py-3 px-4 font-bold">Kondisi</th>
-                                <th class="py-3 px-4 font-bold text-right">QR Barang</th>
+                        <thead class="sticky top-0 z-20 bg-slate-100 shadow-[0_1px_0_0_#cbd5e1]">
+                            <tr class="text-[11px] uppercase text-slate-600">
+                                <th class="py-3 px-4 font-bold bg-slate-100">No</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Foto Fisik</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Kode & NUP</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Nama Barang & Merk</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Serial Number</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Tgl Perolehan</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Nama Pemegang</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Kondisi</th>
+                                <th class="py-3 px-4 font-bold text-right bg-slate-100">QR Barang</th>
                             </tr>
                         </thead>
                         <tbody id="pub-room-tbody" class="divide-y divide-slate-100"></tbody>
@@ -1152,6 +1152,14 @@
                     <label class="block font-bold text-slate-700 mb-1">Uraian Kerusakan / Keluhan *</label>
                     <textarea id="pub-keluhan-text" rows="3" required placeholder="Jelaskan kendala atau kerusakan pada barang..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs"></textarea>
                 </div>
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label class="font-bold text-slate-700">Tanda Tangan Pelapor / Pengusul *</label>
+                        <button type="button" onclick="clearSignatureCanvas('pub-pelapor-sig')" class="text-[11px] text-red-600 font-bold hover:underline">Hapus TTD</button>
+                    </div>
+                    <canvas id="pub-pelapor-sig" class="w-full h-28 bg-white border border-dashed border-slate-300 rounded-xl touch-none"></canvas>
+                    <p class="text-[10px] text-slate-500">Bubuhkan tanda tangan Anda menggunakan jari atau kursor di kotak atas untuk dicantumkan pada surat permohonan.</p>
+                </div>
                 <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" onclick="closePublicMaintenanceModal()" class="w-full sm:w-auto px-4 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-xl">Batal</button>
                     <button type="submit" class="w-full sm:w-auto px-5 py-2.5 bg-navy-900 hover:bg-navy-800 text-amber-300 font-extrabold rounded-xl shadow">Kirim Usulan Pemeliharaan</button>
@@ -1214,7 +1222,32 @@
                 <pre id="firestore-rules-snippet" class="p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[11px] overflow-x-auto">rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    match /artifacts/{appId}/public/data/{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}</pre>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="copyFirestoreRulesSnippet()" class="px-3.5 py-2 bg-navy-900 text-amber-300 font-bold rounded-xl">Salin Rules</button>
+                    <button type="button" onclick="document.getElementById('firestore-rules-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL EDIT TIKET PEMELIHARAAN ==================== -->
+    <div id="edit-ticket-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 class="font-extrabold text-sm flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-4 h-4 text-amber-400"></i>
+                    <span>Edit Tiket Usulan Pemeliharaan</span>
+                </h3>
+                <button type="button" onclick="document.getElementById('edit-ticket-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
+            </div>
+            <form onsubmit="handleSaveEditedTicket(event)" class="p-5 space-y-3 text-xs max-h-[82vh] overflow-y-auto">
+                <input type="hidden" id="edit-ticket-id">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Pelapor *</label>
                         <input id="edit-ticket-pelapor" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
@@ -1276,6 +1309,52 @@ service cloud.firestore {
                     <button type="button" onclick="confirmDeleteTicket()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow">Ya, Hapus Tiket & Riwayat</button>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL EDIT DATA PEGAWAI ==================== -->
+    <div id="edit-pegawai-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 class="font-extrabold text-sm flex items-center gap-2">
+                    <i data-lucide="user-pen" class="w-4 h-4 text-amber-400"></i>
+                    <span>Edit Data Pegawai</span>
+                </h3>
+                <button type="button" onclick="document.getElementById('edit-pegawai-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
+            </div>
+            <form onsubmit="handleSaveEditedPegawai(event)" class="p-5 space-y-3 text-xs">
+                <input type="hidden" id="edit-peg-id">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Nama Lengkap & Gelar *</label>
+                    <input id="edit-peg-nama" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">NIP *</label>
+                    <input id="edit-peg-nip" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Jabatan / Unit Kerja *</label>
+                    <input id="edit-peg-jabatan" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="document.getElementById('edit-pegawai-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-amber-300 font-bold rounded-xl">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL DETAIL IDENTITAS & FOTO BARANG BMN ==================== -->
+    <div id="asset-identity-modal" class="fixed inset-0 bg-slate-900/70 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-amber-400">
+                <h3 class="font-extrabold text-sm flex items-center gap-2">
+                    <i data-lucide="package-search" class="w-4 h-4 text-amber-400"></i>
+                    <span>Identitas & Foto Fisik Barang BMN</span>
+                </h3>
+                <button type="button" onclick="document.getElementById('asset-identity-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
+            </div>
+            <div id="asset-identity-body" class="p-5 space-y-4 text-xs max-h-[82vh] overflow-y-auto"></div>
         </div>
     </div>
 
@@ -1638,6 +1717,23 @@ service cloud.firestore {
         const STORAGE_KEY = "SIM_BMN_TVRI_SULTENG_STATE_V3";
         const BMN_PAGE_SIZE = 50;
 
+        window.bastTempItems = window.bastTempItems || [];
+        window.sipTempItems = window.sipTempItems || [];
+        window.publicScannedItems = window.publicScannedItems || [];
+        window.bmnCurrentPage = window.bmnCurrentPage || 1;
+        window.bmnSelectedKodeSet = window.bmnSelectedKodeSet || new Set();
+        window.bmnSelectedKondisiSet = window.bmnSelectedKondisiSet || new Set();
+        window.bmnSelectedDaftarSet = window.bmnSelectedDaftarSet || new Set();
+
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
         const KMK_MASA_MANFAAT_TABLE = [
             { prefix: "30501", label: "Alat Kantor", years: 5 },
             { prefix: "30502", label: "Alat Rumah Tangga", years: 5 },
@@ -1825,8 +1921,11 @@ service cloud.firestore {
                         ${(t.items || []).map((it, idx) => `
                             <div class="text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2 bg-slate-50/80 px-3 py-2 rounded-xl border border-slate-200/80">
                                 <div class="font-mono">
-                                    <span class="font-sans font-bold text-navy-900">${idx + 1}. ${escapeHtml(it.nama_barang)}</span>
-                                    <span class="text-slate-500">(${escapeHtml(it.kode_barang)} - NUP ${it.nup})</span>
+                                    <button type="button" onclick="openAssetIdentityFromTicket('${escapeHtml(it.bmn_id || "")}', '${escapeHtml(it.kode_barang || "")}', '${it.nup || ""}')" title="Klik untuk melihat identitas & foto barang di Master Data" class="font-sans font-bold text-blue-700 hover:text-navy-900 underline decoration-blue-400 hover:decoration-navy-900 text-left inline-flex items-center gap-1 transition">
+                                        <span>${idx + 1}. ${escapeHtml(it.nama_barang)}</span>
+                                        <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                                    </button>
+                                    <span class="text-slate-500 ml-1">(${escapeHtml(it.kode_barang)} - NUP ${it.nup})</span>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2.5">
                                     <span class="font-bold text-slate-600">Est: ${formatRupiah(it.estimasi_biaya || 0)}</span>
@@ -1968,6 +2067,12 @@ service cloud.firestore {
             doc.text("Hormat kami,", 152, sigY, { align: "center" });
             doc.text("Pelapor / Pengusul,", 152, sigY + 5, { align: "center" });
 
+            if (t.pelapor_sig) {
+                try {
+                    doc.addImage(t.pelapor_sig, "PNG", 130, sigY + 7, 44, 17);
+                } catch (err) {}
+            }
+
             doc.setFont("helvetica", "bold");
             doc.text(String(t.pelapor || "( ............................ )"), 152, sigY + 26, { align: "center" });
             doc.setFont("helvetica", "normal");
@@ -2000,6 +2105,101 @@ service cloud.firestore {
                 renderDashboardTab();
             }
             showToast("Tiket dan riwayat pemeliharaan barang terkait berhasil dihapus.", "success");
+        };
+
+        window.openAssetIdentityFromTicket = function(bmnId, kodeBarang, nup) {
+            const list = window.appState.bmnList || [];
+            const asset = list.find(b =>
+                (bmnId && String(b.id) === String(bmnId)) ||
+                (String(b.kode_barang).trim() === String(kodeBarang).trim() && Number(b.nup) === Number(nup))
+            );
+            if (!asset) {
+                showToast("Data barang tidak ditemukan di Master Data BMN (mungkin sudah dihapus).", "warning");
+                return;
+            }
+
+            const condBadge = asset.kondisi === "Baik"
+                ? "bg-emerald-100 text-emerald-800"
+                : asset.kondisi === "Rusak Ringan"
+                ? "bg-amber-100 text-amber-800"
+                : "bg-red-100 text-red-800";
+
+            const bodyEl = document.getElementById("asset-identity-body");
+            bodyEl.innerHTML = `
+                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 flex flex-col items-center justify-center">
+                    ${asset.foto
+                        ? `<img src="${asset.foto}" onclick="openPhotoPreviewModal('${asset.id}')" title="Klik untuk perbesar foto" class="max-h-60 w-auto rounded-xl object-contain border border-slate-300 shadow-sm cursor-pointer">`
+                        : `<div class="py-10 text-center text-slate-400 flex flex-col items-center gap-1.5">
+                               <i data-lucide="image-off" class="w-8 h-8 text-slate-300"></i>
+                               <span>Belum ada foto fisik barang pada Master Data BMN.</span>
+                           </div>`
+                    }
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <div class="text-base font-extrabold text-navy-900">${escapeHtml(asset.nama_barang)}</div>
+                            <div class="text-slate-500 font-medium">${escapeHtml(asset.merk || "-")}</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${condBadge}">${escapeHtml(asset.kondisi || "-")}</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Kode Barang & NUP</div>
+                            <div class="font-mono font-bold text-navy-900 mt-0.5">${escapeHtml(asset.kode_barang)} &bull; NUP ${asset.nup}</div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">No. Register / Serial Number</div>
+                            <div class="font-mono font-bold text-slate-800 mt-0.5">${asset.no_register ? "#" + escapeHtml(asset.no_register) : "-"} / ${escapeHtml(asset.serial_number || "-")}</div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Lokasi / Kategori Daftar</div>
+                            <div class="font-bold text-slate-800 mt-0.5">${escapeHtml(asset.lokasi || "Belum Terdaftar Ruangan")} (${escapeHtml(asset.jenis_daftar || "DBR")})</div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Pemegang / Pengguna</div>
+                            <div class="font-bold text-slate-800 mt-0.5">${escapeHtml(asset.pemegang || "-")}</div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Tanggal & Nilai Perolehan</div>
+                            <div class="font-bold text-slate-800 mt-0.5">${formatTanggalDDMMYYYY(asset.tgl_perolehan)} &bull; ${formatRupiah(asset.nilai_perolehan)}</div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Nilai Buku KMK</div>
+                            <div class="font-bold text-emerald-700 mt-0.5">${formatRupiah(calculateKmkBookValue(asset))}</div>
+                        </div>
+                    </div>
+
+                    ${asset.keterangan ? `
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Keterangan</div>
+                            <div class="text-slate-700 mt-0.5">${escapeHtml(asset.keterangan)}</div>
+                        </div>
+                    ` : ""}
+                </div>
+
+                <div class="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="jumpToAssetInMasterData('${escapeHtml(asset.kode_barang)}', '${asset.nup}')" class="px-3.5 py-2 bg-navy-900 hover:bg-navy-800 text-amber-300 font-bold rounded-xl flex items-center gap-1.5">
+                        <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                        <span>Buka di Master Data BMN</span>
+                    </button>
+                    <button type="button" onclick="document.getElementById('asset-identity-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl">Tutup</button>
+                </div>
+            `;
+
+            document.getElementById("asset-identity-modal").classList.remove("hidden");
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        };
+
+        window.jumpToAssetInMasterData = function(kodeBarang, nup) {
+            document.getElementById("asset-identity-modal").classList.add("hidden");
+            resetAllBmnFilters();
+            const searchInput = document.getElementById("bmn-search");
+            if (searchInput) searchInput.value = `${kodeBarang}`;
+            switchAdminTab("master");
+            showToast(`Menampilkan aset ${kodeBarang} (NUP ${nup}) di Master Data BMN.`, "info");
         };
 
         window.showRoomQrModal = function(roomName) {
@@ -2416,8 +2616,9 @@ service cloud.firestore {
             renderPublicScannedItemsList();
             document.getElementById("public-action-modal").classList.remove("hidden");
             if (typeof lucide !== "undefined") lucide.createIcons();
-            // Otomatis nyalakan kamera scanner saat modal dibuka
             setTimeout(() => {
+                initSignatureCanvas("pub-pelapor-sig");
+                clearSignatureCanvas("pub-pelapor-sig");
                 const readerEl = document.getElementById("pub-qr-reader");
                 if (readerEl && readerEl.classList.contains("hidden")) {
                     togglePublicQrCamera();
@@ -2601,6 +2802,11 @@ service cloud.firestore {
                 showToast("Tambahkan minimal 1 barang yang akan dilaporkan!", "warning");
                 return;
             }
+            const sigCanvas = document.getElementById("pub-pelapor-sig");
+            if (sigCanvas && isSignatureCanvasBlank(sigCanvas)) {
+                showToast("Silakan bubuhkan tanda tangan pelapor terlebih dahulu!", "warning");
+                return;
+            }
             const ticket = {
                 id: "TKT-" + Date.now(),
                 tanggal: getTodayDDMMYYYY(),
@@ -2609,6 +2815,7 @@ service cloud.firestore {
                 kondisi_usulan: document.getElementById("pub-kondisi-usulan").value,
                 keluhan: document.getElementById("pub-keluhan-text").value.trim(),
                 status: "Menunggu",
+                pelapor_sig: sigCanvas ? sigCanvas.toDataURL("image/png") : "",
                 items: window.publicScannedItems.map(b => ({
                     bmn_id: b.id,
                     kode_barang: b.kode_barang,
@@ -2622,6 +2829,7 @@ service cloud.firestore {
             if (!Array.isArray(window.appState.tickets)) window.appState.tickets = [];
             window.appState.tickets.unshift(ticket);
             saveAppState({ syncMeta: true, flushImmediate: true });
+            if (sigCanvas) clearSignatureCanvas("pub-pelapor-sig");
             closePublicMaintenanceModal();
             showToast("Usulan pemeliharaan berhasil dikirim ke Pengelola BMN.", "success");
         };
@@ -2681,6 +2889,7 @@ service cloud.firestore {
 
         window.addBastSelectedItem = function() {
             const id = document.getElementById("bast-item-select")?.value;
+            if (!Array.isArray(window.bastTempItems)) window.bastTempItems = [];
             if (id && !window.bastTempItems.includes(id)) {
                 window.bastTempItems.push(id);
                 renderBastSelectedItems();
@@ -2690,6 +2899,7 @@ service cloud.firestore {
         function renderBastSelectedItems() {
             const box = document.getElementById("bast-selected-items-list");
             if (!box) return;
+            if (!Array.isArray(window.bastTempItems)) window.bastTempItems = [];
             const items = window.bastTempItems.map(id => (window.appState.bmnList || []).find(b => b.id === id)).filter(Boolean);
             box.innerHTML = items.length === 0
                 ? `<div class="text-slate-400 italic">Belum ada barang ditambahkan ke daftar BAST.</div>`
@@ -2816,22 +3026,14 @@ service cloud.firestore {
             canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
         };
 
-        // ==================== UTILITAS INTI, PENYIMPANAN LOKAL & AUTH ADMIN ====================
-        window.bastTempItems = window.bastTempItems || [];
-        window.sipTempItems = window.sipTempItems || [];
-        window.publicScannedItems = window.publicScannedItems || [];
-        window.bmnCurrentPage = 1;
-        window.bmnSelectedKodeSet = new Set();
-        window.bmnSelectedKondisiSet = new Set();
-        window.bmnSelectedDaftarSet = new Set();
-
-        function escapeHtml(str) {
-            return String(str ?? "")
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#39;");
+        function isSignatureCanvasBlank(canvas) {
+            if (!canvas || !canvas.width || !canvas.height) return true;
+            const ctx = canvas.getContext("2d");
+            const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            for (let i = 3; i < data.length; i += 4) {
+                if (data[i] !== 0) return false;
+            }
+            return true;
         }
 
         function formatRupiah(num) {
@@ -4011,6 +4213,7 @@ service cloud.firestore {
 
         window.addSipSelectedItem = function() {
             const id = document.getElementById("sip-item-select")?.value;
+            if (!Array.isArray(window.sipTempItems)) window.sipTempItems = [];
             if (id && !window.sipTempItems.includes(id)) {
                 window.sipTempItems.push(id);
                 renderSipSelectedItems();
@@ -4020,6 +4223,7 @@ service cloud.firestore {
         function renderSipSelectedItems() {
             const box = document.getElementById("sip-selected-items-list");
             if (!box) return;
+            if (!Array.isArray(window.sipTempItems)) window.sipTempItems = [];
             const items = window.sipTempItems.map(id => (window.appState.bmnList || []).find(b => b.id === id)).filter(Boolean);
             box.innerHTML = items.length === 0
                 ? `<div class="text-slate-400 italic">Belum ada barang ditambahkan ke daftar SIP.</div>`
@@ -4138,6 +4342,31 @@ service cloud.firestore {
             renderPegawaiTable();
         };
 
+        window.openEditPegawaiModal = function(id) {
+            const p = (window.appState.pegawaiList || []).find(x => x.id === id);
+            if (!p) return;
+            document.getElementById("edit-peg-id").value = p.id;
+            document.getElementById("edit-peg-nama").value = p.nama || "";
+            document.getElementById("edit-peg-nip").value = p.nip || "";
+            document.getElementById("edit-peg-jabatan").value = p.jabatan || "";
+            document.getElementById("edit-pegawai-modal").classList.remove("hidden");
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        };
+
+        window.handleSaveEditedPegawai = function(e) {
+            e.preventDefault();
+            const id = document.getElementById("edit-peg-id").value;
+            const p = (window.appState.pegawaiList || []).find(x => x.id === id);
+            if (!p) return;
+            p.nama = document.getElementById("edit-peg-nama").value.trim();
+            p.nip = document.getElementById("edit-peg-nip").value.trim();
+            p.jabatan = document.getElementById("edit-peg-jabatan").value.trim();
+            saveAppState({ syncMeta: true, flushImmediate: true });
+            document.getElementById("edit-pegawai-modal").classList.add("hidden");
+            renderPegawaiTable();
+            showToast("Data pegawai berhasil diperbarui.", "success");
+        };
+
         function renderPegawaiTable() {
             const tbody = document.getElementById("pegawai-tbody");
             if (!tbody) return;
@@ -4151,7 +4380,10 @@ service cloud.firestore {
                     <td class="py-2.5 px-4 font-bold text-navy-900">${escapeHtml(p.nama)}</td>
                     <td class="py-2.5 px-4 font-mono">${escapeHtml(p.nip)}</td>
                     <td class="py-2.5 px-4">${escapeHtml(p.jabatan)}</td>
-                    <td class="py-2.5 px-4 text-right"><button type="button" onclick="deletePegawai('${p.id}')" class="px-2.5 py-1 bg-red-50 text-red-600 font-bold rounded-lg text-[11px]">Hapus</button></td>
+                    <td class="py-2.5 px-4 text-right space-x-1 whitespace-nowrap">
+                        <button type="button" onclick="openEditPegawaiModal('${p.id}')" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded-lg text-[11px]">Edit</button>
+                        <button type="button" onclick="deletePegawai('${p.id}')" class="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-lg text-[11px]">Hapus</button>
+                    </td>
                 </tr>
             `).join("");
         }
