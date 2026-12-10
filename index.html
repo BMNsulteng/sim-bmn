@@ -58,7 +58,7 @@
             <form onsubmit="handleAdminLogin(event)" class="p-6 space-y-4">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">PIN Akses Pengelola BMN (Admin)</label>
-                    <input id="admin-pin-input" type="password" inputmode="numeric" autocomplete="off" placeholder="Masukkan PIN Admin (default: 1234)" required
+                    <input id="admin-pin-input" type="password" inputmode="numeric" autocomplete="off" placeholder="Masukkan PIN Admin" required
                            class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-navy-900 focus:border-navy-900">
                 </div>
                 <button type="submit" class="w-full py-3 px-4 bg-navy-900 hover:bg-navy-800 text-white font-bold rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2">
@@ -1227,6 +1227,57 @@ service cloud.firestore {
         </div>
     </div>
 
+    <!-- ==================== MODAL EDIT TIKET PEMELIHARAAN (ADMIN) ==================== -->
+    <div id="edit-ticket-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 class="font-extrabold text-sm flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-4 h-4 text-amber-400"></i>
+                    <span>Edit & Verifikasi Nilai Tiket Pemeliharaan</span>
+                </h3>
+                <button type="button" onclick="document.getElementById('edit-ticket-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
+            </div>
+            <form onsubmit="handleSaveEditedTicket(event)" class="p-5 space-y-4 text-xs max-h-[84vh] overflow-y-auto">
+                <input type="hidden" id="edit-ticket-id">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Pelapor *</label>
+                        <input id="edit-ticket-pelapor" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Kondisi Usulan *</label>
+                        <select id="edit-ticket-kondisi" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                            <option value="Rusak Ringan">Rusak Ringan</option>
+                            <option value="Rusak Berat">Rusak Berat</option>
+                            <option value="Baik">Baik</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Status Tiket *</label>
+                        <select id="edit-ticket-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            <option value="Menunggu">Menunggu</option>
+                            <option value="Disetujui">Disetujui</option>
+                            <option value="Selesai">Selesai</option>
+                            <option value="Ditolak">Ditolak</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Uraian Kerusakan / Keluhan *</label>
+                    <textarea id="edit-ticket-keluhan" rows="2" required class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+                </div>
+                <div class="space-y-2">
+                    <div class="font-extrabold text-navy-900">Rincian Biaya Estimasi & Nilai yang Disetujui per Barang</div>
+                    <div id="edit-ticket-items-list" class="space-y-2.5"></div>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="document.getElementById('edit-ticket-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Batal</button>
+                    <button type="submit" class="px-5 py-2 bg-navy-900 hover:bg-navy-800 text-amber-300 font-bold rounded-xl">Simpan Perubahan Tiket</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- ==================== FIREBASE CLOUD SYNC MODULE ==================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -1738,8 +1789,11 @@ service cloud.firestore {
                     <div class="text-slate-600">Pelapor: <strong>${escapeHtml(t.pelapor)}</strong> &bull; Kondisi Usulan: <strong>${escapeHtml(t.kondisi_usulan)}</strong></div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700">${escapeHtml(t.keluhan)}</div>
                     <div class="space-y-1">
-                        <div class="font-bold text-slate-700">Daftar Barang Ter-scan (${t.items.length} Unit):</div>
-                        ${t.items.map(it => `<div class="text-[11px] font-mono text-slate-600">&bull; ${escapeHtml(it.nama_barang)} (${escapeHtml(it.kode_barang)} - NUP ${it.nup})</div>`).join("")}
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-bold text-slate-700">Daftar Barang Ter-scan (${t.items.length} Unit):</span>
+                            <span class="font-extrabold text-navy-900">Total Estimasi: ${formatRupiah((t.items || []).reduce((s, x) => s + (Number(x.estimasi_biaya) || 0), 0))}</span>
+                        </div>
+                        ${t.items.map(it => `<div class="text-[11px] font-mono text-slate-600 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 px-2.5 py-1 rounded-lg border border-slate-100"><span>&bull; ${escapeHtml(it.nama_barang)} (${escapeHtml(it.kode_barang)} - NUP ${it.nup})</span><span class="font-sans font-bold text-emerald-700">Est: ${formatRupiah(it.estimasi_biaya || 0)}</span></div>`).join("")}
                     </div>
                 </div>
             `).join("");
@@ -1769,7 +1823,7 @@ service cloud.firestore {
                 showToast("Tidak ada data riwayat pemeliharaan untuk diekspor.", "warning");
                 return;
             }
-            const header = ["No", "Tanggal", "Tahun", "Ruangan", "Pelapor", "Kode Barang", "NUP", "Nama Barang", "Merk", "Serial Number", "Kondisi Usulan", "Keluhan", "Status"];
+            const header = ["No", "Tanggal", "Tahun", "Ruangan", "Pelapor", "Kode Barang", "NUP", "Nama Barang", "Merk", "Serial Number", "Estimasi Biaya (Rp)", "Nilai Disetujui (Rp)", "Kondisi Usulan", "Keluhan", "Status"];
             const csvLines = [header.join(",")].concat(
                 rows.map((r, idx) => [
                     idx + 1,
@@ -1782,6 +1836,8 @@ service cloud.firestore {
                     `"${String(r.nama_barang).replace(/"/g, '""')}"`,
                     `"${String(r.merk).replace(/"/g, '""')}"`,
                     `"${String(r.serial_number).replace(/"/g, '""')}"`,
+                    r.estimasi_biaya,
+                    r.nilai_disetujui,
                     `"${String(r.kondisi_usulan).replace(/"/g, '""')}"`,
                     `"${String(r.keluhan).replace(/"/g, '""')}"`,
                     `"${r.status}"`
@@ -1815,7 +1871,7 @@ service cloud.firestore {
 
             doc.autoTable({
                 startY: 25,
-                head: [["No", "Tanggal", "Ruangan", "Kode Barang", "NUP", "Nama Barang", "Merk / SN", "Kondisi Usulan", "Uraian Keluhan", "Status"]],
+                head: [["No", "Tanggal", "Ruangan", "Kode Barang", "NUP", "Nama Barang", "Merk / SN", "Estimasi (Rp)", "Disetujui (Rp)", "Kondisi", "Keluhan", "Status"]],
                 body: rows.map((r, i) => [
                     i + 1,
                     r.tanggal,
@@ -1824,15 +1880,176 @@ service cloud.firestore {
                     r.nup,
                     r.nama_barang,
                     `${r.merk} / ${r.serial_number}`,
+                    formatRupiah(r.estimasi_biaya),
+                    formatRupiah(r.nilai_disetujui),
                     r.kondisi_usulan,
                     r.keluhan,
                     r.status
                 ]),
                 theme: "grid",
-                styles: { fontSize: 8, cellPadding: 2 },
+                styles: { fontSize: 7.5, cellPadding: 2 },
                 headStyles: { fillColor: [9, 23, 46], textColor: [255, 255, 255] }
             });
             doc.save(`Rekap_Pemeliharaan_${fKode}_${fTahun}.pdf`);
+        };
+
+        window.updateTicketItemApprovedValue = function(ticketId, itemIdx, rawVal) {
+            const t = (window.appState.tickets || []).find(x => x.id === ticketId);
+            if (!t || !t.items || !t.items[itemIdx]) return;
+            const digits = String(rawVal || "").replace(/\D/g, "");
+            t.items[itemIdx].nilai_disetujui = digits === "" ? 0 : Number(digits);
+            saveAppState({ syncMeta: true, flushImmediate: true });
+            renderTicketsList();
+            showToast("Nilai yang disetujui berhasil disimpan.", "success");
+        };
+
+        window.openEditTicketModal = function(ticketId) {
+            const t = (window.appState.tickets || []).find(x => x.id === ticketId);
+            if (!t) return;
+            document.getElementById("edit-ticket-id").value = t.id;
+            document.getElementById("edit-ticket-pelapor").value = t.pelapor || "";
+            document.getElementById("edit-ticket-kondisi").value = t.kondisi_usulan || "Rusak Ringan";
+            document.getElementById("edit-ticket-status").value = t.status || "Menunggu";
+            document.getElementById("edit-ticket-keluhan").value = t.keluhan || "";
+
+            const itemsContainer = document.getElementById("edit-ticket-items-list");
+            itemsContainer.innerHTML = (t.items || []).map((it, idx) => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="font-bold text-navy-900">${idx + 1}. ${escapeHtml(it.nama_barang)} <span class="font-mono text-slate-500 font-normal">(${escapeHtml(it.kode_barang)} - NUP ${it.nup})</span></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Estimasi Biaya Pemeliharaan (Rp)</label>
+                            <input type="text" inputmode="numeric" data-item-idx="${idx}" class="edit-ticket-est-input w-full px-3 py-1.5 rounded-lg border border-slate-300 font-mono font-bold text-navy-900"
+                                   value="${it.estimasi_biaya ? Number(it.estimasi_biaya).toLocaleString("id-ID") : ""}"
+                                   oninput="const r = this.value.replace(/\\D/g, ''); this.value = r ? Number(r).toLocaleString('id-ID') : '';"
+                                   placeholder="0">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-emerald-700 mb-1">Nilai yang Disetujui (Rp)</label>
+                            <input type="text" inputmode="numeric" data-item-idx="${idx}" class="edit-ticket-app-input w-full px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50/40 font-mono font-bold text-emerald-900"
+                                   value="${it.nilai_disetujui ? Number(it.nilai_disetujui).toLocaleString("id-ID") : ""}"
+                                   oninput="const r = this.value.replace(/\\D/g, ''); this.value = r ? Number(r).toLocaleString('id-ID') : '';"
+                                   placeholder="0">
+                        </div>
+                    </div>
+                </div>
+            `).join("");
+
+            document.getElementById("edit-ticket-modal").classList.remove("hidden");
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        };
+
+        window.handleSaveEditedTicket = function(e) {
+            e.preventDefault();
+            const ticketId = document.getElementById("edit-ticket-id").value;
+            const t = (window.appState.tickets || []).find(x => x.id === ticketId);
+            if (!t) return;
+
+            t.pelapor = document.getElementById("edit-ticket-pelapor").value.trim();
+            t.kondisi_usulan = document.getElementById("edit-ticket-kondisi").value;
+            t.status = document.getElementById("edit-ticket-status").value;
+            t.keluhan = document.getElementById("edit-ticket-keluhan").value.trim();
+
+            document.querySelectorAll(".edit-ticket-est-input").forEach(inp => {
+                const idx = Number(inp.dataset.itemIdx);
+                const digits = String(inp.value || "").replace(/\D/g, "");
+                if (t.items[idx]) t.items[idx].estimasi_biaya = digits === "" ? 0 : Number(digits);
+            });
+            document.querySelectorAll(".edit-ticket-app-input").forEach(inp => {
+                const idx = Number(inp.dataset.itemIdx);
+                const digits = String(inp.value || "").replace(/\D/g, "");
+                if (t.items[idx]) t.items[idx].nilai_disetujui = digits === "" ? 0 : Number(digits);
+            });
+
+            saveAppState({ syncMeta: true, flushImmediate: true });
+            document.getElementById("edit-ticket-modal").classList.add("hidden");
+            renderTicketsList();
+            updateTicketBadges();
+            showToast("Tiket pemeliharaan berhasil diperbarui.", "success");
+        };
+
+        window.printSingleTicketPdf = function(ticketId) {
+            if (!window.jspdf) return;
+            const t = (window.appState.tickets || []).find(x => x.id === ticketId);
+            if (!t) return;
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+            drawTvriOfficialHeaderAndFooter(doc, "www.tvrisulteng.com");
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(12);
+            doc.text("FORMULIR USULAN & PERSETUJUAN PEMELIHARAAN BMN", 105, 35, { align: "center" });
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9.5);
+            doc.text(`Nomor Tiket: ${t.id} • Tanggal: ${t.tanggal}`, 105, 41, { align: "center" });
+
+            let y = 50;
+            const metaRows = [
+                ["Satuan Kerja", `: ${FIXED_SATKER_NAME} (${FIXED_SATKER_CODE})`],
+                ["Lokasi Ruangan", `: ${t.room || "-"}`],
+                ["Nama Pelapor", `: ${t.pelapor || "-"}`],
+                ["Kondisi Usulan", `: ${t.kondisi_usulan || "-"}`],
+                ["Status Tiket", `: ${t.status || "-"}`]
+            ];
+            metaRows.forEach(([lbl, val]) => {
+                doc.setFont("helvetica", "bold");
+                doc.text(lbl, 20, y);
+                doc.setFont("helvetica", "normal");
+                doc.text(val, 58, y);
+                y += 5.5;
+            });
+
+            doc.setFont("helvetica", "bold");
+            doc.text("Uraian Kerusakan / Keluhan:", 20, y + 2);
+            doc.setFont("helvetica", "normal");
+            const keluhanLines = doc.splitTextToSize(t.keluhan || "-", 170);
+            doc.text(keluhanLines, 20, y + 7.5);
+            y += 7.5 + (keluhanLines.length * 4.8) + 4;
+
+            const totalEst = (t.items || []).reduce((s, x) => s + (Number(x.estimasi_biaya) || 0), 0);
+            const totalApp = (t.items || []).reduce((s, x) => s + (Number(x.nilai_disetujui) || 0), 0);
+
+            doc.autoTable({
+                startY: y,
+                margin: { left: 20, right: 20 },
+                head: [["No", "Kode Barang", "NUP", "Nama Barang & Merk", "Estimasi Biaya (Rp)", "Nilai Disetujui (Rp)"]],
+                body: (t.items || []).map((it, idx) => [
+                    idx + 1,
+                    it.kode_barang || "-",
+                    it.nup || "-",
+                    `${it.nama_barang || "-"} (${it.merk || "-"})`,
+                    formatRupiah(it.estimasi_biaya || 0),
+                    formatRupiah(it.nilai_disetujui || 0)
+                ]).concat([[
+                    { content: "TOTAL BIAYA PEMELIHARAAN", colSpan: 4, styles: { halign: "right", fontStyle: "bold" } },
+                    { content: formatRupiah(totalEst), styles: { fontStyle: "bold" } },
+                    { content: formatRupiah(totalApp), styles: { fontStyle: "bold" } }
+                ]]),
+                theme: "grid",
+                styles: { fontSize: 8.5, cellPadding: 2.5, textColor: [15, 23, 42], lineColor: [60, 60, 60], lineWidth: 0.25 },
+                headStyles: { fillColor: [9, 23, 46], textColor: [255, 255, 255], fontStyle: "bold", halign: "center" },
+                columnStyles: {
+                    0: { cellWidth: 10, halign: "center" },
+                    1: { cellWidth: 26, halign: "center" },
+                    2: { cellWidth: 14, halign: "center" },
+                    3: { cellWidth: 52 },
+                    4: { cellWidth: 34, halign: "right" },
+                    5: { cellWidth: 34, halign: "right" }
+                }
+            });
+
+            const sigY = (doc.lastAutoTable?.finalY || y + 30) + 14;
+            doc.setFontSize(9.5);
+            doc.text("Pelapor / Pengusul,", 52, sigY, { align: "center" });
+            doc.text("Pengelola BMN / Pejabat Verifikator,", 152, sigY, { align: "center" });
+
+            doc.setFont("helvetica", "bold");
+            doc.text(String(t.pelapor || "( ............................ )"), 52, sigY + 22, { align: "center" });
+            doc.setFont("helvetica", "normal");
+            doc.text("( ........................................ )", 152, sigY + 22, { align: "center" });
+
+            doc.save(`Tiket_Pemeliharaan_${t.id}.pdf`);
         };
 
         window.markTicketCompleted = function(ticketId) {
@@ -4542,16 +4759,22 @@ service cloud.firestore {
             if (matchedTickets.length === 0) {
                 listEl.innerHTML = `<div class="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center text-slate-400">Belum ada catatan tiket pemeliharaan untuk aset ini.</div>`;
             } else {
-                listEl.innerHTML = matchedTickets.map(t => `
-                    <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1">
-                        <div class="flex items-center justify-between">
-                            <span class="font-mono font-bold text-navy-900">${escapeHtml(t.id)} &bull; ${escapeHtml(t.tanggal)}</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.status === "Selesai" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${escapeHtml(t.status)}</span>
+                listEl.innerHTML = matchedTickets.map(t => {
+                    const itemEntry = (t.items || []).find(it =>
+                        it.bmn_id === b.id || (String(it.kode_barang).trim() === String(b.kode_barang).trim() && Number(it.nup) === Number(b.nup))
+                    );
+                    const estVal = itemEntry ? (Number(itemEntry.estimasi_biaya) || 0) : 0;
+                    return `
+                        <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="font-mono font-bold text-navy-900">${escapeHtml(t.id)} &bull; ${escapeHtml(t.tanggal)}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.status === "Selesai" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${escapeHtml(t.status)}</span>
+                            </div>
+                    <div class="text-slate-600">Pelapor: <strong>${escapeHtml(t.pelapor)}</strong> &bull; Ruangan: <strong>${escapeHtml(t.room)}</strong></div>
+                            <div class="text-slate-700 bg-slate-50 p-2 rounded-lg border border-slate-100">${escapeHtml(t.keluhan)}</div>
                         </div>
-                        <div class="text-slate-600">Pelapor: <strong>${escapeHtml(t.pelapor)}</strong> &bull; Ruangan: <strong>${escapeHtml(t.room)}</strong></div>
-                        <div class="text-slate-700 bg-slate-50 p-2 rounded-lg border border-slate-100">${escapeHtml(t.keluhan)}</div>
-                    </div>
-                `).join("");
+                    `;
+                }).join("");
             }
             document.getElementById("asset-maintenance-history-modal").classList.remove("hidden");
         };
@@ -4952,7 +5175,7 @@ service cloud.firestore {
                 showToast(`Barang "${found.nama_barang}" sudah ada di daftar laporan.`, "info");
                 return;
             }
-            window.publicScannedItems.push(found);
+            window.publicScannedItems.push({ ...found, estimasi_biaya: "" });
             renderPublicScannedItemsList();
             showToast(`Berhasil dipindai: ${found.nama_barang} (NUP ${found.nup})`, "success");
         };
@@ -5000,6 +5223,18 @@ service cloud.firestore {
             });
         };
 
+        window.updatePublicScannedItemEstimate = function(bmnId, rawVal) {
+            const target = window.publicScannedItems.find(x => x.id === bmnId);
+            if (!target) return;
+            const digitsOnly = String(rawVal || "").replace(/\D/g, "");
+            target.estimasi_biaya = digitsOnly === "" ? "" : Number(digitsOnly);
+            const totalEl = document.getElementById("pub-scanned-total-estimate");
+            if (totalEl) {
+                const total = window.publicScannedItems.reduce((sum, item) => sum + (Number(item.estimasi_biaya) || 0), 0);
+                totalEl.textContent = formatRupiah(total);
+            }
+        };
+
         function renderPublicScannedItemsList() {
             const box = document.getElementById("pub-scanned-items-list");
             if (!box) return;
@@ -5007,95 +5242,33 @@ service cloud.firestore {
                 box.innerHTML = `<div class="text-slate-400 italic py-1">Belum ada barang dipindai. Silakan scan QR pada label barang.</div>`;
                 return;
             }
-            const now = Date.now();
-            if (fromCamera && q === lastPublicScanText && now - lastPublicScanTime < 2200) return;
-            lastPublicScanText = q;
-            lastPublicScanTime = now;
-
-            const found = findBmnAssetByScannedCode(q);
-            if (!found) {
-                showToast(`Kode "${q}" tidak ditemukan pada data aset ruangan ini.`, "error");
-                return;
-            }
-            if (window.publicScannedItems.some(x => x.id === found.id)) {
-                showToast(`Barang "${found.nama_barang}" sudah ada di daftar laporan.`, "info");
-                return;
-            }
-            window.publicScannedItems.push(found);
-            renderPublicScannedItemsList();
-            const manualInp = document.getElementById("pub-qr-manual-input");
-            if (manualInp && !fromCamera) manualInp.value = "";
-            showToast(`Berhasil ditambahkan: ${found.nama_barang} (NUP ${found.nup})`, "success");
-        };
-
-        window.togglePublicQrCamera = function() {
-            const readerEl = document.getElementById("pub-qr-reader");
-            const btnLabel = document.getElementById("pub-qr-cam-btn-label");
-            if (!readerEl || typeof Html5Qrcode === "undefined") return;
-
-            if (!readerEl.classList.contains("hidden")) {
-                if (window.html5QrScannerInstance) {
-                    window.html5QrScannerInstance.stop().catch(() => {});
-                    window.html5QrScannerInstance = null;
-                }
-                readerEl.innerHTML = "";
-                readerEl.classList.add("hidden");
-                if (btnLabel) btnLabel.textContent = "Buka Kamera Scan QR";
-                return;
-            }
-
-            readerEl.innerHTML = "";
-            readerEl.classList.remove("hidden");
-            if (btnLabel) btnLabel.textContent = "Tutup Kamera";
-
-            window.html5QrScannerInstance = new Html5Qrcode("pub-qr-reader");
-            window.html5QrScannerInstance.start(
-                { facingMode: "environment" },
-                {
-                    fps: 12,
-                    aspectRatio: 1.0,
-                    qrbox: (viewfinderWidth, viewfinderHeight) => {
-                        const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
-                        const boxSize = Math.max(180, Math.floor(minEdge * 0.72));
-                        return { width: boxSize, height: boxSize };
-                    }
-                },
-                (decodedText) => {
-                    lookupPublicAssetByCode(decodedText, true);
-                },
-                () => {}
-            ).catch(() => {
-                showToast("Kamera tidak dapat diakses. Gunakan kolom input #NoRegister atau dropdown barang.", "warning");
-                readerEl.classList.add("hidden");
-                if (btnLabel) btnLabel.textContent = "Buka Kamera Scan QR";
-            });
-        };
-
-        window.addPublicSelectedAssetFromDropdown = function() {
-            const id = document.getElementById("pub-room-item-select")?.value;
-            const found = (window.appState.bmnList || []).find(b => b.id === id);
-            if (found && !window.publicScannedItems.some(x => x.id === found.id)) {
-                window.publicScannedItems.push(found);
-                renderPublicScannedItemsList();
-            }
-        };
-
-        function renderPublicScannedItemsList() {
-            const box = document.getElementById("pub-scanned-items-list");
-            if (!box) return;
-            if (window.publicScannedItems.length === 0) {
-                box.innerHTML = `<div class="text-slate-400 italic py-1">Belum ada barang dipilih/dipindai.</div>`;
-                return;
-            }
+            const totalEst = window.publicScannedItems.reduce((sum, item) => sum + (Number(item.estimasi_biaya) || 0), 0);
             box.innerHTML = window.publicScannedItems.map((b, i) => `
-                <div class="flex items-center justify-between gap-2 bg-white px-3 py-2.5 rounded-xl border border-slate-200 shadow-xs">
-                    <div class="min-w-0">
-                        <div class="font-bold text-navy-900 truncate">${i + 1}. ${escapeHtml(b.nama_barang)}</div>
-                        <div class="text-[11px] font-mono text-slate-500">Kode: ${escapeHtml(b.kode_barang)} NUP ${b.nup}${b.no_register ? ` • #${escapeHtml(b.no_register)}` : ""}</div>
+                <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-xs space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-bold text-navy-900 truncate">${i + 1}. ${escapeHtml(b.nama_barang)}</div>
+                            <div class="text-[11px] font-mono text-slate-500">Kode: ${escapeHtml(b.kode_barang)} NUP ${b.nup}${b.no_register ? ` • #${escapeHtml(b.no_register)}` : ""}</div>
+                        </div>
+                        <button type="button" onclick="window.publicScannedItems = window.publicScannedItems.filter(x => x.id !== '${b.id}'); renderPublicScannedItemsList();" class="px-2.5 py-1 bg-red-50 text-red-600 rounded-lg font-bold shrink-0">Hapus</button>
                     </div>
-                    <button type="button" onclick="window.publicScannedItems = window.publicScannedItems.filter(x => x.id !== '${b.id}'); renderPublicScannedItemsList();" class="px-2.5 py-1.5 bg-red-50 text-red-600 rounded-lg font-bold shrink-0">Hapus</button>
+                    <div class="pt-1 border-t border-slate-100">
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Estimasi Biaya Pemeliharaan (Rp)</label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">Rp</span>
+                            <input type="text" inputmode="numeric" value="${b.estimasi_biaya !== "" && b.estimasi_biaya !== undefined ? Number(b.estimasi_biaya).toLocaleString("id-ID") : ""}"
+                                   oninput="const raw = this.value.replace(/\\D/g, ''); this.value = raw ? Number(raw).toLocaleString('id-ID') : ''; updatePublicScannedItemEstimate('${b.id}', raw);"
+                                   placeholder="0 (Opsional, contoh: 250.000)"
+                                   class="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 font-mono font-bold text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-900">
+                        </div>
+                    </div>
                 </div>
-            `).join("");
+            `).join("") + `
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-navy-900 text-white text-[11px] font-bold">
+                    <span>Total Estimasi (${window.publicScannedItems.length} Unit)</span>
+                    <span id="pub-scanned-total-estimate" class="text-amber-300 font-mono text-xs">${formatRupiah(totalEst)}</span>
+                </div>
+            `;
         }
 
         window.submitPublicMaintenanceReport = function(e) {
@@ -5117,7 +5290,9 @@ service cloud.firestore {
                     kode_barang: b.kode_barang,
                     nup: b.nup,
                     nama_barang: b.nama_barang,
-                    merk: b.merk || "-"
+                    merk: b.merk || "-",
+                    estimasi_biaya: Number(b.estimasi_biaya) || 0,
+                    nilai_disetujui: 0
                 }))
             };
             if (!Array.isArray(window.appState.tickets)) window.appState.tickets = [];
