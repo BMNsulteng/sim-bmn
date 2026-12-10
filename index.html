@@ -1139,7 +1139,7 @@ service cloud.firestore {
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // =========================================================================
         // KONFIGURASI FIREBASE PROJECT
@@ -1161,6 +1161,8 @@ service cloud.firestore {
         let metaInitialized = false;
         let assetsInitialized = false;
         let syncedAssetIds = new Set();
+        let activeAssetsUnsubscribe = null;
+        let currentListenerMode = null; // "room" | "full"
         const pendingLocalAssetWrites = new Set();
 
         function setCloudBadge(status, text) {
@@ -1313,6 +1315,112 @@ service cloud.firestore {
             await Promise.all(tasks);
         };
 
+        // Memasang listener aset secara hemat kuota:
+        // - Mode "room": hanya membaca aset pada ruangan aktif (?room=...) -> hemat ribuan reads!
+        // - Mode "full": membaca seluruh aset (khusus saat Admin login)
+        window.subscribeAssetsForContext = function (roomFilterName = "") {
+            if (!db || !auth || !auth.currentUser) return;
+
+            const isPublicRoomOnly = Boolean(roomFilterName) &&
+                document.getElementById("admin-app-view")?.classList.contains("hidden");
+            const targetMode = isPublicRoomOnly ? `room:${roomFilterName}` : "full";
+
+            if (currentListenerMode === targetMode && activeAssetsUnsubscribe) return;
+            if (activeAssetsUnsubscribe) {
+                activeAssetsUnsubscribe();
+                activeAssetsUnsubscribe = null;
+            }
+            currentListenerMode = targetMode;
+
+            const targetQuery = isPublicRoomOnly
+                ? query(getAssetsColRef(), where("lokasi", "==", roomFilterName))
+                : getAssetsColRef();
+
+            activeAssetsUnsubscribe = onSnapshot(targetQuery, (querySnap) => {
+                if (!window.appState) return;
+                isApplyingRemote = true;
+                const localMap = new Map((window.appState.bmnList || []).map(b => [String(b.id), b]));
+                const localToPushBack = [];
+
+                try {
+                    if (isPublicRoomOnly) {
+                        // Perbarui hanya item milik ruangan yang dipindai tanpa menghapus cache ruangan lain
+                        const remoteRoomIds = new Set();
+                        querySnap.forEach(docSnap => {
+                            const d = docSnap.data();
+                            const itemId = String(d.id || docSnap.id);
+                            remoteRoomIds.add(itemId);
+                            const localItem = localMap.get(itemId);
+                            const remoteUpdated = Number(d.updatedAt) || 0;
+                            const localUpdated = localItem ? (Number(localItem.updatedAt) || 0) : 0;
+
+                            if (localItem && (pendingLocalAssetWrites.has(itemId) || localUpdated > remoteUpdated)) {
+                                localToPushBack.push(localItem);
+                            } else {
+                                localMap.set(itemId, { ...d, id: itemId });
+                            }
+                        });
+
+                        // Hapus item lokal ruangan ini yang sudah dipindah/dihapus di Cloud
+                        localMap.forEach((item, id) => {
+                            if (item.lokasi === roomFilterName && !remoteRoomIds.has(id) && !pendingLocalAssetWrites.has(id)) {
+                                localMap.delete(id);
+                            }
+                        });
+
+                        window.appState.bmnList = Array.from(localMap.values());
+                        if (typeof window.saveLocalOnlyState === "function") window.saveLocalOnlyState({ flushImmediate: false });
+                        if (typeof window.onFirebaseRemoteUpdate === "function") window.onFirebaseRemoteUpdate();
+                    } else if (!querySnap.empty) {
+                        const mergedItems = [];
+                        const nextIds = new Set();
+                        querySnap.forEach(docSnap => {
+                            const d = docSnap.data();
+                            const itemId = String(d.id || docSnap.id);
+                            nextIds.add(itemId);
+                            const localItem = localMap.get(itemId);
+                            const remoteUpdated = Number(d.updatedAt) || 0;
+                            const localUpdated = localItem ? (Number(localItem.updatedAt) || 0) : 0;
+
+                            if (localItem && (pendingLocalAssetWrites.has(itemId) || localUpdated > remoteUpdated)) {
+                                mergedItems.push(localItem);
+                                localToPushBack.push(localItem);
+                            } else {
+                                mergedItems.push({ ...d, id: itemId });
+                            }
+                            localMap.delete(itemId);
+                        });
+
+                        localMap.forEach((remainingLocal, remId) => {
+                            if (pendingLocalAssetWrites.has(remId) || Number(remainingLocal.updatedAt) > 0) {
+                                mergedItems.push(remainingLocal);
+                                localToPushBack.push(remainingLocal);
+                            }
+                        });
+
+                        syncedAssetIds = nextIds;
+                        window.appState.bmnList = mergedItems;
+                        if (typeof window.saveLocalOnlyState === "function") window.saveLocalOnlyState({ flushImmediate: false });
+                        if (typeof window.onFirebaseRemoteUpdate === "function") window.onFirebaseRemoteUpdate();
+                    } else if (!assetsInitialized && (window.appState.bmnList || []).length > 0) {
+                        window.pushAppStateToFirebase({ syncMeta: false, fullAssetSync: true });
+                    }
+                } finally {
+                    isApplyingRemote = false;
+                }
+
+                if (localToPushBack.length > 0 && pendingLocalAssetWrites.size === 0) {
+                    window.pushAssetsDeltaToFirebase(localToPushBack, []);
+                }
+
+                assetsInitialized = true;
+                if (metaInitialized && assetsInitialized) setCloudBadge("online", "Cloud Terhubung (Real-Time)");
+            }, (err) => {
+                console.warn("Firestore Assets Listener:", err?.code || err?.message);
+                setCloudBadge("error", "Izin Firestore Ditolak (Klik Cek Rules)");
+            });
+        };
+
         function attachRealtimeListeners() {
             onSnapshot(getMetaDocRef(), (snap) => {
                 if (snap.exists() && window.appState) {
@@ -1341,59 +1449,8 @@ service cloud.firestore {
                 setCloudBadge("error", "Izin Firestore Ditolak (Klik Cek Rules)");
             });
 
-            onSnapshot(getAssetsColRef(), (querySnap) => {
-                if (!querySnap.empty && window.appState) {
-                    isApplyingRemote = true;
-                    const localMap = new Map((window.appState.bmnList || []).map(b => [String(b.id), b]));
-                    const localToPushBack = [];
-                    try {
-                        const mergedItems = [];
-                        const nextIds = new Set();
-                        querySnap.forEach(docSnap => {
-                            const d = docSnap.data();
-                            const itemId = String(d.id || docSnap.id);
-                            nextIds.add(itemId);
-                            const localItem = localMap.get(itemId);
-                            const remoteUpdated = Number(d.updatedAt) || 0;
-                            const localUpdated = localItem ? (Number(localItem.updatedAt) || 0) : 0;
-
-                            // Jangan timpa data lokal yang baru saja diubah / diimpor CSV jika versi lokal lebih baru
-                            if (localItem && (pendingLocalAssetWrites.has(itemId) || localUpdated > remoteUpdated)) {
-                                mergedItems.push(localItem);
-                                localToPushBack.push(localItem);
-                            } else {
-                                mergedItems.push({ ...d, id: itemId });
-                            }
-                            localMap.delete(itemId);
-                        });
-
-                        // Pertahankan aset lokal baru (misal hasil import CSV saat offline) yang belum ada di Firestore
-                        localMap.forEach((remainingLocal, remId) => {
-                            if (pendingLocalAssetWrites.has(remId) || Number(remainingLocal.updatedAt) > 0) {
-                                mergedItems.push(remainingLocal);
-                                localToPushBack.push(remainingLocal);
-                            }
-                        });
-
-                        syncedAssetIds = nextIds;
-                        window.appState.bmnList = mergedItems;
-                        if (typeof window.saveLocalOnlyState === "function") window.saveLocalOnlyState({ flushImmediate: false });
-                        if (typeof window.onFirebaseRemoteUpdate === "function") window.onFirebaseRemoteUpdate();
-                    } finally {
-                        isApplyingRemote = false;
-                    }
-                    if (localToPushBack.length > 0 && pendingLocalAssetWrites.size === 0) {
-                        window.pushAssetsDeltaToFirebase(localToPushBack, []);
-                    }
-                } else if (!assetsInitialized && window.appState && (window.appState.bmnList || []).length > 0) {
-                    window.pushAppStateToFirebase({ syncMeta: false, fullAssetSync: true });
-                }
-                assetsInitialized = true;
-                if (metaInitialized && assetsInitialized) setCloudBadge("online", "Cloud Terhubung (Real-Time)");
-            }, (err) => {
-                console.warn("Firestore Assets Listener:", err?.code || err?.message);
-                setCloudBadge("error", "Izin Firestore Ditolak (Klik Cek Rules)");
-            });
+            const initialRoom = new URLSearchParams(window.location.search).get("room") || "";
+            window.subscribeAssetsForContext(initialRoom);
         }
 
         async function bootEmbeddedFirebase() {
@@ -2749,6 +2806,9 @@ service cloud.firestore {
             document.getElementById("admin-login-view").classList.add("hidden");
             document.getElementById("public-room-view").classList.add("hidden");
             document.getElementById("admin-app-view").classList.remove("hidden");
+            if (typeof window.subscribeAssetsForContext === "function") {
+                window.subscribeAssetsForContext("");
+            }
             switchAdminTab(window.currentAdminTab || "dashboard");
             if (typeof lucide !== "undefined") lucide.createIcons();
         };
@@ -3780,6 +3840,9 @@ service cloud.firestore {
             document.getElementById("admin-login-view").classList.add("hidden");
             document.getElementById("admin-app-view").classList.add("hidden");
             document.getElementById("public-room-view").classList.remove("hidden");
+            if (typeof window.subscribeAssetsForContext === "function") {
+                window.subscribeAssetsForContext(roomName);
+            }
             renderPublicRoomTable(roomName);
             if (typeof lucide !== "undefined") lucide.createIcons();
         };
