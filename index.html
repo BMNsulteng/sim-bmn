@@ -2152,7 +2152,6 @@ service cloud.firestore {
                 return;
             }
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
 
             const roomObj = getAllUniqueRooms().find(r => r.name === roomName) || { code: "", name: roomName, pj: "-" };
             const namaRuanganUpper = String(roomObj.name || roomName || "-").toUpperCase();
@@ -2162,241 +2161,427 @@ service cloud.firestore {
 
             const qrDataUrl = await generateRoomQrDataUrl(roomName, true);
 
-            const navy = [11, 31, 63];
-            const orange = [243, 112, 33];
-            const lightBg = [248, 250, 252];
-            const white = [255, 255, 255];
+            // Render desain plakat pada Canvas resolusi tinggi (A4: 1240 x 1754 px) agar 100% presisi sesuai contoh
+            const W = 1240;
+            const H = 1754;
+            const canvas = document.createElement("canvas");
+            canvas.width = W;
+            canvas.height = H;
+            const ctx = canvas.getContext("2d");
 
-            doc.setFillColor(...lightBg);
-            doc.rect(0, 0, 210, 297, "F");
+            const navy = "#0c2244";
+            const navyDark = "#081730";
+            const orange = "#f37021";
+            const orangeLight = "#ff8533";
+            const white = "#ffffff";
 
-            doc.setFillColor(...orange);
-            doc.triangle(0, 0, 58, 0, 0, 48, "F");
-            doc.triangle(210, 0, 152, 0, 210, 48, "F");
+            // 1. Latar belakang gradasi putih ke abu-abu sangat lembut + aksen gelombang halus
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+            bgGrad.addColorStop(0, "#f4f6f9");
+            bgGrad.addColorStop(0.5, "#ffffff");
+            bgGrad.addColorStop(1, "#eef2f6");
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, W, H);
 
-            doc.setDrawColor(...orange);
-            doc.setLineWidth(1.2);
-            doc.line(12, 10, 46, 10);
-            doc.line(12, 10, 12, 42);
-            doc.line(12, 42, 4, 52);
-            doc.line(4, 52, 4, 276);
+            // Aksen sudut geometris oranye di kiri atas & kanan atas
+            ctx.fillStyle = orange;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(350, 0);
+            ctx.lineTo(0, 290);
+            ctx.closePath();
+            ctx.fill();
 
-            doc.line(198, 10, 164, 10);
-            doc.line(198, 10, 198, 42);
-            doc.line(198, 42, 206, 52);
-            doc.line(206, 52, 206, 276);
+            ctx.beginPath();
+            ctx.moveTo(W, 0);
+            ctx.lineTo(W - 350, 0);
+            ctx.lineTo(W, 290);
+            ctx.closePath();
+            ctx.fill();
 
-            doc.setTextColor(...navy);
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(22);
-            doc.text("TV", 101, 21.5, { align: "right" });
+            // Garis bingkai siku geometris oranye kiri & kanan
+            ctx.strokeStyle = orange;
+            ctx.lineWidth = 7;
+            ctx.lineJoin = "miter";
 
-            doc.setFillColor(...navy);
-            doc.circle(109.5, 18.8, 7.2, "F");
-            doc.setTextColor(...white);
-            doc.setFontSize(16.5);
-            doc.text("RI", 109.5, 21.2, { align: "center" });
+            // Sisi Kiri
+            ctx.beginPath();
+            ctx.moveTo(270, 56);
+            ctx.lineTo(68, 56);
+            ctx.lineTo(68, 250);
+            ctx.lineTo(24, 305);
+            ctx.lineTo(24, 1630);
+            ctx.stroke();
 
-            doc.setTextColor(...navy);
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(9.5);
-            doc.text("LEMBAGA PENYIARAN PUBLIK", 105, 31.5, { align: "center" });
-            doc.text("TELEVISI REPUBLIK INDONESIA", 105, 36.2, { align: "center" });
-            doc.text("STASIUN SULAWESI TENGAH", 105, 40.9, { align: "center" });
+            // Sisi Kanan
+            ctx.beginPath();
+            ctx.moveTo(W - 270, 56);
+            ctx.lineTo(W - 68, 56);
+            ctx.lineTo(W - 68, 250);
+            ctx.lineTo(W - 24, 305);
+            ctx.lineTo(W - 24, 1630);
+            ctx.stroke();
 
-            doc.setFillColor(...orange);
-            doc.triangle(28, 46.5, 76, 46.5, 22, 66, "F");
-            doc.triangle(76, 46.5, 70, 66, 22, 66, "F");
+            // 2. Logo Resmi TVRI (TV + Lingkaran Navy RI)
+            ctx.fillStyle = navy;
+            ctx.font = "900 94px Inter, Arial, sans-serif";
+            ctx.textAlign = "right";
+            ctx.textBaseline = "middle";
+            ctx.fillText("TV", 614, 112);
 
-            doc.setDrawColor(...orange);
-            doc.setLineWidth(1.3);
-            doc.line(136, 46, 188, 46);
-            doc.line(22, 68.5, 72, 68.5);
-            doc.line(136, 68.5, 186, 68.5);
+            ctx.beginPath();
+            ctx.arc(668, 108, 46, 0, Math.PI * 2);
+            ctx.fill();
 
-            doc.setFillColor(...navy);
-            doc.triangle(30, 49, 188, 49, 21, 66.5, "F");
-            doc.triangle(188, 49, 179, 66.5, 21, 66.5, "F");
+            ctx.fillStyle = white;
+            ctx.font = "900 72px Inter, Arial, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("RI", 668, 111);
 
-            doc.triangle(73, 66.5, 137, 66.5, 78, 76.5, "F");
-            doc.triangle(137, 66.5, 132, 76.5, 78, 76.5, "F");
+            // Teks Kop Lembaga
+            ctx.fillStyle = "#111827";
+            ctx.font = "800 32px Inter, Arial, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("LEMBAGA PENYIARAN PUBLIK", W / 2, 188);
+            ctx.fillText("TELEVISI REPUBLIK INDONESIA", W / 2, 224);
+            ctx.fillText("STASIUN SULAWESI TENGAH", W / 2, 260);
 
-            doc.setTextColor(...white);
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(18.5);
-            doc.text("DAFTAR BARANG RUANGAN", 105, 60.5, { align: "center" });
-            doc.setFontSize(16.5);
-            doc.text("QR DBR", 105, 73.5, { align: "center" });
+            // 3. Pita Judul Utama (Banner Miring Navy + Sayap Oranye)
+            // Sayap kiri oranye miring
+            ctx.fillStyle = orange;
+            ctx.beginPath();
+            ctx.moveTo(155, 294);
+            ctx.lineTo(440, 294);
+            ctx.lineTo(400, 412);
+            ctx.lineTo(118, 412);
+            ctx.closePath();
+            ctx.fill();
 
-            const cardX = 21;
-            const cardY = 82.5;
-            const cardW = 168;
-            const cardH = 44;
+            // Garis aksen oranye kanan atas & bawah pita
+            ctx.strokeStyle = orange;
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(810, 292);
+            ctx.lineTo(1118, 292);
+            ctx.moveTo(118, 428);
+            ctx.lineTo(425, 428);
+            ctx.moveTo(805, 428);
+            ctx.lineTo(1110, 428);
+            ctx.stroke();
 
-            doc.setFillColor(...white);
-            doc.setDrawColor(...orange);
-            doc.setLineWidth(1.1);
-            doc.roundedRect(cardX, cardY, cardW, cardH, 4.5, 4.5, "FD");
+            // Badan Pita Utama Navy Miring
+            ctx.fillStyle = navy;
+            ctx.beginPath();
+            ctx.moveTo(175, 310);
+            ctx.lineTo(1118, 310);
+            ctx.lineTo(1062, 416);
+            ctx.lineTo(118, 416);
+            ctx.closePath();
+            ctx.fill();
 
-            doc.setDrawColor(...navy);
-            doc.setLineWidth(0.75);
-            doc.rect(31, cardY + 6.5, 9, 14);
-            doc.setFillColor(...navy);
-            doc.triangle(33.5, cardY + 6.5, 40, cardY + 5, 33.5, cardY + 21.5, "F");
-            doc.triangle(40, cardY + 5, 40, cardY + 20, 33.5, cardY + 21.5, "F");
-            doc.line(29, cardY + 20.5, 42, cardY + 20.5);
+            // Trapesium Bawah "QR DBR"
+            ctx.beginPath();
+            ctx.moveTo(430, 416);
+            ctx.lineTo(810, 416);
+            ctx.lineTo(780, 480);
+            ctx.lineTo(460, 480);
+            ctx.closePath();
+            ctx.fill();
 
-            doc.setDrawColor(...navy);
-            doc.setLineWidth(0.75);
-            doc.roundedRect(29, cardY + 26.5, 13.5, 10, 1.5, 1.5, "S");
-            doc.rect(34.2, cardY + 24.3, 3, 2.5, "S");
-            doc.circle(33.2, cardY + 30.2, 1.3, "S");
-            doc.line(31, cardY + 34, 35.4, cardY + 34);
-            doc.line(37, cardY + 29.8, 40.8, cardY + 29.8);
-            doc.line(37, cardY + 32, 40.8, cardY + 32);
-            doc.line(37, cardY + 34.2, 40.8, cardY + 34.2);
+            // Teks di dalam Pita Judul
+            ctx.fillStyle = white;
+            ctx.font = "800 64px Inter, Arial, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("DAFTAR BARANG RUANGAN", W / 2, 366);
+            ctx.font = "800 56px Inter, Arial, sans-serif";
+            ctx.fillText("QR DBR", W / 2, 447);
 
-            const textStartX = 48.5;
-            const maxTextW = cardX + cardW - textStartX - 5;
+            // 4. Kotak Informasi Nama & Kode Ruangan (Rounded Rect Border Oranye)
+            const drawRoundedRect = (x, y, w, h, r) => {
+                ctx.beginPath();
+                ctx.moveTo(x + r, y);
+                ctx.lineTo(x + w - r, y);
+                ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+                ctx.lineTo(x + w, y + h - r);
+                ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+                ctx.lineTo(x + r, y + h);
+                ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+                ctx.lineTo(x, y + r);
+                ctx.quadraticCurveTo(x, y, x + r, y);
+                ctx.closePath();
+            };
 
-            doc.setTextColor(...navy);
-            doc.setFont("helvetica", "normal");
-            doc.setFontSize(9.5);
-            doc.text("NAMA RUANGAN :", textStartX, cardY + 10.5);
+            const box1X = 122, box1Y = 516, box1W = 996, box1H = 264;
+            ctx.save();
+            ctx.shadowColor = "rgba(12, 34, 68, 0.08)";
+            ctx.shadowBlur = 18;
+            ctx.shadowOffsetY = 6;
+            ctx.fillStyle = white;
+            drawRoundedRect(box1X, box1Y, box1W, box1H, 28);
+            ctx.fill();
+            ctx.restore();
 
-            doc.setFont("helvetica", "bold");
-            let roomFontSize = 16;
-            doc.setFontSize(roomFontSize);
-            while (doc.getTextWidth(namaRuanganUpper) > maxTextW && roomFontSize > 10.5) {
-                roomFontSize -= 0.5;
-                doc.setFontSize(roomFontSize);
+            ctx.strokeStyle = orange;
+            ctx.lineWidth = 7;
+            drawRoundedRect(box1X, box1Y, box1W, box1H, 28);
+            ctx.stroke();
+
+            // Ikon Pintu Terbuka (Kiri Atas Box 1)
+            ctx.strokeStyle = navy;
+            ctx.fillStyle = navy;
+            ctx.lineWidth = 4.5;
+            ctx.strokeRect(184, box1Y + 34, 52, 82);
+            ctx.beginPath();
+            ctx.moveTo(200, box1Y + 34);
+            ctx.lineTo(236, box1Y + 24);
+            ctx.lineTo(236, box1Y + 124);
+            ctx.lineTo(200, box1Y + 116);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = white;
+            ctx.beginPath();
+            ctx.arc(227, box1Y + 76, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = navy;
+            ctx.beginPath();
+            ctx.moveTo(172, box1Y + 116);
+            ctx.lineTo(248, box1Y + 116);
+            ctx.stroke();
+
+            // Ikon Kartu Identitas / Badge (Kiri Bawah Box 1)
+            ctx.strokeStyle = navy;
+            ctx.lineWidth = 4.5;
+            drawRoundedRect(172, box1Y + 158, 76, 56, 8);
+            ctx.stroke();
+            ctx.strokeRect(201, box1Y + 145, 18, 13);
+            ctx.beginPath();
+            ctx.arc(196, box1Y + 178, 8, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(196, box1Y + 201, 13, Math.PI, 0);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(217, box1Y + 176);
+            ctx.lineTo(238, box1Y + 176);
+            ctx.moveTo(217, box1Y + 188);
+            ctx.lineTo(238, box1Y + 188);
+            ctx.moveTo(217, box1Y + 200);
+            ctx.lineTo(232, box1Y + 200);
+            ctx.stroke();
+
+            // Teks NAMA RUANGAN & KODE RUANGAN
+            const infoTextX = 288;
+            const maxInfoTextW = box1X + box1W - infoTextX - 30;
+            ctx.textAlign = "left";
+            ctx.textBaseline = "alphabetic";
+
+            ctx.fillStyle = "#1f2937";
+            ctx.font = "600 32px Inter, Arial, sans-serif";
+            ctx.fillText("NAMA RUANGAN :", infoTextX, box1Y + 62);
+
+            let namaFontSize = 54;
+            ctx.font = `800 ${namaFontSize}px Inter, Arial, sans-serif`;
+            while (ctx.measureText(namaRuanganUpper).width > maxInfoTextW && namaFontSize > 32) {
+                namaFontSize -= 2;
+                ctx.font = `800 ${namaFontSize}px Inter, Arial, sans-serif`;
             }
-            const roomLines = doc.splitTextToSize(namaRuanganUpper, maxTextW);
-            doc.text(roomLines[0], textStartX, cardY + 17.5);
+            ctx.fillStyle = "#090d16";
+            ctx.fillText(namaRuanganUpper, infoTextX, box1Y + 116);
 
-            doc.setFont("helvetica", "normal");
-            doc.setFontSize(9.5);
-            doc.text("KODE RUANGAN :", textStartX, cardY + 28.5);
+            ctx.fillStyle = "#1f2937";
+            ctx.font = "600 32px Inter, Arial, sans-serif";
+            ctx.fillText("KODE RUANGAN :", infoTextX, box1Y + 174);
 
-            doc.setFont("helvetica", "bold");
-            let codeFontSize = 15.5;
-            doc.setFontSize(codeFontSize);
-            while (doc.getTextWidth(kodeRuanganUpper) > maxTextW && codeFontSize > 10.5) {
-                codeFontSize -= 0.5;
-                doc.setFontSize(codeFontSize);
+            let kodeFontSize = 52;
+            ctx.font = `800 ${kodeFontSize}px Inter, Arial, sans-serif`;
+            while (ctx.measureText(kodeRuanganUpper).width > maxInfoTextW && kodeFontSize > 32) {
+                kodeFontSize -= 2;
+                ctx.font = `800 ${kodeFontSize}px Inter, Arial, sans-serif`;
             }
-            doc.text(kodeRuanganUpper, textStartX, cardY + 35.5);
+            ctx.fillStyle = "#090d16";
+            ctx.fillText(kodeRuanganUpper, infoTextX, box1Y + 228);
 
-            doc.setTextColor(...navy);
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(12);
-            doc.text("SCAN DISINI", 105, 136, { align: "center" });
+            // 5. Area SCAN DISINI + Bingkai QR Code + Badge SCAN ME
+            ctx.fillStyle = "#090d16";
+            ctx.font = "800 38px Inter, Arial, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("SCAN DISINI", W / 2, 834);
 
-            const qrFrameX = 68;
-            const qrFrameY = 141;
-            const qrFrameW = 74;
-            const qrFrameH = 74;
+            const qrBoxX = 402, qrBoxY = 860, qrBoxW = 436, qrBoxH = 436;
+            ctx.fillStyle = white;
+            ctx.strokeStyle = navy;
+            ctx.lineWidth = 8;
+            drawRoundedRect(qrBoxX, qrBoxY, qrBoxW, qrBoxH, 34);
+            ctx.fill();
+            ctx.stroke();
 
-            doc.setFillColor(...white);
-            doc.setDrawColor(...navy);
-            doc.setLineWidth(1.4);
-            doc.roundedRect(qrFrameX, qrFrameY, qrFrameW, qrFrameH, 6, 6, "FD");
+            // Sudut siku oranye di dalam bingkai QR
+            ctx.strokeStyle = orange;
+            ctx.lineWidth = 8;
+            const pad = 20;
+            const cornerLen = 68;
+            // Kiri Atas
+            ctx.beginPath();
+            ctx.moveTo(qrBoxX + pad, qrBoxY + pad + cornerLen);
+            ctx.lineTo(qrBoxX + pad, qrBoxY + pad + 12);
+            ctx.quadraticCurveTo(qrBoxX + pad, qrBoxY + pad, qrBoxX + pad + 12, qrBoxY + pad);
+            ctx.lineTo(qrBoxX + pad + cornerLen, qrBoxY + pad);
+            ctx.stroke();
+            // Kanan Atas
+            ctx.beginPath();
+            ctx.moveTo(qrBoxX + qrBoxW - pad - cornerLen, qrBoxY + pad);
+            ctx.lineTo(qrBoxX + qrBoxW - pad - 12, qrBoxY + pad);
+            ctx.quadraticCurveTo(qrBoxX + qrBoxW - pad, qrBoxY + pad, qrBoxX + qrBoxW - pad, qrBoxY + pad + 12);
+            ctx.lineTo(qrBoxX + qrBoxW - pad, qrBoxY + pad + cornerLen);
+            ctx.stroke();
+            // Kiri Bawah
+            ctx.beginPath();
+            ctx.moveTo(qrBoxX + pad, qrBoxY + qrBoxH - pad - cornerLen);
+            ctx.lineTo(qrBoxX + pad, qrBoxY + qrBoxH - pad - 12);
+            ctx.quadraticCurveTo(qrBoxX + pad, qrBoxY + qrBoxH - pad, qrBoxX + pad + 12, qrBoxY + qrBoxH - pad);
+            ctx.lineTo(qrBoxX + pad + cornerLen, qrBoxY + qrBoxH - pad);
+            ctx.stroke();
+            // Kanan Bawah
+            ctx.beginPath();
+            ctx.moveTo(qrBoxX + qrBoxW - pad - cornerLen, qrBoxY + qrBoxH - pad);
+            ctx.lineTo(qrBoxX + qrBoxW - pad - 12, qrBoxY + qrBoxH - pad);
+            ctx.quadraticCurveTo(qrBoxX + qrBoxW - pad, qrBoxY + qrBoxH - pad, qrBoxX + qrBoxW - pad, qrBoxY + qrBoxH - pad - 12);
+            ctx.lineTo(qrBoxX + qrBoxW - pad, qrBoxY + qrBoxH - pad - cornerLen);
+            ctx.stroke();
 
-            doc.setDrawColor(...orange);
-            doc.setLineWidth(1.3);
-            const inset = 3.2;
-            const arm = 12;
-            doc.line(qrFrameX + inset, qrFrameY + inset + arm, qrFrameX + inset, qrFrameY + inset + 2);
-            doc.line(qrFrameX + inset + 2, qrFrameY + inset, qrFrameX + inset + arm, qrFrameY + inset);
-            doc.line(qrFrameX + qrFrameW - inset - arm, qrFrameY + inset, qrFrameX + qrFrameW - inset - 2, qrFrameY + inset);
-            doc.line(qrFrameX + qrFrameW - inset, qrFrameY + inset + 2, qrFrameX + qrFrameW - inset, qrFrameY + inset + arm);
-            doc.line(qrFrameX + inset, qrFrameY + qrFrameH - inset - arm, qrFrameX + inset, qrFrameY + qrFrameH - inset - 2);
-            doc.line(qrFrameX + inset + 2, qrFrameY + qrFrameH - inset, qrFrameX + inset + arm, qrFrameY + qrFrameH - inset);
-            doc.line(qrFrameX + qrFrameW - inset - arm, qrFrameY + qrFrameH - inset, qrFrameX + qrFrameW - inset - 2, qrFrameY + qrFrameH - inset);
-            doc.line(qrFrameX + qrFrameW - inset, qrFrameY + qrFrameH - inset - arm, qrFrameX + qrFrameW - inset, qrFrameY + qrFrameH - inset - 2);
+            // Badge Oranye "SCAN ME" di tengah atas bingkai QR
+            ctx.fillStyle = orange;
+            drawRoundedRect(W / 2 - 96, qrBoxY - 22, 192, 44, 12);
+            ctx.fill();
+            ctx.fillStyle = white;
+            ctx.font = "800 30px Inter, Arial, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("SCAN ME", W / 2, qrBoxY + 1);
 
-            doc.setFillColor(...orange);
-            doc.roundedRect(88.5, qrFrameY - 3.6, 33, 7.2, 2.2, 2.2, "F");
-            doc.setTextColor(...white);
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(9.5);
-            doc.text("SCAN ME", 105, qrFrameY + 1.2, { align: "center" });
-
+            // Gambar QR Code dengan logo TVRI di tengah
             if (qrDataUrl) {
-                doc.addImage(qrDataUrl, "PNG", qrFrameX + 7, qrFrameY + 7, qrFrameW - 14, qrFrameH - 14);
+                await new Promise((resolve) => {
+                    const qrImg = new Image();
+                    qrImg.onload = () => {
+                        ctx.drawImage(qrImg, qrBoxX + 42, qrBoxY + 42, qrBoxW - 84, qrBoxH - 84);
+                        resolve();
+                    };
+                    qrImg.onerror = () => resolve();
+                    qrImg.src = qrDataUrl;
+                });
             }
 
-            doc.setTextColor(...navy);
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(9.5);
-            doc.text("SCAN QR CODE UNTUK MELIHAT", 105, 221, { align: "center" });
-            doc.text("DAFTAR BARANG RUANGAN (DBR)", 105, 225.5, { align: "center" });
+            ctx.fillStyle = "#090d16";
+            ctx.font = "800 30px Inter, Arial, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "alphabetic";
+            ctx.fillText("SCAN QR CODE UNTUK MELIHAT", W / 2, 1344);
+            ctx.fillText("DAFTAR BARANG RUANGAN (DBR)", W / 2, 1380);
 
-            const infoX = 21;
-            const infoY = 231.5;
-            const infoW = 168;
-            const infoH = 26;
+            // 6. Kotak INFORMASI (Border Oranye + Ikon Kunci Pas & Lingkaran Info)
+            const box2X = 122, box2Y = 1408, box2W = 996, box2H = 152;
+            ctx.fillStyle = white;
+            drawRoundedRect(box2X, box2Y, box2W, box2H, 26);
+            ctx.fill();
+            ctx.strokeStyle = orange;
+            ctx.lineWidth = 7;
+            drawRoundedRect(box2X, box2Y, box2W, box2H, 26);
+            ctx.stroke();
 
-            doc.setFillColor(...white);
-            doc.setDrawColor(...orange);
-            doc.setLineWidth(1.1);
-            doc.roundedRect(infoX, infoY, infoW, infoH, 4.5, 4.5, "FD");
+            // Ikon Kunci Pas Silang + Lingkaran "i"
+            ctx.save();
+            ctx.strokeStyle = navy;
+            ctx.fillStyle = navy;
+            ctx.lineWidth = 10;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(175, box2Y + 42);
+            ctx.lineTo(242, box2Y + 108);
+            ctx.moveTo(242, box2Y + 42);
+            ctx.lineTo(175, box2Y + 108);
+            ctx.stroke();
 
-            doc.setDrawColor(...navy);
-            doc.setLineWidth(1.6);
-            doc.line(30, infoY + 7.5, 41.5, infoY + 19);
-            doc.line(41.5, infoY + 7.5, 30, infoY + 19);
-            doc.setFillColor(...navy);
-            doc.circle(30, infoY + 7.5, 2.1, "F");
-            doc.circle(41.5, infoY + 7.5, 2.1, "F");
-            doc.circle(30, infoY + 19, 2.1, "F");
+            ctx.beginPath();
+            ctx.arc(175, box2Y + 42, 13, 0, Math.PI * 2);
+            ctx.arc(242, box2Y + 42, 13, 0, Math.PI * 2);
+            ctx.arc(175, box2Y + 108, 13, 0, Math.PI * 2);
+            ctx.fill();
 
-            doc.setFillColor(...white);
-            doc.setDrawColor(...navy);
-            doc.setLineWidth(0.75);
-            doc.circle(41.2, infoY + 17.5, 3.3, "FD");
-            doc.setTextColor(...navy);
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(7.5);
-            doc.text("i", 41.2, infoY + 18.6, { align: "center" });
+            ctx.fillStyle = white;
+            ctx.strokeStyle = navy;
+            ctx.lineWidth = 4.5;
+            ctx.beginPath();
+            ctx.arc(240, box2Y + 98, 20, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
 
-            doc.setTextColor(...navy);
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(9.5);
-            doc.text("INFORMASI :", 48.5, infoY + 7.5);
+            ctx.fillStyle = navy;
+            ctx.font = "900 26px Inter, Arial, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("i", 240, box2Y + 99);
+            ctx.restore();
 
-            doc.setFont("helvetica", "normal");
-            doc.setFontSize(8.8);
-            doc.text("Usulan pemeliharaan barang/fasilitas dapat dilaporkan", 48.5, infoY + 12.5);
-            doc.text("melalui tombol di dalam halaman DBR ini", 48.5, infoY + 17);
+            ctx.textAlign = "left";
+            ctx.textBaseline = "alphabetic";
+            ctx.fillStyle = "#090d16";
+            ctx.font = "800 30px Inter, Arial, sans-serif";
+            ctx.fillText("INFORMASI :", 288, box2Y + 46);
 
-            doc.setFont("helvetica", "bold");
-            doc.text("Scan QR > Klik Tombol Lapor Pemeliharaan", 48.5, infoY + 21.8);
+            ctx.fillStyle = "#1f2937";
+            ctx.font = "500 27px Inter, Arial, sans-serif";
+            ctx.fillText("Usulan pemeliharaan barang/fasilitas dapat dilaporkan", 288, box2Y + 82);
+            ctx.fillText("melalui tombol di dalam halaman DBR ini", 288, box2Y + 114);
 
-            doc.setFillColor(...orange);
-            doc.triangle(25, 263, 189, 263, 21, 273.5, "F");
-            doc.triangle(189, 263, 185, 273.5, 21, 273.5, "F");
+            ctx.fillStyle = "#090d16";
+            ctx.font = "800 27px Inter, Arial, sans-serif";
+            ctx.fillText("Scan QR > Klik Tombol Lapor Pemeliharaan", 288, box2Y + 144);
 
-            doc.setFillColor(...white);
-            doc.triangle(33.5, 265, 30, 271.5, 37, 271.5, "F");
-            doc.setTextColor(...orange);
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(7.5);
-            doc.text("!", 33.5, 270.6, { align: "center" });
+            // 7. Pita Oranye Miring "JAGA & PELIHARA ASET NEGARA BERSAMA!"
+            ctx.fillStyle = orange;
+            ctx.beginPath();
+            ctx.moveTo(148, 1584);
+            ctx.lineTo(1118, 1584);
+            ctx.lineTo(1092, 1648);
+            ctx.lineTo(122, 1648);
+            ctx.closePath();
+            ctx.fill();
 
-            doc.setTextColor(...white);
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(11);
-            doc.text("JAGA & PELIHARA ASET NEGARA BERSAMA!", 108, 269.8, { align: "center" });
+            // Segitiga Tanda Seru Putih
+            ctx.fillStyle = white;
+            ctx.beginPath();
+            ctx.moveTo(196, 1595);
+            ctx.lineTo(174, 1637);
+            ctx.lineTo(218, 1637);
+            ctx.closePath();
+            ctx.fill();
 
-            doc.setFillColor(...navy);
-            doc.rect(0, 279, 210, 18, "F");
+            ctx.fillStyle = orange;
+            ctx.font = "900 28px Inter, Arial, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("!", 196, 1623);
 
-            doc.setTextColor(...white);
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(9.5);
-            doc.text("UNIT KERJA: BAGIAN UMUM", 105, 286.2, { align: "center" });
-            doc.text("TVRI STASIUN SULAWESI TENGAH", 105, 291.5, { align: "center" });
+            ctx.fillStyle = white;
+            ctx.font = "800 36px Inter, Arial, sans-serif";
+            ctx.fillText("JAGA & PELIHARA ASET NEGARA BERSAMA!", 642, 1618);
+
+            // 8. Footer Pita Navy Penuh di Bagian Bawah
+            ctx.fillStyle = navyDark;
+            ctx.fillRect(0, 1672, W, 82);
+
+            ctx.fillStyle = white;
+            ctx.font = "800 28px Inter, Arial, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("UNIT KERJA: BAGIAN UMUM", W / 2, 1700);
+            ctx.fillText("TVRI STASIUN SULAWESI TENGAH", W / 2, 1732);
+
+            // Masukkan gambar resolusi tinggi ke dokumen PDF A4
+            const plakatDataUrl = canvas.toDataURL("image/png");
+            const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+            doc.addImage(plakatDataUrl, "PNG", 0, 0, 210, 297, undefined, "FAST");
 
             const safeFileRoom = (roomObj.code ? `${roomObj.code}_${roomName}` : roomName).replace(/[^a-zA-Z0-9._-]+/g, "_");
             doc.save(`Plakat_QR_DBR_${safeFileRoom}.pdf`);
