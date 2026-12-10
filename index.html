@@ -1018,6 +1018,98 @@
     </div>
 
     <!-- ==================== MODAL RIWAYAT PEMELIHARAAN PER ASET ==================== -->
+    <div id="asset-maintenance-history-modal" class="fixed inset-0 bg-slate-950/75 z-[75] hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-amber-400">
+                <div>
+                    <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Riwayat Pemeliharaan & Kondisi Aset</div>
+                    <h3 id="amh-modal-title" class="font-extrabold text-sm">Detail Riwayat Barang</h3>
+                </div>
+                <button type="button" onclick="document.getElementById('asset-maintenance-history-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 text-xs max-h-[82vh] overflow-y-auto">
+                <div id="amh-asset-summary" class="grid grid-cols-2 gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px]"></div>
+                <div class="flex items-center justify-between">
+                    <span class="font-extrabold text-navy-900">Catatan Tiket Pemeliharaan</span>
+                    <span id="amh-total-badge" class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold text-[11px]">0 Riwayat</span>
+                </div>
+                <div id="amh-history-list" class="space-y-2"></div>
+                <button type="button" onclick="document.getElementById('asset-maintenance-history-modal').classList.add('hidden')" class="w-full py-2.5 bg-navy-900 hover:bg-navy-800 text-white font-bold rounded-xl">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL LAPOR PEMELIHARAAN (PORTAL RUANGAN) ==================== -->
+    <div id="public-action-modal" class="fixed inset-0 bg-slate-950/75 z-[60] hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-amber-400">
+                <div>
+                    <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Usulan Pemeliharaan BMN</div>
+                    <h3 id="act-modal-room" class="font-extrabold text-sm">Ruangan</h3>
+                </div>
+                <button type="button" onclick="document.getElementById('public-action-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
+            </div>
+            <form onsubmit="handleSubmitPublicReport(event)" class="p-5 space-y-4 text-xs max-h-[82vh] overflow-y-auto">
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-navy-900">Barang Ter-scan (<span id="act-scanned-count">0</span> Unit)</span>
+                        <button type="button" onclick="openQrLabelScannerModal()" class="px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-navy-950 font-bold rounded-lg text-[11px]">+ Scan QR Barang Lain</button>
+                    </div>
+                    <div id="act-scanned-items-list" class="space-y-1.5"></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Nama Pelapor / Pegawai *</label>
+                        <input id="act-pelapor" type="text" required placeholder="Nama lengkap pelapor" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Usulan Status Kondisi *</label>
+                        <select id="act-kondisi" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                            <option value="Perlu Pemeliharaan Rutin">Perlu Pemeliharaan Rutin</option>
+                            <option value="Rusak Ringan">Rusak Ringan</option>
+                            <option value="Rusak Berat">Rusak Berat</option>
+                            <option value="Hilang">Hilang</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Uraian Kerusakan / Keluhan *</label>
+                    <textarea id="act-keluhan" rows="3" required placeholder="Jelaskan kendala atau kebutuhan pemeliharaan barang..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="document.getElementById('public-action-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Batal</button>
+                    <button type="submit" class="px-5 py-2 bg-navy-900 text-white font-bold rounded-xl">Kirim Usulan Pemeliharaan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL SCANNER QR LABEL BARANG ==================== -->
+    <div id="qr-label-scanner-modal" class="fixed inset-0 bg-slate-950/80 z-[70] hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 class="font-extrabold text-xs uppercase tracking-wider text-amber-300">Pindai Stiker QR Label Barang</h3>
+                <button type="button" onclick="closeQrLabelScannerModal()" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+                <div id="qr-reader-container" class="w-full min-h-[200px] bg-slate-900 rounded-xl overflow-hidden flex items-center justify-center text-slate-400"></div>
+                <form onsubmit="handleQrCodeStringSubmit(event)" class="space-y-1.5">
+                    <label class="block font-bold text-slate-700">Atau Ketik Kode QR / No. Register Manual</label>
+                    <div class="flex gap-2">
+                        <input id="qr-scanner-raw-input" type="text" placeholder="117011800700231000KD*Kode*NUP atau #NoRegister" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 font-mono">
+                        <button type="submit" class="px-4 py-2 bg-navy-900 text-white font-bold rounded-xl">Pilih</button>
+                    </div>
+                </form>
+                <div id="qr-unregistered-reg-box" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
+                    <div class="font-bold text-amber-950">No. Register <span id="qr-pending-reg-code" class="font-mono"></span> belum tertaut. Pilih barang di ruangan ini untuk menautkannya:</div>
+                    <select id="qr-link-asset-select" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white"></select>
+                    <button type="button" onclick="confirmLinkRegisterToAsset()" class="w-full py-2 bg-amber-400 hover:bg-amber-300 text-navy-950 font-bold rounded-lg">Tautkan & Tambahkan ke Laporan</button>
+                </div>
+                <button type="button" onclick="closeQrLabelScannerModal()" class="w-full py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Tutup Scanner</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== MODAL QUICK ACCESS SCAN QR & PINDAH RUANGAN (DASHBOARD) ==================== -->
     <div id="dashboard-quick-qr-modal" class="fixed inset-0 bg-slate-950/75 z-[75] hidden flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
