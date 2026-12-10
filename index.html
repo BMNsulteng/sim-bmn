@@ -1110,36 +1110,43 @@
     </div>
 
     <!-- ==================== MODAL LAPOR PEMELIHARAAN PORTAL RUANGAN ==================== -->
-    <div id="public-action-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
-            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
-                <h3 class="font-extrabold text-sm">Usulan Pemeliharaan Barang Ruangan</h3>
-                <button type="button" onclick="closePublicMaintenanceModal()" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
+    <div id="public-action-modal" class="fixed inset-0 bg-slate-900/75 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-0 sm:my-auto max-h-[94vh] flex flex-col">
+            <div class="bg-navy-900 text-white px-4 sm:px-5 py-3.5 flex items-center justify-between shrink-0 border-b-2 border-amber-400">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="wrench" class="w-4 h-4 text-amber-400"></i>
+                    <h3 class="font-extrabold text-sm">Usulan Pemeliharaan Barang</h3>
+                </div>
+                <button type="button" onclick="closePublicMaintenanceModal()" class="w-8 h-8 rounded-full bg-navy-800 text-slate-300 hover:text-white font-bold text-lg flex items-center justify-center">&times;</button>
             </div>
-            <form onsubmit="submitPublicMaintenanceReport(event)" class="p-5 space-y-4 text-xs max-h-[84vh] overflow-y-auto">
-                <div class="space-y-2">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="font-bold text-slate-700">1. Pindai QR Barang atau Pilih dari Daftar Ruangan</span>
-                        <button type="button" onclick="togglePublicQrCamera()" class="px-3 py-1.5 bg-navy-900 text-amber-300 font-bold rounded-lg text-[11px] flex items-center gap-1.5">
-                            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-                            <span>Scan Kamera QR</span>
+            <form onsubmit="submitPublicMaintenanceReport(event)" class="p-4 sm:p-5 space-y-4 text-xs overflow-y-auto flex-1">
+                <div class="space-y-2.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <span class="font-extrabold text-navy-900">1. Scan QR / Input Kode Register Barang</span>
+                        <button type="button" id="pub-qr-cam-toggle-btn" onclick="togglePublicQrCamera()" class="w-full sm:w-auto justify-center px-3.5 py-2.5 bg-navy-900 hover:bg-navy-800 text-amber-300 font-extrabold rounded-xl text-xs flex items-center gap-1.5 shadow-sm">
+                            <i data-lucide="camera" class="w-4 h-4"></i>
+                            <span id="pub-qr-cam-btn-label">Buka Kamera Scan QR</span>
                         </button>
                     </div>
-                    <div id="pub-qr-reader" class="hidden rounded-xl overflow-hidden border border-slate-300 bg-slate-950"></div>
-                    <div class="flex gap-2">
-                        <select id="pub-room-item-select" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
-                        <button type="button" onclick="addPublicSelectedAssetFromDropdown()" class="px-3.5 py-2 bg-amber-400 text-navy-950 font-bold rounded-xl">+ Tambah</button>
+                    <div id="pub-qr-reader" class="hidden w-full rounded-xl overflow-hidden border-2 border-amber-400 bg-slate-950"></div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input id="pub-qr-manual-input" type="text" placeholder="Ketik #NoRegister atau Kode*NUP atau SN..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-mono text-xs focus:outline-none focus:ring-2 focus:ring-navy-900">
+                        <button type="button" onclick="lookupPublicAssetByCode(document.getElementById('pub-qr-manual-input').value)" class="px-4 py-2.5 bg-navy-900 text-white font-bold rounded-xl shrink-0">Cari Kode</button>
                     </div>
-                    <div id="pub-scanned-items-list" class="space-y-1.5"></div>
+                    <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                        <select id="pub-room-item-select" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs"></select>
+                        <button type="button" onclick="addPublicSelectedAssetFromDropdown()" class="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-navy-950 font-extrabold rounded-xl shrink-0">+ Pilih Barang</button>
+                    </div>
+                    <div id="pub-scanned-items-list" class="space-y-1.5 pt-1"></div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Nama Pelapor *</label>
-                        <input id="pub-pelapor-nama" type="text" required placeholder="Nama Pegawai Pelapor" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                        <input id="pub-pelapor-nama" type="text" required placeholder="Nama Pegawai Pelapor" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Usulan Kondisi Barang *</label>
-                        <select id="pub-kondisi-usulan" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                        <select id="pub-kondisi-usulan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs">
                             <option value="Rusak Ringan">Rusak Ringan (Perlu Perbaikan)</option>
                             <option value="Rusak Berat">Rusak Berat</option>
                             <option value="Baik">Baik (Pemeliharaan Rutin)</option>
@@ -1148,11 +1155,11 @@
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">Uraian Kerusakan / Keluhan *</label>
-                    <textarea id="pub-keluhan-text" rows="3" required placeholder="Jelaskan kendala atau kerusakan pada barang..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+                    <textarea id="pub-keluhan-text" rows="3" required placeholder="Jelaskan kendala atau kerusakan pada barang..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs"></textarea>
                 </div>
-                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                    <button type="button" onclick="closePublicMaintenanceModal()" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Batal</button>
-                    <button type="submit" class="px-5 py-2 bg-navy-900 text-white font-bold rounded-xl">Kirim Usulan Pemeliharaan</button>
+                <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closePublicMaintenanceModal()" class="w-full sm:w-auto px-4 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-xl">Batal</button>
+                    <button type="submit" class="w-full sm:w-auto px-5 py-2.5 bg-navy-900 hover:bg-navy-800 text-amber-300 font-extrabold rounded-xl shadow">Kirim Usulan Pemeliharaan</button>
                 </div>
             </form>
         </div>
@@ -4864,9 +4871,13 @@ service cloud.firestore {
 
         window.openPublicMaintenanceReport = function() {
             window.publicScannedItems = [];
+            const manualInp = document.getElementById("pub-qr-manual-input");
+            if (manualInp) manualInp.value = "";
             const sel = document.getElementById("pub-room-item-select");
             const roomItems = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === window.activePublicRoom);
-            sel.innerHTML = roomItems.map(b => `<option value="${b.id}">${escapeHtml(b.nama_barang)} (Kode ${escapeHtml(b.kode_barang)} NUP ${b.nup})</option>`).join("");
+            sel.innerHTML = roomItems.length > 0
+                ? roomItems.map(b => `<option value="${b.id}">${escapeHtml(b.nama_barang)} (Kode ${escapeHtml(b.kode_barang)} NUP ${b.nup}${b.no_register ? ` | #${escapeHtml(b.no_register)}` : ""})</option>`).join("")
+                : `<option value="">-- Tidak ada daftar barang di ruangan ini --</option>`;
             renderPublicScannedItemsList();
             document.getElementById("public-action-modal").classList.remove("hidden");
             if (typeof lucide !== "undefined") lucide.createIcons();
@@ -4877,41 +4888,125 @@ service cloud.firestore {
                 window.html5QrScannerInstance.stop().catch(() => {});
                 window.html5QrScannerInstance = null;
             }
-            document.getElementById("pub-qr-reader")?.classList.add("hidden");
+            const readerEl = document.getElementById("pub-qr-reader");
+            if (readerEl) {
+                readerEl.innerHTML = "";
+                readerEl.classList.add("hidden");
+            }
+            const btnLabel = document.getElementById("pub-qr-cam-btn-label");
+            if (btnLabel) btnLabel.textContent = "Buka Kamera Scan QR";
             document.getElementById("public-action-modal")?.classList.add("hidden");
+        };
+
+        function findBmnAssetByScannedCode(rawCode) {
+            const clean = String(rawCode || "").trim();
+            if (!clean) return null;
+            const list = window.appState.bmnList || [];
+
+            // 1. Format #koderegister atau koderegister langsung (mengabaikan tanda # di awal & nol di depan jika perlu)
+            const noHash = clean.replace(/^#+/, "").trim();
+            const normalizedReg = noHash.replace(/^0+/, "");
+            let found = list.find(b => {
+                const reg = String(b.no_register || "").replace(/^#+/, "").trim();
+                if (!reg) return false;
+                return reg === noHash || (normalizedReg && reg.replace(/^0+/, "") === normalizedReg);
+            });
+            if (found) return found;
+
+            // 2. Format KodeSatker*KodeBarang*NUP atau KodeBarang*NUP
+            if (clean.includes("*")) {
+                const parts = clean.split("*").map(p => p.trim()).filter(Boolean);
+                if (parts.length >= 2) {
+                    const kode = parts[parts.length - 2];
+                    const nup = Number(parts[parts.length - 1]);
+                    found = list.find(b => String(b.kode_barang).trim() === kode && Number(b.nup) === nup);
+                    if (found) return found;
+                }
+            }
+
+            // 3. Format KodeBarang-NUP atau KodeBarang/NUP
+            const sepMatch = clean.match(/^([0-9]+)\s*[-/]\s*([0-9]+)$/);
+            if (sepMatch) {
+                const [, kode, nupStr] = sepMatch;
+                found = list.find(b => String(b.kode_barang).trim() === kode && Number(b.nup) === Number(nupStr));
+                if (found) return found;
+            }
+
+            // 4. Pencocokan Serial Number (SN)
+            found = list.find(b => String(b.serial_number || "").trim().toLowerCase() === clean.toLowerCase());
+            return found || null;
+        }
+
+        let lastPublicScanText = "";
+        let lastPublicScanTime = 0;
+
+        window.lookupPublicAssetByCode = function(rawText, fromCamera = false) {
+            const q = String(rawText || "").trim();
+            if (!q) {
+                if (!fromCamera) showToast("Masukkan kode register (#...) atau kode barang terlebih dahulu.", "warning");
+                return;
+            }
+            const now = Date.now();
+            if (fromCamera && q === lastPublicScanText && now - lastPublicScanTime < 2200) return;
+            lastPublicScanText = q;
+            lastPublicScanTime = now;
+
+            const found = findBmnAssetByScannedCode(q);
+            if (!found) {
+                showToast(`Kode "${q}" tidak ditemukan pada data aset ruangan ini.`, "error");
+                return;
+            }
+            if (window.publicScannedItems.some(x => x.id === found.id)) {
+                showToast(`Barang "${found.nama_barang}" sudah ada di daftar laporan.`, "info");
+                return;
+            }
+            window.publicScannedItems.push(found);
+            renderPublicScannedItemsList();
+            const manualInp = document.getElementById("pub-qr-manual-input");
+            if (manualInp && !fromCamera) manualInp.value = "";
+            showToast(`Berhasil ditambahkan: ${found.nama_barang} (NUP ${found.nup})`, "success");
         };
 
         window.togglePublicQrCamera = function() {
             const readerEl = document.getElementById("pub-qr-reader");
+            const btnLabel = document.getElementById("pub-qr-cam-btn-label");
             if (!readerEl || typeof Html5Qrcode === "undefined") return;
+
             if (!readerEl.classList.contains("hidden")) {
                 if (window.html5QrScannerInstance) {
                     window.html5QrScannerInstance.stop().catch(() => {});
                     window.html5QrScannerInstance = null;
                 }
+                readerEl.innerHTML = "";
                 readerEl.classList.add("hidden");
+                if (btnLabel) btnLabel.textContent = "Buka Kamera Scan QR";
                 return;
             }
+
+            readerEl.innerHTML = "";
             readerEl.classList.remove("hidden");
+            if (btnLabel) btnLabel.textContent = "Tutup Kamera";
+
             window.html5QrScannerInstance = new Html5Qrcode("pub-qr-reader");
             window.html5QrScannerInstance.start(
                 { facingMode: "environment" },
-                { fps: 10, qrbox: { width: 220, height: 220 } },
-                (decodedText) => {
-                    const parts = String(decodedText).split("*");
-                    const kode = parts[parts.length - 2]?.trim();
-                    const nup = Number(parts[parts.length - 1]);
-                    const found = (window.appState.bmnList || []).find(b => String(b.kode_barang).trim() === kode && Number(b.nup) === nup);
-                    if (found && !window.publicScannedItems.some(x => x.id === found.id)) {
-                        window.publicScannedItems.push(found);
-                        renderPublicScannedItemsList();
-                        showToast(`Barang ditambahkan: ${found.nama_barang}`, "success");
+                {
+                    fps: 12,
+                    aspectRatio: 1.0,
+                    qrbox: (viewfinderWidth, viewfinderHeight) => {
+                        const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+                        const boxSize = Math.max(180, Math.floor(minEdge * 0.72));
+                        return { width: boxSize, height: boxSize };
                     }
+                },
+                (decodedText) => {
+                    lookupPublicAssetByCode(decodedText, true);
                 },
                 () => {}
             ).catch(() => {
-                showToast("Kamera tidak dapat diakses. Pilih barang dari dropdown.", "warning");
+                showToast("Kamera tidak dapat diakses. Gunakan kolom input #NoRegister atau dropdown barang.", "warning");
                 readerEl.classList.add("hidden");
+                if (btnLabel) btnLabel.textContent = "Buka Kamera Scan QR";
             });
         };
 
@@ -4928,13 +5023,16 @@ service cloud.firestore {
             const box = document.getElementById("pub-scanned-items-list");
             if (!box) return;
             if (window.publicScannedItems.length === 0) {
-                box.innerHTML = `<div class="text-slate-400 italic">Belum ada barang dipilih/dipindai.</div>`;
+                box.innerHTML = `<div class="text-slate-400 italic py-1">Belum ada barang dipilih/dipindai.</div>`;
                 return;
             }
             box.innerHTML = window.publicScannedItems.map((b, i) => `
-                <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
-                    <span><strong>${i + 1}. ${escapeHtml(b.nama_barang)}</strong> (${escapeHtml(b.kode_barang)} NUP ${b.nup})</span>
-                    <button type="button" onclick="window.publicScannedItems = window.publicScannedItems.filter(x => x.id !== '${b.id}'); renderPublicScannedItemsList();" class="text-red-600 font-bold">Hapus</button>
+                <div class="flex items-center justify-between gap-2 bg-white px-3 py-2.5 rounded-xl border border-slate-200 shadow-xs">
+                    <div class="min-w-0">
+                        <div class="font-bold text-navy-900 truncate">${i + 1}. ${escapeHtml(b.nama_barang)}</div>
+                        <div class="text-[11px] font-mono text-slate-500">Kode: ${escapeHtml(b.kode_barang)} NUP ${b.nup}${b.no_register ? ` • #${escapeHtml(b.no_register)}` : ""}</div>
+                    </div>
+                    <button type="button" onclick="window.publicScannedItems = window.publicScannedItems.filter(x => x.id !== '${b.id}'); renderPublicScannedItemsList();" class="px-2.5 py-1.5 bg-red-50 text-red-600 rounded-lg font-bold shrink-0">Hapus</button>
                 </div>
             `).join("");
         }
