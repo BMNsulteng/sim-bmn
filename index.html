@@ -433,6 +433,34 @@
                     </button>
                 </div>
 
+                <!-- Bilah Pencarian & Sortir Ruangan DBR -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5 text-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div class="sm:col-span-2 relative">
+                            <input id="dbr-room-search" oninput="debouncedDbrRoomSearch()" type="text" placeholder="Cari nama ruangan, kode lantai, PJ ruangan, atau kode/nama barang di dalamnya..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-navy-900">
+                        </div>
+                        <div>
+                            <select id="dbr-room-kode-filter" onchange="renderDbrRoomsGrid()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-medium text-slate-700">
+                                <option value="ALL">Filter Kode Barang: Semua</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select id="dbr-room-sort" onchange="renderDbrRoomsGrid()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-navy-900">
+                                <option value="name_asc">Urut: Nama Ruangan (A - Z)</option>
+                                <option value="name_desc">Urut: Nama Ruangan (Z - A)</option>
+                                <option value="count_desc">Urut: Jumlah Barang (Terbanyak)</option>
+                                <option value="count_asc">Urut: Jumlah Barang (Tersedikit)</option>
+                                <option value="kode_barang_asc">Urut: Kode Barang Terkecil</option>
+                                <option value="kode_barang_desc">Urut: Kode Barang Terbesar</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-1">
+                        <span id="dbr-rooms-summary-info">Menampilkan 0 ruangan</span>
+                        <button type="button" id="dbr-room-reset-btn" onclick="resetDbrRoomFilters()" class="hidden text-red-600 font-bold hover:underline">Reset Pencarian & Filter</button>
+                    </div>
+                </div>
+
                 <!-- Grid Kartu Ruangan -->
                 <div id="dbr-rooms-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
 
@@ -443,7 +471,13 @@
                             <div class="text-[11px] text-amber-300 font-bold uppercase">Daftar Barang Ruangan (DBR)</div>
                             <h3 id="inline-dbr-title" class="text-sm font-extrabold">Ruangan</h3>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input id="inline-dbr-search" oninput="renderInlineAdminDbrTable()" type="text" placeholder="Cari barang / kode / SN..." class="px-2.5 py-1.5 rounded-lg bg-navy-800 border border-slate-700 text-white placeholder-slate-400 text-xs">
+                            <select id="inline-dbr-sort" onchange="renderInlineAdminDbrTable()" class="px-2.5 py-1.5 rounded-lg bg-navy-800 border border-slate-700 text-amber-300 font-bold text-xs">
+                                <option value="kode_asc">Urut: Kode Barang & NUP</option>
+                                <option value="nama_asc">Urut: Nama Barang (A-Z)</option>
+                                <option value="tgl_desc">Urut: Tgl Perolehan Terbaru</option>
+                            </select>
                             <button type="button" onclick="printDbrPdf(window.activeAdminInlineRoom)" class="px-3 py-1.5 bg-amber-400 text-navy-950 font-bold rounded-lg text-xs">Cetak PDF DBR</button>
                             <button type="button" onclick="document.getElementById('admin-inline-dbr-panel').classList.add('hidden')" class="px-2.5 py-1.5 bg-slate-700 text-white rounded-lg text-xs font-bold">Tutup</button>
                         </div>
@@ -3864,6 +3898,41 @@ service cloud.firestore {
         };
 
         // ==================== DBR, KELOLA RUANGAN, & QR ====================
+        let dbrRoomSearchTimer = null;
+        window.debouncedDbrRoomSearch = function() {
+            clearTimeout(dbrRoomSearchTimer);
+            dbrRoomSearchTimer = setTimeout(renderDbrRoomsGrid, 180);
+        };
+
+        window.resetDbrRoomFilters = function() {
+            const searchEl = document.getElementById("dbr-room-search");
+            const kodeEl = document.getElementById("dbr-room-kode-filter");
+            const sortEl = document.getElementById("dbr-room-sort");
+            if (searchEl) searchEl.value = "";
+            if (kodeEl) kodeEl.value = "ALL";
+            if (sortEl) sortEl.value = "name_asc";
+            renderDbrRoomsGrid();
+        };
+
+        function populateDbrRoomKodeFilterOptions() {
+            const sel = document.getElementById("dbr-room-kode-filter");
+            if (!sel) return;
+            const prevVal = sel.value || "ALL";
+            const kodeMap = new Map();
+            (window.appState.bmnList || []).forEach(b => {
+                if (b.jenis_daftar === "DBR" && b.lokasi && b.kode_barang) {
+                    const k = String(b.kode_barang).trim();
+                    if (!kodeMap.has(k)) kodeMap.set(k, b.nama_barang || "");
+                }
+            });
+            sel.innerHTML = `<option value="ALL">Filter Kode Barang: Semua (${kodeMap.size})</option>` +
+                Array.from(kodeMap.entries())
+                    .sort((a, b) => a[0].localeCompare(b[0]))
+                    .map(([k, nama]) => `<option value="${escapeHtml(k)}">${escapeHtml(k)} - ${escapeHtml(nama)}</option>`)
+                    .join("");
+            sel.value = kodeMap.has(prevVal) ? prevVal : "ALL";
+        }
+
         function getAllUniqueRooms() {
             const map = new Map();
             (window.appState.rooms || []).forEach(r => {
@@ -3880,13 +3949,74 @@ service cloud.firestore {
         function renderDbrRoomsGrid() {
             const grid = document.getElementById("dbr-rooms-grid");
             if (!grid) return;
-            const rooms = getAllUniqueRooms();
-            if (rooms.length === 0) {
-                grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-xs">Belum ada ruangan terdaftar. Klik <strong>Tambah / Kelola Ruangan</strong>.</div>`;
+
+            populateDbrRoomKodeFilterOptions();
+
+            const q = (document.getElementById("dbr-room-search")?.value || "").trim().toLowerCase();
+            const kodeFilter = document.getElementById("dbr-room-kode-filter")?.value || "ALL";
+            const sortBy = document.getElementById("dbr-room-sort")?.value || "name_asc";
+
+            const resetBtn = document.getElementById("dbr-room-reset-btn");
+            if (resetBtn) {
+                const isFiltered = Boolean(q) || kodeFilter !== "ALL" || sortBy !== "name_asc";
+                resetBtn.classList.toggle("hidden", !isFiltered);
+            }
+
+            // Kelompokkan aset DBR per ruangan sekaligus kumpulkan daftar kode barangnya
+            const roomAssetsMap = new Map();
+            (window.appState.bmnList || []).forEach(b => {
+                if (b.jenis_daftar === "DBR" && b.lokasi) {
+                    if (!roomAssetsMap.has(b.lokasi)) roomAssetsMap.set(b.lokasi, []);
+                    roomAssetsMap.get(b.lokasi).push(b);
+                }
+            });
+
+            const allRooms = getAllUniqueRooms().map(r => {
+                const assets = roomAssetsMap.get(r.name) || [];
+                const uniqueKodes = Array.from(new Set(assets.map(a => String(a.kode_barang || "").trim()).filter(Boolean))).sort();
+                return {
+                    ...r,
+                    assets,
+                    count: assets.length,
+                    uniqueKodes,
+                    minKode: uniqueKodes.length > 0 ? uniqueKodes[0] : "\uffff",
+                    maxKode: uniqueKodes.length > 0 ? uniqueKodes[uniqueKodes.length - 1] : ""
+                };
+            });
+
+            let filtered = allRooms.filter(r => {
+                if (kodeFilter !== "ALL" && !r.uniqueKodes.includes(kodeFilter)) return false;
+                if (q) {
+                    const assetHaystack = r.assets.map(a => `${a.kode_barang} ${a.nama_barang} ${a.merk || ""} ${a.serial_number || ""}`).join(" ");
+                    const roomHaystack = `${r.code || ""} ${r.name} ${r.pj || ""} ${assetHaystack}`.toLowerCase();
+                    if (!roomHaystack.includes(q)) return false;
+                }
+                return true;
+            });
+
+            filtered.sort((a, b) => {
+                if (sortBy === "name_desc") return b.name.localeCompare(a.name);
+                if (sortBy === "count_desc") return b.count - a.count || a.name.localeCompare(b.name);
+                if (sortBy === "count_asc") return a.count - b.count || a.name.localeCompare(b.name);
+                if (sortBy === "kode_barang_asc") return a.minKode.localeCompare(b.minKode) || a.name.localeCompare(b.name);
+                if (sortBy === "kode_barang_desc") return b.maxKode.localeCompare(a.maxKode) || a.name.localeCompare(b.name);
+                return a.name.localeCompare(b.name);
+            });
+
+            const summaryEl = document.getElementById("dbr-rooms-summary-info");
+            if (summaryEl) {
+                summaryEl.textContent = `Menampilkan ${filtered.length} dari ${allRooms.length} ruangan`;
+            }
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-xs">${allRooms.length === 0 ? "Belum ada ruangan terdaftar. Klik <strong>Tambah / Kelola Ruangan</strong>." : "Tidak ada ruangan yang cocok dengan kata kunci atau filter kode barang."}</div>`;
                 return;
             }
-            grid.innerHTML = rooms.map(r => {
-                const count = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === r.name).length;
+
+            grid.innerHTML = filtered.map(r => {
+                const kodePreview = r.uniqueKodes.slice(0, 3).map(k => `<span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-[10px] text-slate-600">${escapeHtml(k)}</span>`).join("");
+                const extraKode = r.uniqueKodes.length > 3 ? `<span class="text-[10px] text-slate-400 font-semibold">+${r.uniqueKodes.length - 3} kode</span>` : "";
+
                 return `
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between gap-4 text-xs">
                         <div>
@@ -3895,9 +4025,10 @@ service cloud.firestore {
                                     ${r.code ? `<span class="inline-block px-2 py-0.5 mb-1 rounded bg-slate-100 border border-slate-200 font-mono text-[10px] font-bold text-slate-700">${escapeHtml(r.code)}</span>` : ""}
                                     <h3 class="font-extrabold text-sm text-navy-900">${escapeHtml(r.name)}</h3>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-full bg-navy-900 text-amber-300 font-bold text-[10px] shrink-0">${count} Unit</span>
+                                <span class="px-2.5 py-1 rounded-full bg-navy-900 text-amber-300 font-bold text-[10px] shrink-0">${r.count} Unit</span>
                             </div>
                             <p class="text-slate-500 mt-1">PJ: <strong class="text-slate-700">${escapeHtml(r.pj || "-")}</strong></p>
+                            ${r.uniqueKodes.length > 0 ? `<div class="flex flex-wrap items-center gap-1 mt-2.5">${kodePreview}${extraKode}</div>` : ""}
                         </div>
                         <div class="grid grid-cols-2 gap-1.5 pt-3 border-t border-slate-100">
                             <button type="button" onclick="openInlineAdminDbr('${escapeHtml(r.name)}')" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-navy-900 font-bold rounded-lg">Lihat List DBR</button>
@@ -3914,10 +4045,36 @@ service cloud.firestore {
             window.activeAdminInlineRoom = roomName;
             const panel = document.getElementById("admin-inline-dbr-panel");
             document.getElementById("inline-dbr-title").textContent = roomName;
-            const items = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === roomName);
+            const searchEl = document.getElementById("inline-dbr-search");
+            const sortEl = document.getElementById("inline-dbr-sort");
+            if (searchEl) searchEl.value = "";
+            if (sortEl) sortEl.value = "kode_asc";
+            renderInlineAdminDbrTable();
+            panel.classList.remove("hidden");
+            panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        };
+
+        window.renderInlineAdminDbrTable = function() {
+            const roomName = window.activeAdminInlineRoom;
+            if (!roomName) return;
+            const q = (document.getElementById("inline-dbr-search")?.value || "").trim().toLowerCase();
+            const sortBy = document.getElementById("inline-dbr-sort")?.value || "kode_asc";
+
+            let items = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === roomName);
+            if (q) {
+                items = items.filter(b => `${b.kode_barang} ${b.nup} ${b.nama_barang} ${b.merk || ""} ${b.serial_number || ""} ${b.pemegang || ""}`.toLowerCase().includes(q));
+            }
+
+            items.sort((a, b) => {
+                if (sortBy === "nama_asc") return String(a.nama_barang).localeCompare(String(b.nama_barang)) || (Number(a.nup) - Number(b.nup));
+                if (sortBy === "tgl_desc") return normalizeDateToISO(b.tgl_perolehan).localeCompare(normalizeDateToISO(a.tgl_perolehan));
+                const cmpKode = String(a.kode_barang).localeCompare(String(b.kode_barang));
+                return cmpKode !== 0 ? cmpKode : (Number(a.nup) || 0) - (Number(b.nup) || 0);
+            });
+
             const tbody = document.getElementById("inline-dbr-tbody");
             tbody.innerHTML = items.length === 0
-                ? `<tr><td colspan="9" class="py-6 text-center text-slate-400">Belum ada barang di ruangan ini.</td></tr>`
+                ? `<tr><td colspan="9" class="py-6 text-center text-slate-400">Tidak ada barang DBR yang sesuai pada ruangan ini.</td></tr>`
                 : items.map((b, i) => `
                     <tr>
                         <td class="py-2.5 px-4 font-bold">${i + 1}</td>
@@ -3931,8 +4088,6 @@ service cloud.firestore {
                         <td class="py-2.5 px-4 text-right"><button type="button" onclick="showAssetQrModal('${b.id}')" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold rounded-lg text-[11px]">QR</button></td>
                     </tr>
                 `).join("");
-            panel.classList.remove("hidden");
-            panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
         };
 
         let roomTempCheckedIds = new Set();
