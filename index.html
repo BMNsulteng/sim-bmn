@@ -1967,57 +1967,45 @@ service cloud.firestore {
             doc.text(`Palu, ${tglInfo.tanggalPanjang}`, 190, y, { align: "right" });
             y += 5.5;
 
-            doc.text("Sifat", 20, y);
-            doc.text(": Penting", 45, y);
-            y += 5.5;
-
             doc.text("Lampiran", 20, y);
-            doc.text(": 1 (Satu) Berkas", 45, y);
+            doc.text(": 1 (satu) berkas", 45, y);
             y += 5.5;
 
             doc.text("Hal", 20, y);
-            doc.setFont("helvetica", "bold");
-            doc.text(": Usulan Permohonan Pemeliharaan / Perbaikan BMN", 45, y);
-            doc.setFont("helvetica", "normal");
-            y += 10;
+            doc.text(": Permohonan Usulan Pemeliharaan / Perbaikan BMN", 45, y);
+            y += 11;
 
-            doc.text("Yth. Kepala LPP TVRI Stasiun Sulawesi Tengah", 20, y);
+            doc.text("Kepada Yth,", 20, y);
             y += 5;
-            doc.text("Cq. Tim Pengelola BMN / Pejabat Pembuat Komitmen (PPK)", 20, y);
+            doc.text("Kepala TVRI Stasiun Sulawesi Tengah", 20, y);
             y += 5;
-            doc.text("di -", 20, y);
+            doc.text("Di-", 20, y);
             y += 5;
-            doc.setFont("helvetica", "bold");
-            doc.text("Palu", 25, y);
-            doc.setFont("helvetica", "normal");
-            y += 9;
+            doc.text("Palu", 32, y);
+            y += 11;
 
-            const pembukaSurat = `Dengan hormat, dalam rangka menunjang kelancaran operasional kerja pada unit/ruangan ${t.room || "-"} di lingkungan ${FIXED_SATKER_NAME} (Kode Satker: ${FIXED_SATKER_CODE}), bersama ini kami mengajukan usulan pemeliharaan/perbaikan Barang Milik Negara (BMN) dengan rincian sebagai berikut:`;
+            doc.text("Dengan hormat,", 20, y);
+            y += 7;
+
+            const pembukaSurat = `Bersama ini kami mengajukan permohonan usulan pemeliharaan/perbaikan Barang Milik Negara (BMN) pada ruangan ${t.room || "-"} guna mendukung kelancaran pelaksanaan tugas perkantoran di lingkungan ${FIXED_SATKER_NAME} dengan rincian sebagai berikut:`;
             const pembukaLines = doc.splitTextToSize(pembukaSurat, 170);
             doc.text(pembukaLines, 20, y);
             y += (pembukaLines.length * 5) + 4;
 
             const metaRows = [
                 ["Lokasi Ruangan", `: ${t.room || "-"}`],
-                ["Nama Pelapor / Pengusul", `: ${t.pelapor || "-"}`],
-                ["Tanggal Laporan", `: ${t.tanggal || "-"}`],
+                ["Nama Pelapor", `: ${t.pelapor || "-"}`],
                 ["Kondisi Usulan", `: ${t.kondisi_usulan || "-"}`],
-                ["Status Verifikasi", `: ${t.status || "Menunggu"}`]
+                ["Uraian Keluhan", `: ${t.keluhan || "-"}`]
             ];
             metaRows.forEach(([lbl, val]) => {
-                doc.setFont("helvetica", "bold");
-                doc.text(lbl, 24, y);
                 doc.setFont("helvetica", "normal");
-                doc.text(val, 72, y);
-                y += 5;
+                doc.text(lbl, 20, y);
+                const valLines = doc.splitTextToSize(val, 134);
+                doc.text(valLines, 56, y);
+                y += Math.max(5, valLines.length * 4.8);
             });
-
-            doc.setFont("helvetica", "bold");
-            doc.text("Uraian Kerusakan / Keluhan:", 24, y + 1);
-            doc.setFont("helvetica", "normal");
-            const keluhanLines = doc.splitTextToSize(t.keluhan || "-", 166);
-            doc.text(keluhanLines, 24, y + 6);
-            y += 6 + (keluhanLines.length * 4.8) + 4;
+            y += 3;
 
             const totalEst = (t.items || []).reduce((s, x) => s + (Number(x.estimasi_biaya) || 0), 0);
             const totalApp = (t.items || []).reduce((s, x) => s + (Number(x.nilai_disetujui) || 0), 0);
@@ -2025,57 +2013,56 @@ service cloud.firestore {
             doc.autoTable({
                 startY: y,
                 margin: { left: 20, right: 20 },
-                head: [["No", "Kode Barang", "NUP", "Nama Barang & Merk", "Estimasi Biaya (Rp)", "Nilai Disetujui (Rp)"]],
-                body: (t.items || []).map((it, idx) => [
-                    idx + 1,
-                    it.kode_barang || "-",
-                    it.nup || "-",
-                    `${it.nama_barang || "-"} (${it.merk || "-"})`,
-                    formatRupiah(it.estimasi_biaya || 0),
-                    formatRupiah(it.nilai_disetujui || 0)
-                ]).concat([[
-                    { content: "TOTAL BIAYA PEMELIHARAAN", colSpan: 4, styles: { halign: "right", fontStyle: "bold" } },
-                    { content: formatRupiah(totalEst), styles: { fontStyle: "bold" } },
-                    { content: formatRupiah(totalApp), styles: { fontStyle: "bold" } }
+                head: [["Uraian", "Kuantitas", "Satuan (Estimasi)", "Total Nilai (Disetujui)"]],
+                body: (t.items || []).map((it) => {
+                    const est = Number(it.estimasi_biaya) || 0;
+                    const app = Number(it.nilai_disetujui) || 0;
+                    const uraianLabel = `${it.nama_barang || "-"}${it.merk && it.merk !== "-" ? ` (${it.merk})` : ""}\nKode: ${it.kode_barang || "-"} • NUP: ${it.nup || "-"}`;
+                    return [
+                        uraianLabel,
+                        "1 Unit",
+                        est > 0 ? est.toLocaleString("id-ID") : "-",
+                        app > 0 ? app.toLocaleString("id-ID") : (est > 0 ? est.toLocaleString("id-ID") : "-")
+                    ];
+                }).concat([[
+                    { content: "Jumlah Total", colSpan: 2, styles: { halign: "center", fontStyle: "bold" } },
+                    { content: totalEst > 0 ? totalEst.toLocaleString("id-ID") : "-", styles: { halign: "right", fontStyle: "bold" } },
+                    { content: (totalApp > 0 ? totalApp : totalEst) > 0 ? (totalApp > 0 ? totalApp : totalEst).toLocaleString("id-ID") : "-", styles: { halign: "right", fontStyle: "bold" } }
                 ]]),
                 theme: "grid",
-                styles: { fontSize: 8.5, cellPadding: 2.5, textColor: [15, 23, 42], lineColor: [60, 60, 60], lineWidth: 0.25 },
-                headStyles: { fillColor: [9, 23, 46], textColor: [255, 255, 255], fontStyle: "bold", halign: "center" },
+                styles: { fontSize: 9, cellPadding: 2.5, textColor: [15, 23, 42], lineColor: [60, 60, 60], lineWidth: 0.25 },
+                headStyles: { fillColor: [122, 162, 204], textColor: [15, 23, 42], fontStyle: "bold", halign: "center" },
                 columnStyles: {
-                    0: { cellWidth: 10, halign: "center" },
-                    1: { cellWidth: 26, halign: "center" },
-                    2: { cellWidth: 14, halign: "center" },
-                    3: { cellWidth: 52 },
-                    4: { cellWidth: 34, halign: "right" },
-                    5: { cellWidth: 34, halign: "right" }
+                    0: { cellWidth: 82, halign: "left" },
+                    1: { cellWidth: 24, halign: "center" },
+                    2: { cellWidth: 32, halign: "right" },
+                    3: { cellWidth: 32, halign: "right" }
                 }
             });
 
-            let afterTableY = (doc.lastAutoTable?.finalY || y + 30) + 6;
+            let afterTableY = (doc.lastAutoTable?.finalY || y + 30) + 7;
             if (afterTableY > 235) {
                 doc.addPage();
                 afterTableY = 25;
             }
 
-            const penutupSurat = "Demikian surat permohonan usulan pemeliharaan BMN ini kami sampaikan. Atas perhatian dan persetujuan Bapak/Ibu diucapkan terima kasih.";
+            const penutupSurat = "Demikian permohonan kami, atas kebijaksanaan Bapak kami sampaikan terima kasih.";
             const penutupLines = doc.splitTextToSize(penutupSurat, 170);
-            doc.setFontSize(9.5);
+            doc.setFontSize(10);
             doc.text(penutupLines, 20, afterTableY);
 
-            // Hanya Tanda Tangan Pelapor / Pengusul
-            const sigY = afterTableY + (penutupLines.length * 5) + 10;
-            doc.text("Hormat kami,", 152, sigY, { align: "center" });
-            doc.text("Pelapor / Pengusul,", 152, sigY + 5, { align: "center" });
+            // Hanya teks "Hormat kami," dan tanda tangan / nama pelapor tanpa jabatan
+            const sigY = afterTableY + (penutupLines.length * 5) + 12;
+            doc.text("Hormat kami,", 130, sigY);
 
             if (t.pelapor_sig) {
                 try {
-                    doc.addImage(t.pelapor_sig, "PNG", 130, sigY + 7, 44, 17);
+                    doc.addImage(t.pelapor_sig, "PNG", 125, sigY + 2, 46, 18);
                 } catch (err) {}
             }
 
-            doc.setFont("helvetica", "bold");
-            doc.text(String(t.pelapor || "( ............................ )"), 152, sigY + 26, { align: "center" });
             doc.setFont("helvetica", "normal");
+            doc.text(String(t.pelapor || "( ............................ )"), 130, sigY + 25);
 
             doc.save(`Surat_Usulan_Pemeliharaan_${t.id}.pdf`);
             showToast(`Surat usulan pemeliharaan ${t.id} berhasil dicetak ke PDF.`, "success");
