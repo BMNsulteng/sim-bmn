@@ -1022,6 +1022,10 @@
                 </div>
                 <div id="qr-canvas-box" class="mx-auto w-44 h-44 p-2 bg-white border-2 border-slate-200 rounded-2xl flex items-center justify-center"></div>
                 <div class="flex flex-col gap-2">
+                    <button id="qr-print-plakat-btn" type="button" class="hidden w-full py-2.5 bg-navy-900 hover:bg-navy-800 text-amber-300 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>Cetak Plakat QR Pintu (PDF)</span>
+                    </button>
                     <button id="qr-simulate-btn" type="button" class="hidden w-full py-2.5 bg-amber-400 hover:bg-amber-300 text-navy-950 font-bold rounded-xl text-xs">
                         Simulasikan Scan QR Ruangan Ini
                     </button>
@@ -1031,263 +1035,181 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL PREVIEW FOTO BARANG BMN ==================== -->
-    <div id="photo-preview-modal" class="fixed inset-0 bg-slate-950/75 z-[70] hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+    <!-- ==================== MODAL QUICK ACCESS SCAN QR BARANG (DASHBOARD) ==================== -->
+    <div id="dash-quick-qr-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
             <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
-                <div>
-                    <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Pratinjau Foto Fisik BMN</div>
-                    <h3 id="photo-preview-title" class="font-extrabold text-sm">Foto Barang</h3>
-                </div>
-                <button type="button" onclick="document.getElementById('photo-preview-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
+                <h3 class="font-extrabold text-sm flex items-center gap-2">
+                    <i data-lucide="qr-code" class="w-4 h-4 text-amber-400"></i>
+                    <span>Quick Access Scan QR & Mutasi Ruangan Barang</span>
+                </h3>
+                <button type="button" onclick="closeDashboardQuickQrModal()" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
             </div>
-            <div class="p-5 space-y-4 text-center">
-                <div id="photo-preview-meta" class="text-xs text-slate-600 font-mono"></div>
-                <div class="bg-slate-100 rounded-xl border border-slate-200 p-2 flex items-center justify-center min-h-[240px]">
-                    <img id="photo-preview-img" src="" alt="Foto Barang BMN" class="max-h-[60vh] w-auto rounded-lg object-contain">
+            <div class="p-5 space-y-4 text-xs max-h-[84vh] overflow-y-auto">
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-bold text-slate-700">Pindai QR Label Barang atau Masukkan Manual</span>
+                        <button type="button" id="dash-qr-toggle-cam-btn" onclick="toggleDashboardQrCamera()" class="px-3 py-1.5 bg-navy-900 text-amber-300 font-bold rounded-lg text-[11px] flex items-center gap-1.5">
+                            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                            <span>Buka Kamera Scanner</span>
+                        </button>
+                    </div>
+                    <div id="dash-qr-reader" class="hidden rounded-xl overflow-hidden border border-slate-300 bg-slate-950"></div>
+                    <div class="flex gap-2">
+                        <input id="dash-qr-manual-input" type="text" placeholder="Ketik KodeSatker*KodeBarang*NUP atau #NoRegister atau Kode-NUP" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 font-mono">
+                        <button type="button" onclick="lookupDashboardQuickQr(document.getElementById('dash-qr-manual-input').value)" class="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-navy-950 font-extrabold rounded-xl">Cari Aset</button>
+                    </div>
                 </div>
-                <button type="button" onclick="document.getElementById('photo-preview-modal').classList.add('hidden')" class="w-full py-2.5 bg-navy-900 hover:bg-navy-800 text-white font-bold rounded-xl text-xs">Tutup Pratinjau</button>
+
+                <div id="dash-qr-asset-result" class="hidden space-y-4 pt-3 border-t border-slate-200">
+                    <div id="dash-qr-asset-card" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5"></div>
+                    <form onsubmit="handleQuickMoveAssetRoom(event)" class="p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-3">
+                        <div class="font-extrabold text-navy-900">Pindahkan Lokasi Ruangan / Pemegang Instan</div>
+                        <input type="hidden" id="dash-qr-move-asset-id">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Kategori Daftar</label>
+                                <select id="dash-qr-move-kategori" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                                    <option value="DBR">DBR (Dalam Ruangan)</option>
+                                    <option value="DBL">DBL (Luar Ruangan)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Ruangan DBR Tujuan</label>
+                                <select id="dash-qr-move-room" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Pemegang / Pengguna (Opsional)</label>
+                            <input id="dash-qr-move-pemegang" type="text" placeholder="Kosongkan jika tidak mengubah pemegang" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="submit" class="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white font-bold rounded-xl">Simpan Pemindahan Ruangan</button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
 
     <!-- ==================== MODAL RIWAYAT PEMELIHARAAN PER ASET ==================== -->
-    <div id="asset-maintenance-history-modal" class="fixed inset-0 bg-slate-950/75 z-[75] hidden flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
-            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-amber-400">
-                <div>
-                    <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Riwayat Pemeliharaan & Kondisi Aset</div>
-                    <h3 id="amh-modal-title" class="font-extrabold text-sm">Detail Riwayat Barang</h3>
-                </div>
+    <div id="asset-maintenance-history-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 id="amh-modal-title" class="font-extrabold text-sm">Riwayat Pemeliharaan Aset</h3>
                 <button type="button" onclick="document.getElementById('asset-maintenance-history-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
             </div>
-            <div class="p-5 space-y-4 text-xs max-h-[82vh] overflow-y-auto">
-                <div id="amh-asset-summary" class="grid grid-cols-2 gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px]"></div>
-                <div class="flex items-center justify-between">
-                    <span class="font-extrabold text-navy-900">Catatan Tiket Pemeliharaan</span>
-                    <span id="amh-total-badge" class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold text-[11px]">0 Riwayat</span>
+            <div class="p-5 space-y-3 text-xs max-h-[80vh] overflow-y-auto">
+                <div id="amh-asset-summary" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"></div>
+                <div id="amh-history-list" class="space-y-2.5"></div>
+                <div class="flex justify-end pt-2">
+                    <button type="button" onclick="document.getElementById('asset-maintenance-history-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Tutup</button>
                 </div>
-                <div id="amh-history-list" class="space-y-2"></div>
-                <button type="button" onclick="document.getElementById('asset-maintenance-history-modal').classList.add('hidden')" class="w-full py-2.5 bg-navy-900 hover:bg-navy-800 text-white font-bold rounded-xl">Tutup</button>
             </div>
         </div>
     </div>
 
-    <!-- ==================== MODAL LAPOR PEMELIHARAAN (PORTAL RUANGAN) ==================== -->
-    <div id="public-action-modal" class="fixed inset-0 bg-slate-950/75 z-[60] hidden flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
-            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-amber-400">
-                <div>
-                    <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Usulan Pemeliharaan BMN</div>
-                    <h3 id="act-modal-room" class="font-extrabold text-sm">Ruangan</h3>
-                </div>
-                <button type="button" onclick="document.getElementById('public-action-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
+    <!-- ==================== MODAL LAPOR PEMELIHARAAN PORTAL RUANGAN ==================== -->
+    <div id="public-action-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 class="font-extrabold text-sm">Usulan Pemeliharaan Barang Ruangan</h3>
+                <button type="button" onclick="closePublicMaintenanceModal()" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
             </div>
-            <form onsubmit="handleSubmitPublicReport(event)" class="p-5 space-y-4 text-xs max-h-[82vh] overflow-y-auto">
+            <form onsubmit="submitPublicMaintenanceReport(event)" class="p-5 space-y-4 text-xs max-h-[84vh] overflow-y-auto">
                 <div class="space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="font-extrabold text-navy-900">Barang Ter-scan (<span id="act-scanned-count">0</span> Unit)</span>
-                        <button type="button" onclick="openQrLabelScannerModal()" class="px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-navy-950 font-bold rounded-lg text-[11px]">+ Scan QR Barang Lain</button>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-bold text-slate-700">1. Pindai QR Barang atau Pilih dari Daftar Ruangan</span>
+                        <button type="button" onclick="togglePublicQrCamera()" class="px-3 py-1.5 bg-navy-900 text-amber-300 font-bold rounded-lg text-[11px] flex items-center gap-1.5">
+                            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                            <span>Scan Kamera QR</span>
+                        </button>
                     </div>
-                    <div id="act-scanned-items-list" class="space-y-1.5"></div>
+                    <div id="pub-qr-reader" class="hidden rounded-xl overflow-hidden border border-slate-300 bg-slate-950"></div>
+                    <div class="flex gap-2">
+                        <select id="pub-room-item-select" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+                        <button type="button" onclick="addPublicSelectedAssetFromDropdown()" class="px-3.5 py-2 bg-amber-400 text-navy-950 font-bold rounded-xl">+ Tambah</button>
+                    </div>
+                    <div id="pub-scanned-items-list" class="space-y-1.5"></div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Nama Pelapor / Pegawai *</label>
-                        <input id="act-pelapor" type="text" required placeholder="Nama lengkap pelapor" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                        <label class="block font-bold text-slate-700 mb-1">Nama Pelapor *</label>
+                        <input id="pub-pelapor-nama" type="text" required placeholder="Nama Pegawai Pelapor" class="w-full px-3 py-2 rounded-xl border border-slate-300">
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Usulan Status Kondisi *</label>
-                        <select id="act-kondisi" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
-                            <option value="Perlu Pemeliharaan Rutin">Perlu Pemeliharaan Rutin</option>
-                            <option value="Rusak Ringan">Rusak Ringan</option>
+                        <label class="block font-bold text-slate-700 mb-1">Usulan Kondisi Barang *</label>
+                        <select id="pub-kondisi-usulan" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                            <option value="Rusak Ringan">Rusak Ringan (Perlu Perbaikan)</option>
                             <option value="Rusak Berat">Rusak Berat</option>
-                            <option value="Hilang">Hilang</option>
+                            <option value="Baik">Baik (Pemeliharaan Rutin)</option>
                         </select>
                     </div>
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">Uraian Kerusakan / Keluhan *</label>
-                    <textarea id="act-keluhan" rows="3" required placeholder="Jelaskan kendala atau kebutuhan pemeliharaan barang..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+                    <textarea id="pub-keluhan-text" rows="3" required placeholder="Jelaskan kendala atau kerusakan pada barang..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
                 </div>
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                    <button type="button" onclick="document.getElementById('public-action-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Batal</button>
+                    <button type="button" onclick="closePublicMaintenanceModal()" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Batal</button>
                     <button type="submit" class="px-5 py-2 bg-navy-900 text-white font-bold rounded-xl">Kirim Usulan Pemeliharaan</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- ==================== MODAL SCANNER QR LABEL BARANG ==================== -->
-    <div id="qr-label-scanner-modal" class="fixed inset-0 bg-slate-950/80 z-[70] hidden flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
-            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
-                <h3 class="font-extrabold text-xs uppercase tracking-wider text-amber-300">Pindai Stiker QR Label Barang</h3>
-                <button type="button" onclick="closeQrLabelScannerModal()" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
+    <!-- ==================== MODAL PRATINJAU FOTO FISIK BARANG ==================== -->
+    <div id="photo-preview-modal" class="fixed inset-0 bg-slate-900/75 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-navy-900 text-white px-5 py-3 flex items-center justify-between">
+                <h3 id="photo-preview-title" class="font-extrabold text-xs">Foto Fisik Barang BMN</h3>
+                <button type="button" onclick="document.getElementById('photo-preview-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
             </div>
-            <div class="p-5 space-y-3 text-xs">
-                <div id="qr-reader-container" class="w-full min-h-[200px] bg-slate-900 rounded-xl overflow-hidden flex items-center justify-center text-slate-400"></div>
-                <form onsubmit="handleQrCodeStringSubmit(event)" class="space-y-1.5">
-                    <label class="block font-bold text-slate-700">Atau Ketik Kode QR / No. Register Manual</label>
-                    <div class="flex gap-2">
-                        <input id="qr-scanner-raw-input" type="text" placeholder="117011800700231000KD*Kode*NUP atau #NoRegister" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 font-mono">
-                        <button type="submit" class="px-4 py-2 bg-navy-900 text-white font-bold rounded-xl">Pilih</button>
-                    </div>
-                </form>
-                <div id="qr-unregistered-reg-box" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
-                    <div class="font-bold text-amber-950">No. Register <span id="qr-pending-reg-code" class="font-mono"></span> belum tertaut. Pilih barang di ruangan ini untuk menautkannya:</div>
-                    <select id="qr-link-asset-select" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white"></select>
-                    <button type="button" onclick="confirmLinkRegisterToAsset()" class="w-full py-2 bg-amber-400 hover:bg-amber-300 text-navy-950 font-bold rounded-lg">Tautkan & Tambahkan ke Laporan</button>
-                </div>
-                <button type="button" onclick="closeQrLabelScannerModal()" class="w-full py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Tutup Scanner</button>
+            <div class="p-4 text-center space-y-3">
+                <img id="photo-preview-full-img" src="" alt="Foto BMN" class="max-h-[65vh] mx-auto rounded-xl border border-slate-200 object-contain">
+                <p id="photo-preview-caption" class="text-xs text-slate-600 font-medium"></p>
             </div>
         </div>
     </div>
 
-    <!-- ==================== MODAL QUICK ACCESS SCAN QR & PINDAH RUANGAN (DASHBOARD) ==================== -->
-    <div id="dashboard-quick-qr-modal" class="fixed inset-0 bg-slate-950/75 z-[75] hidden flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
-            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-amber-400">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="qr-code" class="w-4 h-4 text-amber-400"></i>
-                    <h3 class="font-extrabold text-xs uppercase tracking-wider text-amber-300">Quick Access Scan QR & Mutasi Ruangan BMN</h3>
-                </div>
-                <button type="button" onclick="closeDashboardQuickQrModal()" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
-            </div>
-            <div class="p-5 space-y-4 text-xs max-h-[85vh] overflow-y-auto">
-                <!-- Area Kamera & Input QR -->
-                <div id="dash-qr-scanner-section" class="space-y-3">
-                    <div id="dash-qr-reader-container" class="w-full min-h-[200px] bg-slate-900 rounded-xl overflow-hidden flex items-center justify-center text-slate-400"></div>
-                    <form onsubmit="handleDashboardQuickQrSubmit(event)" class="space-y-1.5">
-                        <label class="block font-bold text-slate-700">Input Manual / Barcode Scanner (KodeSatker*KodeBarang*NUP atau #NoRegister)</label>
-                        <div class="flex gap-2">
-                            <input id="dash-qr-raw-input" type="text" placeholder="Contoh: 117011800700231000KD*3060101004*1 atau #30601010040001" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 font-mono">
-                            <button type="submit" class="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white font-bold rounded-xl">Cek Aset</button>
-                        </div>
-                    </form>
-                </div>
-
-                <!-- Hasil Identitas Barang & Form Pemindahan Cepat -->
-                <div id="dash-qr-result-card" class="hidden space-y-4">
-                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                        <div class="flex items-start justify-between gap-3">
-                            <div class="flex items-center gap-3">
-                                <img id="dash-qr-asset-foto" src="" alt="Foto Barang" class="hidden w-14 h-14 rounded-xl object-cover border border-slate-300 shrink-0">
-                                <div>
-                                    <span id="dash-qr-asset-kategori" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-blue-100 text-blue-800">DBR</span>
-                                    <h4 id="dash-qr-asset-nama" class="font-extrabold text-sm text-navy-900 mt-1">Nama Barang</h4>
-                                    <div id="dash-qr-asset-merk" class="text-[11px] text-slate-500">Merk / Tipe</div>
-                                </div>
-                            </div>
-                            <button type="button" onclick="resetDashboardQuickQrScan()" class="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold rounded-lg text-[11px] shrink-0">
-                                Scan Ulang
-                            </button>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-200 text-[11px]">
-                            <div>
-                                <span class="text-slate-400 block">Kode Barang & NUP</span>
-                                <strong id="dash-qr-asset-kode-nup" class="font-mono text-navy-900">-</strong>
-                            </div>
-                            <div>
-                                <span class="text-slate-400 block">No. Register / Serial Number</span>
-                                <strong id="dash-qr-asset-reg-sn" class="font-mono text-navy-900">-</strong>
-                            </div>
-                            <div>
-                                <span class="text-slate-400 block">Tgl Perolehan & Kondisi</span>
-                                <strong id="dash-qr-asset-tgl-kondisi" class="text-navy-900">-</strong>
-                            </div>
-                            <div>
-                                <span class="text-slate-400 block">Pemegang Saat Ini</span>
-                                <strong id="dash-qr-asset-pemegang" class="text-navy-900">-</strong>
-                            </div>
-                            <div class="col-span-2 p-2.5 rounded-xl bg-white border border-slate-200">
-                                <span class="text-slate-400 block text-[10px] uppercase font-bold">Lokasi Ruangan Saat Ini</span>
-                                <strong id="dash-qr-asset-lokasi" class="text-navy-900 text-xs">-</strong>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Form Pindah Ruangan Cepat -->
-                    <form onsubmit="handleQuickMoveAssetRoom(event)" class="p-4 rounded-2xl bg-amber-50/80 border border-amber-300 space-y-3">
-                        <div class="font-extrabold text-navy-900 flex items-center gap-1.5">
-                            <i data-lucide="arrow-right-left" class="w-4 h-4 text-amber-600"></i>
-                            <span>Pindahkan Barang ke Ruangan Lain (Cepat)</span>
-                        </div>
-                        <input type="hidden" id="dash-qr-move-asset-id">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">Kategori Daftar Tujuan</label>
-                                <select id="dash-qr-move-kategori" onchange="toggleQuickMoveRoomSelect()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
-                                    <option value="DBR">DBR (Dalam Ruangan)</option>
-                                    <option value="DBL">DBL (Luar Ruangan)</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">Ruangan Tujuan *</label>
-                                <select id="dash-qr-move-room" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold"></select>
-                            </div>
-                        </div>
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">Pemegang / Penanggung Jawab Baru (Opsional)</label>
-                            <input id="dash-qr-move-pemegang" list="dash-qr-pegawai-list" type="text" placeholder="Kosongkan jika pemegang tetap..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
-                            <datalist id="dash-qr-pegawai-list"></datalist>
-                        </div>
-                        <button type="submit" class="w-full py-2.5 bg-navy-900 hover:bg-navy-800 text-amber-300 font-extrabold rounded-xl shadow flex items-center justify-center gap-1.5">
-                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                            <span>Simpan Pemindahan Lokasi Barang</span>
-                        </button>
-                    </form>
-                </div>
-
-                <button type="button" onclick="closeDashboardQuickQrModal()" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl">Tutup</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== MODAL GANTI PASSWORD / PIN ADMIN ==================== -->
+    <!-- ==================== MODAL GANTI PIN ADMIN ==================== -->
     <div id="change-pin-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+        <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
             <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
-                <h3 class="font-extrabold text-sm flex items-center gap-2">
-                    <i data-lucide="key-round" class="w-4 h-4 text-amber-400"></i>
-                    <span>Ganti Password / PIN Admin</span>
-                </h3>
+                <h3 class="font-extrabold text-sm">Ganti Password / PIN Admin</h3>
                 <button type="button" onclick="document.getElementById('change-pin-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
             </div>
             <form onsubmit="handleChangeAdminPin(event)" class="p-5 space-y-3 text-xs">
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Password / PIN Lama *</label>
-                    <input id="pin-old-input" type="password" inputmode="numeric" required placeholder="Masukkan PIN Admin saat ini" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    <label class="block font-bold text-slate-700 mb-1">PIN Lama *</label>
+                    <input id="pin-old-input" type="password" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
                 </div>
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Password / PIN Baru (Min. 4 Karakter) *</label>
-                    <input id="pin-new-input" type="password" inputmode="numeric" minlength="4" required placeholder="Masukkan PIN baru" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    <label class="block font-bold text-slate-700 mb-1">PIN Baru *</label>
+                    <input id="pin-new-input" type="password" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
                 </div>
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Konfirmasi Password / PIN Baru *</label>
-                    <input id="pin-confirm-input" type="password" inputmode="numeric" minlength="4" required placeholder="Ulangi PIN baru" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    <label class="block font-bold text-slate-700 mb-1">Konfirmasi PIN Baru *</label>
+                    <input id="pin-confirm-input" type="password" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
                 </div>
-                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="document.getElementById('change-pin-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Batal</button>
-                    <button type="submit" class="px-5 py-2 bg-navy-900 text-white font-bold rounded-xl">Simpan Password Baru</button>
+                    <button type="submit" class="px-4 py-2 bg-navy-900 text-white font-bold rounded-xl">Simpan PIN</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- ==================== MODAL PANDUAN FIRESTORE RULES ==================== -->
-    <div id="firestore-rules-modal" class="fixed inset-0 bg-slate-900/60 z-[80] hidden flex items-center justify-center p-4">
+    <div id="firestore-rules-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
             <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
-                <h3 class="font-extrabold text-sm text-amber-300">Konfigurasi Izin Akses (Firestore Rules)</h3>
+                <h3 class="font-extrabold text-sm">Status & Panduan Keamanan Cloud Firestore</h3>
                 <button type="button" onclick="document.getElementById('firestore-rules-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
             </div>
             <div class="p-5 space-y-3 text-xs">
-                <p class="text-slate-700 leading-relaxed">
-                    Agar database cloud sinkron <em>real-time</em> di semua perangkat, buka <strong>Firebase Console &rarr; Firestore Database &rarr; Tab Rules</strong>, lalu tempel aturan berikut dan klik <strong>Publish</strong>:
-                </p>
-                <pre id="firestore-rules-snippet" class="p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[11px] overflow-x-auto select-all">rules_version = '2';
+                <p class="text-slate-600">Pastikan aturan keamanan (Security Rules) di Firebase Console mengizinkan pembacaan & penulisan terautentikasi pada jalur koleksi <code class="font-mono bg-slate-100 px-1 rounded">/artifacts/{appId}/public/data/...</code>:</p>
+                <pre id="firestore-rules-snippet" class="p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[11px] overflow-x-auto">rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /artifacts/{appId}/public/data/{document=**} {
@@ -1295,28 +1217,22 @@ service cloud.firestore {
     }
   }
 }</pre>
-                <p class="text-[11px] text-slate-500">
-                    Pastikan juga pada menu <strong>Authentication &rarr; Sign-in method</strong>, penyedia <strong>Anonymous</strong> berstatus <strong>Enabled</strong>.
-                </p>
-                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                    <button type="button" onclick="copyFirestoreRulesSnippet()" class="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-navy-950 font-bold rounded-xl">Salin Rules</button>
-                    <button type="button" onclick="document.getElementById('firestore-rules-modal').classList.add('hidden')" class="px-4 py-2 bg-navy-900 text-white font-bold rounded-xl">Tutup</button>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="copyFirestoreRulesSnippet()" class="px-3.5 py-2 bg-amber-400 text-navy-950 font-bold rounded-xl">Salin Rules</button>
+                    <button type="button" onclick="document.getElementById('firestore-rules-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Tutup</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- ==================== MODUL FIREBASE CLOUD FIRESTORE (TERTANAM LANGSUNG) ==================== -->
+    <!-- ==================== FIREBASE CLOUD SYNC MODULE ==================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // =========================================================================
-        // KONFIGURASI FIREBASE PROJECT
-        // =========================================================================
         const MANUAL_FIREBASE_CONFIG = {
-            apiKey: "AIzaSyClOjEFUsr-qvTIWf1J4V0DCb-z_4eczBM",
+           apiKey: "AIzaSyClOjEFUsr-qvTIWf1J4V0DCb-z_4eczBM",
             authDomain: "sim-bmn.firebaseapp.com",
             projectId: "sim-bmn",
             storageBucket: "sim-bmn.firebasestorage.app",
@@ -2150,7 +2066,7 @@ service cloud.firestore {
             doc.line(20, 28, 190, 28);
         }
 
-        function generateRoomQrDataUrl(roomName) {
+        function generateRoomQrDataUrl(roomName, withCenterLogo = false) {
             return new Promise((resolve) => {
                 if (typeof QRCode === "undefined") {
                     resolve(null);
@@ -2166,28 +2082,326 @@ service cloud.firestore {
 
                 new QRCode(tempDiv, {
                     text: roomUrl,
-                    width: 240,
-                    height: 240,
-                    correctLevel: QRCode.CorrectLevel.M
+                    width: 420,
+                    height: 420,
+                    colorDark: "#0b1f3f",
+                    colorLight: "#ffffff",
+                    correctLevel: withCenterLogo ? QRCode.CorrectLevel.H : QRCode.CorrectLevel.M
                 });
 
                 setTimeout(() => {
                     try {
-                        const canvas = tempDiv.querySelector("canvas");
-                        if (canvas) {
-                            resolve(canvas.toDataURL("image/png"));
-                        } else {
+                        const sourceCanvas = tempDiv.querySelector("canvas");
+                        if (!sourceCanvas) {
                             const img = tempDiv.querySelector("img");
                             resolve(img && img.src ? img.src : null);
+                            return;
                         }
+                        if (!withCenterLogo) {
+                            resolve(sourceCanvas.toDataURL("image/png"));
+                            return;
+                        }
+                        const out = document.createElement("canvas");
+                        out.width = sourceCanvas.width;
+                        out.height = sourceCanvas.height;
+                        const ctx = out.getContext("2d");
+                        ctx.drawImage(sourceCanvas, 0, 0);
+
+                        const cx = out.width / 2;
+                        const cy = out.height / 2;
+                        const padR = out.width * 0.135;
+
+                        ctx.fillStyle = "#ffffff";
+                        ctx.beginPath();
+                        if (typeof ctx.roundRect === "function") {
+                            ctx.roundRect(cx - padR, cy - padR * 0.72, padR * 2, padR * 1.44, 14);
+                        } else {
+                            ctx.rect(cx - padR, cy - padR * 0.72, padR * 2, padR * 1.44);
+                        }
+                        ctx.fill();
+
+                        ctx.fillStyle = "#0b1f3f";
+                        ctx.font = "900 32px Inter, Arial, sans-serif";
+                        ctx.textAlign = "right";
+                        ctx.textBaseline = "middle";
+                        ctx.fillText("TV", cx - 2, cy + 2);
+
+                        const circleR = out.width * 0.056;
+                        ctx.beginPath();
+                        ctx.arc(cx + circleR + 2, cy, circleR, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = "#ffffff";
+                        ctx.font = "900 26px Inter, Arial, sans-serif";
+                        ctx.textAlign = "center";
+                        ctx.fillText("RI", cx + circleR + 2, cy + 1.5);
+
+                        resolve(out.toDataURL("image/png"));
                     } catch (_) {
                         resolve(null);
                     } finally {
                         tempDiv.remove();
                     }
-                }, 60);
+                }, 75);
             });
         }
+
+        window.printRoomPlakatPdf = async function(roomName) {
+            if (!window.jspdf) {
+                showToast("Library PDF belum siap.", "error");
+                return;
+            }
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+            const roomObj = getAllUniqueRooms().find(r => r.name === roomName) || { code: "", name: roomName, pj: "-" };
+            const namaRuanganUpper = String(roomObj.name || roomName || "-").toUpperCase();
+            const kodeRuanganUpper = roomObj.code && String(roomObj.code).trim() !== ""
+                ? String(roomObj.code).trim().toUpperCase()
+                : "-";
+
+            const qrDataUrl = await generateRoomQrDataUrl(roomName, true);
+
+            const navy = [11, 31, 63];
+            const orange = [243, 112, 33];
+            const lightBg = [248, 250, 252];
+            const white = [255, 255, 255];
+
+            doc.setFillColor(...lightBg);
+            doc.rect(0, 0, 210, 297, "F");
+
+            doc.setFillColor(...orange);
+            doc.triangle(0, 0, 58, 0, 0, 48, "F");
+            doc.triangle(210, 0, 152, 0, 210, 48, "F");
+
+            doc.setDrawColor(...orange);
+            doc.setLineWidth(1.2);
+            doc.line(12, 10, 46, 10);
+            doc.line(12, 10, 12, 42);
+            doc.line(12, 42, 4, 52);
+            doc.line(4, 52, 4, 276);
+
+            doc.line(198, 10, 164, 10);
+            doc.line(198, 10, 198, 42);
+            doc.line(198, 42, 206, 52);
+            doc.line(206, 52, 206, 276);
+
+            doc.setTextColor(...navy);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(22);
+            doc.text("TV", 101, 21.5, { align: "right" });
+
+            doc.setFillColor(...navy);
+            doc.circle(109.5, 18.8, 7.2, "F");
+            doc.setTextColor(...white);
+            doc.setFontSize(16.5);
+            doc.text("RI", 109.5, 21.2, { align: "center" });
+
+            doc.setTextColor(...navy);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(9.5);
+            doc.text("LEMBAGA PENYIARAN PUBLIK", 105, 31.5, { align: "center" });
+            doc.text("TELEVISI REPUBLIK INDONESIA", 105, 36.2, { align: "center" });
+            doc.text("STASIUN SULAWESI TENGAH", 105, 40.9, { align: "center" });
+
+            doc.setFillColor(...orange);
+            doc.triangle(28, 46.5, 76, 46.5, 22, 66, "F");
+            doc.triangle(76, 46.5, 70, 66, 22, 66, "F");
+
+            doc.setDrawColor(...orange);
+            doc.setLineWidth(1.3);
+            doc.line(136, 46, 188, 46);
+            doc.line(22, 68.5, 72, 68.5);
+            doc.line(136, 68.5, 186, 68.5);
+
+            doc.setFillColor(...navy);
+            doc.triangle(30, 49, 188, 49, 21, 66.5, "F");
+            doc.triangle(188, 49, 179, 66.5, 21, 66.5, "F");
+
+            doc.triangle(73, 66.5, 137, 66.5, 78, 76.5, "F");
+            doc.triangle(137, 66.5, 132, 76.5, 78, 76.5, "F");
+
+            doc.setTextColor(...white);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(18.5);
+            doc.text("DAFTAR BARANG RUANGAN", 105, 60.5, { align: "center" });
+            doc.setFontSize(16.5);
+            doc.text("QR DBR", 105, 73.5, { align: "center" });
+
+            const cardX = 21;
+            const cardY = 82.5;
+            const cardW = 168;
+            const cardH = 44;
+
+            doc.setFillColor(...white);
+            doc.setDrawColor(...orange);
+            doc.setLineWidth(1.1);
+            doc.roundedRect(cardX, cardY, cardW, cardH, 4.5, 4.5, "FD");
+
+            doc.setDrawColor(...navy);
+            doc.setLineWidth(0.75);
+            doc.rect(31, cardY + 6.5, 9, 14);
+            doc.setFillColor(...navy);
+            doc.triangle(33.5, cardY + 6.5, 40, cardY + 5, 33.5, cardY + 21.5, "F");
+            doc.triangle(40, cardY + 5, 40, cardY + 20, 33.5, cardY + 21.5, "F");
+            doc.line(29, cardY + 20.5, 42, cardY + 20.5);
+
+            doc.setDrawColor(...navy);
+            doc.setLineWidth(0.75);
+            doc.roundedRect(29, cardY + 26.5, 13.5, 10, 1.5, 1.5, "S");
+            doc.rect(34.2, cardY + 24.3, 3, 2.5, "S");
+            doc.circle(33.2, cardY + 30.2, 1.3, "S");
+            doc.line(31, cardY + 34, 35.4, cardY + 34);
+            doc.line(37, cardY + 29.8, 40.8, cardY + 29.8);
+            doc.line(37, cardY + 32, 40.8, cardY + 32);
+            doc.line(37, cardY + 34.2, 40.8, cardY + 34.2);
+
+            const textStartX = 48.5;
+            const maxTextW = cardX + cardW - textStartX - 5;
+
+            doc.setTextColor(...navy);
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9.5);
+            doc.text("NAMA RUANGAN :", textStartX, cardY + 10.5);
+
+            doc.setFont("helvetica", "bold");
+            let roomFontSize = 16;
+            doc.setFontSize(roomFontSize);
+            while (doc.getTextWidth(namaRuanganUpper) > maxTextW && roomFontSize > 10.5) {
+                roomFontSize -= 0.5;
+                doc.setFontSize(roomFontSize);
+            }
+            const roomLines = doc.splitTextToSize(namaRuanganUpper, maxTextW);
+            doc.text(roomLines[0], textStartX, cardY + 17.5);
+
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9.5);
+            doc.text("KODE RUANGAN :", textStartX, cardY + 28.5);
+
+            doc.setFont("helvetica", "bold");
+            let codeFontSize = 15.5;
+            doc.setFontSize(codeFontSize);
+            while (doc.getTextWidth(kodeRuanganUpper) > maxTextW && codeFontSize > 10.5) {
+                codeFontSize -= 0.5;
+                doc.setFontSize(codeFontSize);
+            }
+            doc.text(kodeRuanganUpper, textStartX, cardY + 35.5);
+
+            doc.setTextColor(...navy);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(12);
+            doc.text("SCAN DISINI", 105, 136, { align: "center" });
+
+            const qrFrameX = 68;
+            const qrFrameY = 141;
+            const qrFrameW = 74;
+            const qrFrameH = 74;
+
+            doc.setFillColor(...white);
+            doc.setDrawColor(...navy);
+            doc.setLineWidth(1.4);
+            doc.roundedRect(qrFrameX, qrFrameY, qrFrameW, qrFrameH, 6, 6, "FD");
+
+            doc.setDrawColor(...orange);
+            doc.setLineWidth(1.3);
+            const inset = 3.2;
+            const arm = 12;
+            doc.line(qrFrameX + inset, qrFrameY + inset + arm, qrFrameX + inset, qrFrameY + inset + 2);
+            doc.line(qrFrameX + inset + 2, qrFrameY + inset, qrFrameX + inset + arm, qrFrameY + inset);
+            doc.line(qrFrameX + qrFrameW - inset - arm, qrFrameY + inset, qrFrameX + qrFrameW - inset - 2, qrFrameY + inset);
+            doc.line(qrFrameX + qrFrameW - inset, qrFrameY + inset + 2, qrFrameX + qrFrameW - inset, qrFrameY + inset + arm);
+            doc.line(qrFrameX + inset, qrFrameY + qrFrameH - inset - arm, qrFrameX + inset, qrFrameY + qrFrameH - inset - 2);
+            doc.line(qrFrameX + inset + 2, qrFrameY + qrFrameH - inset, qrFrameX + inset + arm, qrFrameY + qrFrameH - inset);
+            doc.line(qrFrameX + qrFrameW - inset - arm, qrFrameY + qrFrameH - inset, qrFrameX + qrFrameW - inset - 2, qrFrameY + qrFrameH - inset);
+            doc.line(qrFrameX + qrFrameW - inset, qrFrameY + qrFrameH - inset - arm, qrFrameX + qrFrameW - inset, qrFrameY + qrFrameH - inset - 2);
+
+            doc.setFillColor(...orange);
+            doc.roundedRect(88.5, qrFrameY - 3.6, 33, 7.2, 2.2, 2.2, "F");
+            doc.setTextColor(...white);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(9.5);
+            doc.text("SCAN ME", 105, qrFrameY + 1.2, { align: "center" });
+
+            if (qrDataUrl) {
+                doc.addImage(qrDataUrl, "PNG", qrFrameX + 7, qrFrameY + 7, qrFrameW - 14, qrFrameH - 14);
+            }
+
+            doc.setTextColor(...navy);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(9.5);
+            doc.text("SCAN QR CODE UNTUK MELIHAT", 105, 221, { align: "center" });
+            doc.text("DAFTAR BARANG RUANGAN (DBR)", 105, 225.5, { align: "center" });
+
+            const infoX = 21;
+            const infoY = 231.5;
+            const infoW = 168;
+            const infoH = 26;
+
+            doc.setFillColor(...white);
+            doc.setDrawColor(...orange);
+            doc.setLineWidth(1.1);
+            doc.roundedRect(infoX, infoY, infoW, infoH, 4.5, 4.5, "FD");
+
+            doc.setDrawColor(...navy);
+            doc.setLineWidth(1.6);
+            doc.line(30, infoY + 7.5, 41.5, infoY + 19);
+            doc.line(41.5, infoY + 7.5, 30, infoY + 19);
+            doc.setFillColor(...navy);
+            doc.circle(30, infoY + 7.5, 2.1, "F");
+            doc.circle(41.5, infoY + 7.5, 2.1, "F");
+            doc.circle(30, infoY + 19, 2.1, "F");
+
+            doc.setFillColor(...white);
+            doc.setDrawColor(...navy);
+            doc.setLineWidth(0.75);
+            doc.circle(41.2, infoY + 17.5, 3.3, "FD");
+            doc.setTextColor(...navy);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(7.5);
+            doc.text("i", 41.2, infoY + 18.6, { align: "center" });
+
+            doc.setTextColor(...navy);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(9.5);
+            doc.text("INFORMASI :", 48.5, infoY + 7.5);
+
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(8.8);
+            doc.text("Usulan pemeliharaan barang/fasilitas dapat dilaporkan", 48.5, infoY + 12.5);
+            doc.text("melalui tombol di dalam halaman DBR ini", 48.5, infoY + 17);
+
+            doc.setFont("helvetica", "bold");
+            doc.text("Scan QR > Klik Tombol Lapor Pemeliharaan", 48.5, infoY + 21.8);
+
+            doc.setFillColor(...orange);
+            doc.triangle(25, 263, 189, 263, 21, 273.5, "F");
+            doc.triangle(189, 263, 185, 273.5, 21, 273.5, "F");
+
+            doc.setFillColor(...white);
+            doc.triangle(33.5, 265, 30, 271.5, 37, 271.5, "F");
+            doc.setTextColor(...orange);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(7.5);
+            doc.text("!", 33.5, 270.6, { align: "center" });
+
+            doc.setTextColor(...white);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(11);
+            doc.text("JAGA & PELIHARA ASET NEGARA BERSAMA!", 108, 269.8, { align: "center" });
+
+            doc.setFillColor(...navy);
+            doc.rect(0, 279, 210, 18, "F");
+
+            doc.setTextColor(...white);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(9.5);
+            doc.text("UNIT KERJA: BAGIAN UMUM", 105, 286.2, { align: "center" });
+            doc.text("TVRI STASIUN SULAWESI TENGAH", 105, 291.5, { align: "center" });
+
+            const safeFileRoom = (roomObj.code ? `${roomObj.code}_${roomName}` : roomName).replace(/[^a-zA-Z0-9._-]+/g, "_");
+            doc.save(`Plakat_QR_DBR_${safeFileRoom}.pdf`);
+            showToast(`Plakat QR PDF untuk "${roomName}" berhasil diunduh.`, "success");
+        };
 
         function getTodayDDMMYYYYHyphen() {
             const now = new Date();
@@ -4035,143 +4249,16 @@ service cloud.firestore {
                             <button type="button" onclick="printDbrPdf('${escapeHtml(r.name)}')" class="px-2.5 py-1.5 bg-navy-900 hover:bg-navy-800 text-amber-300 font-bold rounded-lg">Cetak PDF DBR</button>
                             <button type="button" onclick="showRoomQrModal('${escapeHtml(r.name)}')" class="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold rounded-lg">QR Pintu</button>
                             <button type="button" onclick="openRoomModal('${escapeHtml(r.name)}')" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold rounded-lg">Kelola Ruangan</button>
+                            <button type="button" onclick="printRoomPlakatPdf('${escapeHtml(r.name)}')" class="col-span-2 px-2.5 py-2 bg-orange-500 hover:bg-orange-600 text-white font-extrabold rounded-lg flex items-center justify-center gap-1.5 shadow-sm transition">
+                                <i data-lucide="file-badge" class="w-3.5 h-3.5"></i>
+                                <span>Cetak Plakat QR Pintu (PDF)</span>
+                            </button>
                         </div>
                     </div>
                 `;
             }).join("");
+            if (typeof lucide !== "undefined") lucide.createIcons();
         }
-
-        window.openInlineAdminDbr = function(roomName) {
-            window.activeAdminInlineRoom = roomName;
-            const panel = document.getElementById("admin-inline-dbr-panel");
-            document.getElementById("inline-dbr-title").textContent = roomName;
-            const searchEl = document.getElementById("inline-dbr-search");
-            const sortEl = document.getElementById("inline-dbr-sort");
-            if (searchEl) searchEl.value = "";
-            if (sortEl) sortEl.value = "kode_asc";
-            renderInlineAdminDbrTable();
-            panel.classList.remove("hidden");
-            panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        };
-
-        window.renderInlineAdminDbrTable = function() {
-            const roomName = window.activeAdminInlineRoom;
-            if (!roomName) return;
-            const q = (document.getElementById("inline-dbr-search")?.value || "").trim().toLowerCase();
-            const sortBy = document.getElementById("inline-dbr-sort")?.value || "kode_asc";
-
-            let items = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === roomName);
-            if (q) {
-                items = items.filter(b => `${b.kode_barang} ${b.nup} ${b.nama_barang} ${b.merk || ""} ${b.serial_number || ""} ${b.pemegang || ""}`.toLowerCase().includes(q));
-            }
-
-            items.sort((a, b) => {
-                if (sortBy === "nama_asc") return String(a.nama_barang).localeCompare(String(b.nama_barang)) || (Number(a.nup) - Number(b.nup));
-                if (sortBy === "tgl_desc") return normalizeDateToISO(b.tgl_perolehan).localeCompare(normalizeDateToISO(a.tgl_perolehan));
-                const cmpKode = String(a.kode_barang).localeCompare(String(b.kode_barang));
-                return cmpKode !== 0 ? cmpKode : (Number(a.nup) || 0) - (Number(b.nup) || 0);
-            });
-
-            const tbody = document.getElementById("inline-dbr-tbody");
-            tbody.innerHTML = items.length === 0
-                ? `<tr><td colspan="9" class="py-6 text-center text-slate-400">Tidak ada barang DBR yang sesuai pada ruangan ini.</td></tr>`
-                : items.map((b, i) => `
-                    <tr>
-                        <td class="py-2.5 px-4 font-bold">${i + 1}</td>
-                        <td class="py-2.5 px-4">${b.foto ? `<img src="${b.foto}" onclick="openPhotoPreviewModal('${b.id}')" class="w-9 h-9 rounded-lg object-cover border border-slate-200 cursor-pointer">` : `<span class="text-slate-400 text-[10px]">-</span>`}</td>
-                        <td class="py-2.5 px-4 font-mono font-bold text-navy-900">${escapeHtml(b.kode_barang)}<div class="text-[10px] text-amber-700">NUP ${b.nup}</div></td>
-                        <td class="py-2.5 px-4 font-bold text-navy-900">${escapeHtml(b.nama_barang)}<div class="text-[11px] font-normal text-slate-500">${escapeHtml(b.merk || "-")}</div></td>
-                        <td class="py-2.5 px-4 font-mono">${escapeHtml(b.serial_number || "-")}</td>
-                        <td class="py-2.5 px-4 font-mono">${formatTanggalDDMMYYYY(b.tgl_perolehan)}</td>
-                        <td class="py-2.5 px-4">${escapeHtml(b.pemegang || "-")}</td>
-                        <td class="py-2.5 px-4 font-bold">${escapeHtml(b.kondisi)}</td>
-                        <td class="py-2.5 px-4 text-right"><button type="button" onclick="showAssetQrModal('${b.id}')" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold rounded-lg text-[11px]">QR</button></td>
-                    </tr>
-                `).join("");
-        };
-
-        let roomTempCheckedIds = new Set();
-        window.openRoomModal = function(roomName = "") {
-            const roomObj = roomName ? getAllUniqueRooms().find(r => r.name === roomName) : null;
-            document.getElementById("room-modal-title").textContent = roomObj ? `Kelola Ruangan: ${roomObj.name}` : "Tambah Ruangan Baru";
-            document.getElementById("room-edit-original-name").value = roomObj ? roomObj.name : "";
-            document.getElementById("room-code-input").value = roomObj ? (roomObj.code || "") : "";
-            document.getElementById("room-name-input").value = roomObj ? roomObj.name : "";
-            document.getElementById("room-pj-input").value = roomObj && roomObj.pj !== "-" ? roomObj.pj : "";
-            document.getElementById("room-assign-search").value = "";
-
-            document.getElementById("pegawai-datalist").innerHTML = (window.appState.pegawaiList || [])
-                .map(p => `<option value="${escapeHtml(p.nama)}">`).join("");
-
-            roomTempCheckedIds = new Set(
-                (window.appState.bmnList || []).filter(b => roomObj && b.jenis_daftar === "DBR" && b.lokasi === roomObj.name).map(b => b.id)
-            );
-            renderRoomAssignChecklist();
-            document.getElementById("room-pj-modal").classList.remove("hidden");
-        };
-
-        let roomSearchTimer = null;
-        window.debouncedRoomAssignSearch = function() {
-            clearTimeout(roomSearchTimer);
-            roomSearchTimer = setTimeout(renderRoomAssignChecklist, 180);
-        };
-
-        function renderRoomAssignChecklist() {
-            const box = document.getElementById("room-assign-checklist");
-            const q = (document.getElementById("room-assign-search")?.value || "").toLowerCase();
-            const all = (window.appState.bmnList || []).filter(b => {
-                if (!q) return true;
-                return `${b.nama_barang} ${b.kode_barang} ${b.nup} ${b.lokasi || ""}`.toLowerCase().includes(q);
-            });
-            document.getElementById("room-assign-info").textContent = `${roomTempCheckedIds.size} unit barang dipilih untuk ditempatkan di ruangan ini.`;
-            box.innerHTML = all.slice(0, 120).map(b => `
-                <label class="flex items-center justify-between gap-2 px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                    <span class="flex items-center gap-2">
-                        <input type="checkbox" ${roomTempCheckedIds.has(b.id) ? "checked" : ""} onchange="if(this.checked) roomTempCheckedIds.add('${b.id}'); else roomTempCheckedIds.delete('${b.id}'); document.getElementById('room-assign-info').textContent = roomTempCheckedIds.size + ' unit barang dipilih.';" class="rounded text-navy-900">
-                        <span><strong>${escapeHtml(b.nama_barang)}</strong> <span class="font-mono text-slate-500">(${escapeHtml(b.kode_barang)} NUP ${b.nup})</span></span>
-                    </span>
-                    <span class="text-[10px] text-slate-400">${escapeHtml(b.lokasi || "Belum terdaftar")}</span>
-                </label>
-            `).join("");
-        }
-
-        window.handleSaveRoomAndAssets = function(e) {
-            e.preventDefault();
-            const origName = document.getElementById("room-edit-original-name").value.trim();
-            const code = document.getElementById("room-code-input").value.trim();
-            const newName = document.getElementById("room-name-input").value.trim();
-            const pj = document.getElementById("room-pj-input").value.trim() || "-";
-
-            if (!Array.isArray(window.appState.rooms)) window.appState.rooms = [];
-            const idx = window.appState.rooms.findIndex(r => r.name === (origName || newName));
-            if (idx !== -1) window.appState.rooms[idx] = { code, name: newName, pj };
-            else window.appState.rooms.push({ code, name: newName, pj });
-
-            const modifiedAssets = [];
-            const nowTs = Date.now();
-            (window.appState.bmnList || []).forEach(b => {
-                const shouldBeHere = roomTempCheckedIds.has(b.id);
-                const wasHere = (origName && b.lokasi === origName) || b.lokasi === newName;
-                if (shouldBeHere) {
-                    if (b.lokasi !== newName || b.jenis_daftar !== "DBR") {
-                        b.lokasi = newName;
-                        b.jenis_daftar = "DBR";
-                        b.updatedAt = nowTs;
-                        modifiedAssets.push(b);
-                    }
-                } else if (wasHere) {
-                    b.lokasi = "";
-                    b.updatedAt = nowTs;
-                    modifiedAssets.push(b);
-                }
-            });
-
-            saveAppState({ syncMeta: true, upsertedAssets: modifiedAssets, flushImmediate: true });
-            document.getElementById("room-pj-modal").classList.add("hidden");
-            renderDbrRoomsGrid();
-            showToast(`Ruangan "${newName}" berhasil disimpan.`, "success");
-        };
-
         window.showAssetQrModal = function(bmnId) {
             const b = (window.appState.bmnList || []).find(x => x.id === bmnId);
             if (!b) return;
@@ -4179,6 +4266,7 @@ service cloud.firestore {
             document.getElementById("qr-modal-header").textContent = "QR Label Barang BMN";
             document.getElementById("qr-modal-title").textContent = b.nama_barang;
             document.getElementById("qr-modal-subtitle").textContent = payload;
+            document.getElementById("qr-print-plakat-btn").classList.add("hidden");
             document.getElementById("qr-simulate-btn").classList.add("hidden");
             const box = document.getElementById("qr-canvas-box");
             box.innerHTML = "";
@@ -4192,6 +4280,9 @@ service cloud.firestore {
             document.getElementById("qr-modal-header").textContent = "QR Pintu Ruangan (Portal DBR)";
             document.getElementById("qr-modal-title").textContent = roomName;
             document.getElementById("qr-modal-subtitle").textContent = "Pindai untuk membuka DBR & Lapor Pemeliharaan";
+            const plakatBtn = document.getElementById("qr-print-plakat-btn");
+            plakatBtn.classList.remove("hidden");
+            plakatBtn.onclick = () => printRoomPlakatPdf(roomName);
             const simBtn = document.getElementById("qr-simulate-btn");
             simBtn.classList.remove("hidden");
             simBtn.onclick = () => {
@@ -4202,443 +4293,7 @@ service cloud.firestore {
             box.innerHTML = "";
             new QRCode(box, { text: roomUrl, width: 155, height: 155 });
             document.getElementById("qr-display-modal").classList.remove("hidden");
-        };
-
-        window.openPhotoPreviewModal = function(bmnId) {
-            const b = (window.appState.bmnList || []).find(x => x.id === bmnId);
-            if (!b || !b.foto) return;
-            document.getElementById("photo-preview-title").textContent = b.nama_barang;
-            document.getElementById("photo-preview-meta").textContent = `${b.kode_barang} • NUP ${b.nup} • ${b.lokasi || "-"}`;
-            document.getElementById("photo-preview-img").src = b.foto;
-            document.getElementById("photo-preview-modal").classList.remove("hidden");
-        };
-
-        window.openAssetMaintenanceHistoryModal = function(bmnId) {
-            const b = (window.appState.bmnList || []).find(x => x.id === bmnId);
-            if (!b) return;
-            document.getElementById("amh-modal-title").textContent = `${b.nama_barang} (NUP ${b.nup})`;
-            document.getElementById("amh-asset-summary").innerHTML = `
-                <div>Kode Barang: <strong class="font-mono">${escapeHtml(b.kode_barang)}</strong></div>
-                <div>Serial Number: <strong class="font-mono">${escapeHtml(b.serial_number || "-")}</strong></div>
-                <div>Lokasi: <strong>${escapeHtml(b.lokasi || "-")}</strong></div>
-                <div>Kondisi Saat Ini: <strong>${escapeHtml(b.kondisi)}</strong></div>
-            `;
-            const related = (window.appState.tickets || []).filter(t =>
-                (t.items || []).some(it => it.bmn_id === b.id || (String(it.kode_barang) === String(b.kode_barang) && Number(it.nup) === Number(b.nup)))
-            );
-            document.getElementById("amh-total-badge").textContent = `${related.length} Riwayat`;
-            document.getElementById("amh-history-list").innerHTML = related.length === 0
-                ? `<div class="p-4 rounded-xl bg-slate-50 text-slate-400 text-center">Belum ada catatan tiket pemeliharaan pada barang ini.</div>`
-                : related.map(t => `
-                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                        <div class="flex justify-between font-bold text-navy-900">
-                            <span>${escapeHtml(t.tanggal)} &bull; ${escapeHtml(t.kondisi_usulan)}</span>
-                            <span>${escapeHtml(t.status)}</span>
-                        </div>
-                        <div class="text-slate-600">Pelapor: ${escapeHtml(t.pelapor)}</div>
-                        <div class="text-slate-700">${escapeHtml(t.keluhan)}</div>
-                    </div>
-                `).join("");
-            document.getElementById("asset-maintenance-history-modal").classList.remove("hidden");
-        };
-
-        // ==================== PORTAL PUBLIK RUANGAN & SCANNER QR GANDA ====================
-        window.enterPublicRoomView = function(roomName) {
-            window.activePublicRoom = roomName;
-            document.getElementById("admin-login-view").classList.add("hidden");
-            document.getElementById("admin-app-view").classList.add("hidden");
-            document.getElementById("public-room-view").classList.remove("hidden");
-            if (typeof window.subscribeAssetsForContext === "function") {
-                window.subscribeAssetsForContext(roomName);
-            }
-            renderPublicRoomTable(roomName);
             if (typeof lucide !== "undefined") lucide.createIcons();
-        };
-
-        function renderPublicRoomTable(roomName) {
-            const roomObj = getAllUniqueRooms().find(r => r.name === roomName) || { name: roomName, pj: "-" };
-            document.getElementById("pub-room-title").textContent = roomName;
-            document.getElementById("pub-room-pj").textContent = `Penanggung Jawab: ${roomObj.pj || "-"}`;
-            const items = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === roomName);
-            document.getElementById("pub-room-count").textContent = `${items.length} Unit BMN`;
-            const tbody = document.getElementById("pub-room-tbody");
-            tbody.innerHTML = items.length === 0
-                ? `<tr><td colspan="9" class="py-8 text-center text-slate-400">Belum ada daftar barang pada ruangan ini.</td></tr>`
-                : items.map((b, i) => `
-                    <tr class="hover:bg-slate-50">
-                        <td class="py-3 px-4 font-bold">${i + 1}</td>
-                        <td class="py-3 px-4">${b.foto ? `<img src="${b.foto}" onclick="openPhotoPreviewModal('${b.id}')" class="w-10 h-10 rounded-lg object-cover border border-slate-200 cursor-pointer">` : `<span class="text-[10px] text-slate-400">-</span>`}</td>
-                        <td class="py-3 px-4 font-mono font-bold text-navy-900">${escapeHtml(b.kode_barang)}<div class="text-[10px] text-amber-700">NUP ${b.nup}</div></td>
-                        <td class="py-3 px-4 font-bold text-navy-900">${escapeHtml(b.nama_barang)}<div class="text-[11px] font-normal text-slate-500">${escapeHtml(b.merk || "-")}</div></td>
-                        <td class="py-3 px-4 font-mono">${escapeHtml(b.serial_number || "-")}</td>
-                        <td class="py-3 px-4 font-mono">${formatTanggalDDMMYYYY(b.tgl_perolehan)}</td>
-                        <td class="py-3 px-4">${escapeHtml(b.pemegang || "-")}</td>
-                        <td class="py-3 px-4 font-bold">${escapeHtml(b.kondisi)}</td>
-                        <td class="py-3 px-4 text-right"><button type="button" onclick="showAssetQrModal('${b.id}')" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold rounded-lg text-[11px]">QR</button></td>
-                    </tr>
-                `).join("");
-        }
-
-        window.openPublicMaintenanceReport = function() {
-            window.publicScannedItems = [];
-            document.getElementById("act-modal-room").textContent = window.activePublicRoom || "Ruangan";
-            renderPublicScannedItems();
-            document.getElementById("public-action-modal").classList.remove("hidden");
-            openQrLabelScannerModal();
-        };
-
-        function renderPublicScannedItems() {
-            document.getElementById("act-scanned-count").textContent = window.publicScannedItems.length;
-            const box = document.getElementById("act-scanned-items-list");
-            if (window.publicScannedItems.length === 0) {
-                box.innerHTML = `<div class="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-slate-500 text-center">Belum ada barang dipindai. Klik <strong>+ Scan QR Barang Lain</strong> untuk memindai stiker QR label barang.</div>`;
-                return;
-            }
-            box.innerHTML = window.publicScannedItems.map((b, idx) => `
-                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <div>
-                        <div class="font-bold text-navy-900">${idx + 1}. ${escapeHtml(b.nama_barang)} (${escapeHtml(b.merk || "-")})</div>
-                        <div class="font-mono text-[11px] text-slate-600">${escapeHtml(b.kode_barang)} &bull; NUP ${b.nup} ${b.no_register ? `&bull; Reg #${escapeHtml(b.no_register)}` : ""}</div>
-                    </div>
-                    <button type="button" onclick="window.publicScannedItems.splice(${idx}, 1); renderPublicScannedItems();" class="text-red-600 font-bold text-[11px]">Hapus</button>
-                </div>
-            `).join("");
-        }
-
-        window.openQrLabelScannerModal = function() {
-            document.getElementById("qr-scanner-raw-input").value = "";
-            document.getElementById("qr-unregistered-reg-box").classList.add("hidden");
-            document.getElementById("qr-label-scanner-modal").classList.remove("hidden");
-            startCameraQrScanner();
-        };
-
-        window.closeQrLabelScannerModal = function() {
-            stopCameraQrScanner();
-            document.getElementById("qr-label-scanner-modal").classList.add("hidden");
-        };
-
-        function startCameraQrScanner() {
-            const container = document.getElementById("qr-reader-container");
-            if (!container || typeof Html5Qrcode === "undefined") return;
-            stopCameraQrScanner();
-            try {
-                const scanner = new Html5Qrcode("qr-reader-container");
-                window.html5QrScannerInstance = scanner;
-                scanner.start(
-                    { facingMode: "environment" },
-                    { fps: 10, qrbox: { width: 200, height: 200 } },
-                    (decodedText) => {
-                        processScannedQrPayload(decodedText);
-                    },
-                    () => {}
-                ).catch(() => {
-                    if (window.html5QrScannerInstance === scanner) {
-                        window.html5QrScannerInstance = null;
-                    }
-                    container.innerHTML = `<div class="p-4 text-center text-xs text-slate-300">Kamera tidak tersedia / izin ditolak. Gunakan input manual di bawah.</div>`;
-                });
-            } catch (_) {
-                window.html5QrScannerInstance = null;
-            }
-        }
-
-        function stopCameraQrScanner() {
-            const scanner = window.html5QrScannerInstance;
-            window.html5QrScannerInstance = null;
-            if (!scanner) return;
-            try {
-                const state = typeof scanner.getState === "function" ? scanner.getState() : 0;
-                if (state === 2 || state === 3) {
-                    Promise.resolve(scanner.stop())
-                        .then(() => {
-                            if (typeof scanner.clear === "function") scanner.clear();
-                        })
-                        .catch(() => {});
-                } else if (typeof scanner.clear === "function") {
-                    scanner.clear();
-                }
-            } catch (_) {}
-        }
-
-        window.handleQrCodeStringSubmit = function(e) {
-            e.preventDefault();
-            const raw = document.getElementById("qr-scanner-raw-input").value.trim();
-            if (!raw) return;
-            processScannedQrPayload(raw);
-        };
-
-        function processScannedQrPayload(rawPayload) {
-            const clean = String(rawPayload || "").trim();
-            if (!clean) return;
-
-            const regMatch = clean.match(/#([A-Za-z0-9._-]+)/);
-            const extractedReg = regMatch ? regMatch[1].trim() : "";
-
-            const withoutHash = clean.split("#")[0].trim();
-            const starParts = withoutHash.split("*").map(s => s.trim()).filter(Boolean);
-
-            let matchedAsset = null;
-            if (starParts.length >= 3) {
-                const kodeBrg = starParts[1];
-                const nupNum = Number(starParts[2]);
-                matchedAsset = (window.appState.bmnList || []).find(
-                    b => String(b.kode_barang).trim() === kodeBrg && Number(b.nup) === nupNum
-                );
-            } else if (starParts.length === 2) {
-                matchedAsset = (window.appState.bmnList || []).find(
-                    b => String(b.kode_barang).trim() === starParts[0] && Number(b.nup) === Number(starParts[1])
-                );
-            }
-
-            if (!matchedAsset && extractedReg) {
-                matchedAsset = (window.appState.bmnList || []).find(
-                    b => String(b.no_register || "").trim().toLowerCase() === extractedReg.toLowerCase()
-                );
-            }
-
-            if (matchedAsset) {
-                if (extractedReg && !matchedAsset.no_register) {
-                    matchedAsset.no_register = extractedReg;
-                    matchedAsset.updatedAt = Date.now();
-                    saveAppState({ syncMeta: false, upsertedAssets: [matchedAsset], flushImmediate: true });
-                }
-                if (!window.publicScannedItems.some(x => x.id === matchedAsset.id)) {
-                    window.publicScannedItems.push(matchedAsset);
-                    renderPublicScannedItems();
-                }
-                closeQrLabelScannerModal();
-                showToast(`Barang ditemukan: ${matchedAsset.nama_barang} (NUP ${matchedAsset.nup})`, "success");
-                return;
-            }
-
-            if (extractedReg) {
-                window.pendingUnregisteredCode = extractedReg;
-                document.getElementById("qr-pending-reg-code").textContent = `#${extractedReg}`;
-                const roomItems = (window.appState.bmnList || []).filter(b => !window.activePublicRoom || b.lokasi === window.activePublicRoom);
-                const sel = document.getElementById("qr-link-asset-select");
-                sel.innerHTML = roomItems.map(b => `<option value="${b.id}">${escapeHtml(b.nama_barang)} (${escapeHtml(b.kode_barang)} NUP ${b.nup})</option>`).join("");
-                document.getElementById("qr-unregistered-reg-box").classList.remove("hidden");
-                showToast(`No. Register #${extractedReg} belum ada di Master Data. Silakan tautkan ke barang.`, "warning");
-                return;
-            }
-
-            showToast("Kode QR tidak dikenali di Master Data BMN.", "error");
-        }
-
-        window.confirmLinkRegisterToAsset = function() {
-            const assetId = document.getElementById("qr-link-asset-select")?.value;
-            const regCode = window.pendingUnregisteredCode;
-            if (!assetId || !regCode) return;
-            const asset = (window.appState.bmnList || []).find(b => b.id === assetId);
-            if (!asset) return;
-
-            asset.no_register = regCode;
-            asset.updatedAt = Date.now();
-            saveAppState({ syncMeta: false, upsertedAssets: [asset], flushImmediate: true });
-
-            if (!window.publicScannedItems.some(x => x.id === asset.id)) {
-                window.publicScannedItems.push(asset);
-                renderPublicScannedItems();
-            }
-            window.pendingUnregisteredCode = "";
-            closeQrLabelScannerModal();
-            showToast(`No. Register #${regCode} berhasil ditautkan ke ${asset.nama_barang}.`, "success");
-        };
-
-        window.handleSubmitPublicReport = function(e) {
-            e.preventDefault();
-            if (window.publicScannedItems.length === 0) {
-                showToast("Pindai minimal 1 stiker QR barang terlebih dahulu!", "error");
-                return;
-            }
-            const ticket = {
-                id: "TKT-" + Date.now(),
-                tanggal: getTodayDDMMYYYY(),
-                room: window.activePublicRoom || "Ruangan",
-                pelapor: document.getElementById("act-pelapor").value.trim(),
-                kondisi_usulan: document.getElementById("act-kondisi").value,
-                keluhan: document.getElementById("act-keluhan").value.trim(),
-                status: "Menunggu Tindak Lanjut",
-                items: window.publicScannedItems.map(b => ({
-                    bmn_id: b.id,
-                    kode_barang: b.kode_barang,
-                    nup: b.nup,
-                    nama_barang: b.nama_barang,
-                    merk: b.merk || "-"
-                }))
-            };
-            if (!Array.isArray(window.appState.tickets)) window.appState.tickets = [];
-            window.appState.tickets.unshift(ticket);
-            saveAppState({ syncMeta: true, flushImmediate: true });
-            document.getElementById("public-action-modal").classList.add("hidden");
-            document.getElementById("act-pelapor").value = "";
-            document.getElementById("act-keluhan").value = "";
-            showToast("Usulan pemeliharaan berhasil dikirim ke Pengelola BMN.", "success");
-        };
-
-        // ==================== QUICK ACCESS SCAN QR & PINDAH RUANGAN DI DASHBOARD ====================
-        window.openDashboardQuickQrModal = function() {
-            document.getElementById("dash-qr-raw-input").value = "";
-            document.getElementById("dash-qr-result-card").classList.add("hidden");
-            document.getElementById("dash-qr-scanner-section").classList.remove("hidden");
-            document.getElementById("dashboard-quick-qr-modal").classList.remove("hidden");
-            if (typeof lucide !== "undefined") lucide.createIcons();
-            startDashboardCameraQrScanner();
-        };
-
-        window.closeDashboardQuickQrModal = function() {
-            stopDashboardCameraQrScanner();
-            document.getElementById("dashboard-quick-qr-modal").classList.add("hidden");
-        };
-
-        window.resetDashboardQuickQrScan = function() {
-            document.getElementById("dash-qr-raw-input").value = "";
-            document.getElementById("dash-qr-result-card").classList.add("hidden");
-            document.getElementById("dash-qr-scanner-section").classList.remove("hidden");
-            startDashboardCameraQrScanner();
-        };
-
-        function startDashboardCameraQrScanner() {
-            const container = document.getElementById("dash-qr-reader-container");
-            if (!container || typeof Html5Qrcode === "undefined") return;
-            stopDashboardCameraQrScanner();
-            try {
-                const scanner = new Html5Qrcode("dash-qr-reader-container");
-                window.dashHtml5QrScannerInstance = scanner;
-                scanner.start(
-                    { facingMode: "environment" },
-                    { fps: 10, qrbox: { width: 200, height: 200 } },
-                    (decodedText) => {
-                        processDashboardQuickQrPayload(decodedText);
-                    },
-                    () => {}
-                ).catch(() => {
-                    if (window.dashHtml5QrScannerInstance === scanner) {
-                        window.dashHtml5QrScannerInstance = null;
-                    }
-                    container.innerHTML = `<div class="p-4 text-center text-xs text-slate-300">Kamera tidak tersedia / izin ditolak. Gunakan input manual di bawah.</div>`;
-                });
-            } catch (_) {
-                window.dashHtml5QrScannerInstance = null;
-            }
-        }
-
-        function stopDashboardCameraQrScanner() {
-            const scanner = window.dashHtml5QrScannerInstance;
-            window.dashHtml5QrScannerInstance = null;
-            if (!scanner) return;
-            try {
-                const state = typeof scanner.getState === "function" ? scanner.getState() : 0;
-                if (state === 2 || state === 3) {
-                    Promise.resolve(scanner.stop())
-                        .then(() => {
-                            if (typeof scanner.clear === "function") scanner.clear();
-                        })
-                        .catch(() => {});
-                } else if (typeof scanner.clear === "function") {
-                    scanner.clear();
-                }
-            } catch (_) {}
-        }
-
-        window.handleDashboardQuickQrSubmit = function(e) {
-            e.preventDefault();
-            const raw = document.getElementById("dash-qr-raw-input").value.trim();
-            if (!raw) return;
-            processDashboardQuickQrPayload(raw);
-        };
-
-        function findAssetByQrRawPayload(rawPayload) {
-            const clean = String(rawPayload || "").trim();
-            if (!clean) return null;
-
-            const regMatch = clean.match(/#([A-Za-z0-9._-]+)/);
-            const extractedReg = regMatch ? regMatch[1].trim() : "";
-
-            const withoutHash = clean.split("#")[0].trim();
-            const starParts = withoutHash.split("*").map(s => s.trim()).filter(Boolean);
-
-            let matchedAsset = null;
-            if (starParts.length >= 3) {
-                const kodeBrg = starParts[1];
-                const nupNum = Number(starParts[2]);
-                matchedAsset = (window.appState.bmnList || []).find(
-                    b => String(b.kode_barang).trim() === kodeBrg && Number(b.nup) === nupNum
-                );
-            } else if (starParts.length === 2) {
-                matchedAsset = (window.appState.bmnList || []).find(
-                    b => String(b.kode_barang).trim() === starParts[0] && Number(b.nup) === Number(starParts[1])
-                );
-            }
-
-            if (!matchedAsset && extractedReg) {
-                matchedAsset = (window.appState.bmnList || []).find(
-                    b => String(b.no_register || "").trim().toLowerCase() === extractedReg.toLowerCase()
-                );
-            }
-            return matchedAsset;
-        }
-
-        function processDashboardQuickQrPayload(rawPayload) {
-            const asset = findAssetByQrRawPayload(rawPayload);
-            if (!asset) {
-                showToast("QR Barang tidak ditemukan di Master Data BMN!", "error");
-                return;
-            }
-            stopDashboardCameraQrScanner();
-            renderDashboardQuickQrAssetDetail(asset);
-            showToast(`Identitas barang ditemukan: ${asset.nama_barang} (NUP ${asset.nup})`, "success");
-        }
-
-        function renderDashboardQuickQrAssetDetail(asset) {
-            document.getElementById("dash-qr-scanner-section").classList.add("hidden");
-            document.getElementById("dash-qr-result-card").classList.remove("hidden");
-
-            const fotoEl = document.getElementById("dash-qr-asset-foto");
-            if (asset.foto) {
-                fotoEl.src = asset.foto;
-                fotoEl.classList.remove("hidden");
-            } else {
-                fotoEl.classList.add("hidden");
-            }
-
-            const katBadge = document.getElementById("dash-qr-asset-kategori");
-            katBadge.textContent = asset.jenis_daftar || "DBR";
-            katBadge.className = `px-2 py-0.5 rounded-md text-[10px] font-extrabold ${asset.jenis_daftar === "DBL" ? "bg-purple-100 text-purple-800" : "bg-blue-100 text-blue-800"}`;
-
-            document.getElementById("dash-qr-asset-nama").textContent = asset.nama_barang || "-";
-            document.getElementById("dash-qr-asset-merk").textContent = asset.merk || "-";
-            document.getElementById("dash-qr-asset-kode-nup").textContent = `${asset.kode_barang} • NUP ${asset.nup}`;
-            document.getElementById("dash-qr-asset-reg-sn").textContent = `${asset.no_register ? "#" + asset.no_register : "-"} / SN: ${asset.serial_number || "-"}`;
-            document.getElementById("dash-qr-asset-tgl-kondisi").textContent = `${formatTanggalDDMMYYYY(asset.tgl_perolehan)} • ${asset.kondisi || "Baik"}`;
-            document.getElementById("dash-qr-asset-pemegang").textContent = asset.pemegang || "-";
-            document.getElementById("dash-qr-asset-lokasi").textContent = asset.lokasi || "Belum Terdaftar Ruangan";
-
-            document.getElementById("dash-qr-move-asset-id").value = asset.id;
-            document.getElementById("dash-qr-move-kategori").value = asset.jenis_daftar || "DBR";
-            document.getElementById("dash-qr-move-pemegang").value = asset.pemegang || "";
-
-            const roomSel = document.getElementById("dash-qr-move-room");
-            roomSel.innerHTML = `<option value="">-- Pilih Ruangan Tujuan --</option>` +
-                getAllUniqueRooms().map(r => `<option value="${escapeHtml(r.name)}" ${r.name === asset.lokasi ? "selected" : ""}>${escapeHtml(r.name)}</option>`).join("");
-
-            document.getElementById("dash-qr-pegawai-list").innerHTML = (window.appState.pegawaiList || [])
-                .map(p => `<option value="${escapeHtml(p.nama)}">`).join("");
-
-            toggleQuickMoveRoomSelect();
-            if (typeof lucide !== "undefined") lucide.createIcons();
-        }
-
-        window.toggleQuickMoveRoomSelect = function() {
-            const kat = document.getElementById("dash-qr-move-kategori").value;
-            const roomSel = document.getElementById("dash-qr-move-room");
-            if (kat === "DBL") {
-                roomSel.disabled = true;
-                roomSel.classList.add("bg-slate-100", "text-slate-400");
-            } else {
-                roomSel.disabled = false;
-                roomSel.classList.remove("bg-slate-100", "text-slate-400");
-            }
         };
 
         window.handleQuickMoveAssetRoom = function(e) {
@@ -4668,6 +4323,464 @@ service cloud.firestore {
             renderDashboardQuickQrAssetDetail(asset);
             renderDashboardTab();
             showToast(`Barang "${asset.nama_barang}" berhasil dipindahkan dari "${oldRoom}" ke "${asset.lokasi || "DBL (Luar Ruangan)"}".`, "success");
+        };
+
+        // ==================== KELOLA RUANGAN, INLINE DBR, PORTAL PUBLIK, & RIWAYAT ====================
+        window.openPhotoPreviewModal = function(bmnId) {
+            const b = (window.appState.bmnList || []).find(x => x.id === bmnId);
+            if (!b || !b.foto) return;
+            document.getElementById("photo-preview-title").textContent = `${b.nama_barang} (NUP ${b.nup})`;
+            document.getElementById("photo-preview-full-img").src = b.foto;
+            document.getElementById("photo-preview-caption").textContent = `Kode: ${b.kode_barang} • Merk: ${b.merk || "-"} • Lokasi: ${b.lokasi || "-"}`;
+            document.getElementById("photo-preview-modal").classList.remove("hidden");
+        };
+
+        window.openAssetMaintenanceHistoryModal = function(bmnId) {
+            const b = (window.appState.bmnList || []).find(x => x.id === bmnId);
+            if (!b) return;
+            document.getElementById("amh-modal-title").textContent = `Riwayat Pemeliharaan: ${b.nama_barang}`;
+            document.getElementById("amh-asset-summary").innerHTML = `
+                <div class="font-extrabold text-navy-900">${escapeHtml(b.nama_barang)} (${escapeHtml(b.merk || "-")})</div>
+                <div class="font-mono text-slate-600 mt-0.5">Kode: ${escapeHtml(b.kode_barang)} &bull; NUP: ${b.nup} &bull; SN: ${escapeHtml(b.serial_number || "-")}</div>
+                <div class="text-slate-500 mt-0.5">Lokasi: <strong>${escapeHtml(b.lokasi || "Belum Terdaftar Ruangan")}</strong> &bull; Kondisi Saat Ini: <strong>${escapeHtml(b.kondisi)}</strong></div>
+            `;
+
+            const matchedTickets = (window.appState.tickets || []).filter(t =>
+                (t.items || []).some(it =>
+                    it.bmn_id === b.id || (String(it.kode_barang).trim() === String(b.kode_barang).trim() && Number(it.nup) === Number(b.nup))
+                )
+            );
+
+            const listEl = document.getElementById("amh-history-list");
+            if (matchedTickets.length === 0) {
+                listEl.innerHTML = `<div class="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center text-slate-400">Belum ada catatan tiket pemeliharaan untuk aset ini.</div>`;
+            } else {
+                listEl.innerHTML = matchedTickets.map(t => `
+                    <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono font-bold text-navy-900">${escapeHtml(t.id)} &bull; ${escapeHtml(t.tanggal)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.status === "Selesai" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${escapeHtml(t.status)}</span>
+                        </div>
+                        <div class="text-slate-600">Pelapor: <strong>${escapeHtml(t.pelapor)}</strong> &bull; Ruangan: <strong>${escapeHtml(t.room)}</strong></div>
+                        <div class="text-slate-700 bg-slate-50 p-2 rounded-lg border border-slate-100">${escapeHtml(t.keluhan)}</div>
+                    </div>
+                `).join("");
+            }
+            document.getElementById("asset-maintenance-history-modal").classList.remove("hidden");
+        };
+
+        window.openInlineAdminDbr = function(roomName) {
+            window.activeAdminInlineRoom = roomName;
+            document.getElementById("inline-dbr-title").textContent = `Daftar Barang Ruangan: ${roomName}`;
+            document.getElementById("inline-dbr-search").value = "";
+            renderInlineAdminDbrTable();
+            const panel = document.getElementById("admin-inline-dbr-panel");
+            panel.classList.remove("hidden");
+            panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        };
+
+        window.renderInlineAdminDbrTable = function() {
+            const tbody = document.getElementById("inline-dbr-tbody");
+            if (!tbody || !window.activeAdminInlineRoom) return;
+            const q = (document.getElementById("inline-dbr-search")?.value || "").trim().toLowerCase();
+            const sortBy = document.getElementById("inline-dbr-sort")?.value || "kode_asc";
+
+            let items = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === window.activeAdminInlineRoom);
+            if (q) {
+                items = items.filter(b => `${b.nama_barang} ${b.kode_barang} ${b.nup} ${b.merk || ""} ${b.serial_number || ""} ${b.pemegang || ""}`.toLowerCase().includes(q));
+            }
+            items.sort((a, b) => {
+                if (sortBy === "nama_asc") return String(a.nama_barang).localeCompare(String(b.nama_barang));
+                if (sortBy === "tgl_desc") return normalizeDateToISO(b.tgl_perolehan).localeCompare(normalizeDateToISO(a.tgl_perolehan));
+                const cmp = String(a.kode_barang).localeCompare(String(b.kode_barang));
+                return cmp !== 0 ? cmp : (Number(a.nup) || 0) - (Number(b.nup) || 0);
+            });
+
+            if (items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400">Tidak ada barang DBR pada ruangan ini.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = items.map((b, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-4 font-bold text-slate-600">${idx + 1}</td>
+                    <td class="py-2.5 px-4">${b.foto ? `<img src="${b.foto}" onclick="openPhotoPreviewModal('${b.id}')" class="w-9 h-9 rounded-lg object-cover border border-slate-200 cursor-pointer">` : `<span class="text-[10px] text-slate-400">-</span>`}</td>
+                    <td class="py-2.5 px-4 font-mono font-bold text-navy-900">${escapeHtml(b.kode_barang)} <span class="text-amber-700">(${b.nup})</span></td>
+                    <td class="py-2.5 px-4"><div class="font-bold text-navy-900">${escapeHtml(b.nama_barang)}</div><div class="text-[11px] text-slate-500">${escapeHtml(b.merk || "-")}</div></td>
+                    <td class="py-2.5 px-4 font-mono">${escapeHtml(b.serial_number || "-")}</td>
+                    <td class="py-2.5 px-4 font-mono">${formatTanggalDDMMYYYY(b.tgl_perolehan)}</td>
+                    <td class="py-2.5 px-4">${escapeHtml(b.pemegang || "-")}</td>
+                    <td class="py-2.5 px-4 font-bold">${escapeHtml(b.kondisi)}</td>
+                    <td class="py-2.5 px-4 text-right"><button type="button" onclick="showAssetQrModal('${b.id}')" class="px-2.5 py-1 bg-amber-100 text-amber-950 font-bold rounded-lg text-[11px]">QR</button></td>
+                </tr>
+            `).join("");
+        };
+
+        let roomAssignSelectedSet = new Set();
+        let roomAssignSearchTimer = null;
+
+        window.debouncedRoomAssignSearch = function() {
+            clearTimeout(roomAssignSearchTimer);
+            roomAssignSearchTimer = setTimeout(renderRoomAssignChecklist, 180);
+        };
+
+        window.openRoomModal = function(roomName = "") {
+            const roomObj = roomName ? getAllUniqueRooms().find(r => r.name === roomName) : null;
+            document.getElementById("room-modal-title").textContent = roomObj ? `Kelola Ruangan: ${roomObj.name}` : "Tambah Ruangan DBR Baru";
+            document.getElementById("room-edit-original-name").value = roomObj ? roomObj.name : "";
+            document.getElementById("room-code-input").value = roomObj ? (roomObj.code || "") : "";
+            document.getElementById("room-name-input").value = roomObj ? roomObj.name : "";
+            document.getElementById("room-pj-input").value = roomObj && roomObj.pj !== "-" ? roomObj.pj : "";
+            document.getElementById("room-assign-search").value = "";
+
+            const dl = document.getElementById("pegawai-datalist");
+            if (dl) {
+                dl.innerHTML = (window.appState.pegawaiList || []).map(p => `<option value="${escapeHtml(p.nama)}">`).join("");
+            }
+
+            roomAssignSelectedSet = new Set(
+                (window.appState.bmnList || [])
+                    .filter(b => roomObj && b.jenis_daftar === "DBR" && b.lokasi === roomObj.name)
+                    .map(b => b.id)
+            );
+            renderRoomAssignChecklist();
+            document.getElementById("room-pj-modal").classList.remove("hidden");
+        };
+
+        function renderRoomAssignChecklist() {
+            const box = document.getElementById("room-assign-checklist");
+            const info = document.getElementById("room-assign-info");
+            if (!box) return;
+            const q = (document.getElementById("room-assign-search")?.value || "").trim().toLowerCase();
+
+            let list = [...(window.appState.bmnList || [])];
+            if (q) {
+                list = list.filter(b => `${b.nama_barang} ${b.kode_barang} ${b.nup} ${b.merk || ""} ${b.lokasi || ""}`.toLowerCase().includes(q));
+            }
+            list.sort((a, b) => {
+                const aSel = roomAssignSelectedSet.has(a.id) ? 0 : 1;
+                const bSel = roomAssignSelectedSet.has(b.id) ? 0 : 1;
+                if (aSel !== bSel) return aSel - bSel;
+                return String(a.kode_barang).localeCompare(String(b.kode_barang)) || (Number(a.nup) - Number(b.nup));
+            });
+
+            if (info) info.textContent = `${roomAssignSelectedSet.size} unit barang dipilih untuk ruangan ini`;
+            const visible = list.slice(0, 120);
+            if (visible.length === 0) {
+                box.innerHTML = `<div class="p-4 text-center text-slate-400">Tidak ada aset BMN yang sesuai pencarian.</div>`;
+                return;
+            }
+            box.innerHTML = visible.map(b => {
+                const checked = roomAssignSelectedSet.has(b.id);
+                return `
+                    <label class="flex items-center justify-between gap-2 px-3 py-2 hover:bg-slate-50 cursor-pointer">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleRoomAssetAssignment('${b.id}', this.checked)" class="rounded text-navy-900">
+                            <div class="truncate">
+                                <span class="font-bold text-navy-900">${escapeHtml(b.nama_barang)}</span>
+                                <span class="font-mono text-slate-500">(${escapeHtml(b.kode_barang)} NUP ${b.nup})</span>
+                            </div>
+                        </div>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">${escapeHtml(b.lokasi || "Belum Terdaftar")}</span>
+                    </label>
+                `;
+            }).join("");
+        }
+
+        window.toggleRoomAssetAssignment = function(assetId, isChecked) {
+            if (isChecked) roomAssignSelectedSet.add(assetId);
+            else roomAssignSelectedSet.delete(assetId);
+            const info = document.getElementById("room-assign-info");
+            if (info) info.textContent = `${roomAssignSelectedSet.size} unit barang dipilih untuk ruangan ini`;
+        };
+
+        window.handleSaveRoomAndAssets = function(e) {
+            e.preventDefault();
+            const origName = document.getElementById("room-edit-original-name").value;
+            const code = document.getElementById("room-code-input").value.trim();
+            const newName = document.getElementById("room-name-input").value.trim();
+            const pj = document.getElementById("room-pj-input").value.trim() || "-";
+            if (!newName) return;
+
+            if (!Array.isArray(window.appState.rooms)) window.appState.rooms = [];
+            const existingIdx = window.appState.rooms.findIndex(r => r.name === (origName || newName));
+            if (existingIdx !== -1) {
+                window.appState.rooms[existingIdx] = { code, name: newName, pj };
+            } else {
+                window.appState.rooms.push({ code, name: newName, pj });
+            }
+
+            const modifiedAssets = [];
+            const nowTs = Date.now();
+            (window.appState.bmnList || []).forEach(b => {
+                const shouldBeHere = roomAssignSelectedSet.has(b.id);
+                const wasHere = (origName && b.lokasi === origName) || b.lokasi === newName;
+                if (shouldBeHere) {
+                    if (b.lokasi !== newName || b.jenis_daftar !== "DBR") {
+                        b.lokasi = newName;
+                        b.jenis_daftar = "DBR";
+                        b.updatedAt = nowTs;
+                        modifiedAssets.push(b);
+                    }
+                } else if (wasHere) {
+                    b.lokasi = "";
+                    b.updatedAt = nowTs;
+                    modifiedAssets.push(b);
+                }
+            });
+
+            saveAppState({ syncMeta: true, upsertedAssets: modifiedAssets, flushImmediate: true });
+            document.getElementById("room-pj-modal").classList.add("hidden");
+            renderDbrRoomsGrid();
+            showToast(`Ruangan "${newName}" dan penempatan barang berhasil disimpan.`, "success");
+        };
+
+        // ==================== QUICK ACCESS QR SCANNER (DASHBOARD ADMIN) ====================
+        window.openDashboardQuickQrModal = function() {
+            document.getElementById("dash-qr-manual-input").value = "";
+            document.getElementById("dash-qr-asset-result").classList.add("hidden");
+            document.getElementById("dash-quick-qr-modal").classList.remove("hidden");
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        };
+
+        window.closeDashboardQuickQrModal = function() {
+            if (window.dashHtml5QrScannerInstance) {
+                window.dashHtml5QrScannerInstance.stop().catch(() => {});
+                window.dashHtml5QrScannerInstance = null;
+            }
+            document.getElementById("dash-qr-reader")?.classList.add("hidden");
+            document.getElementById("dash-quick-qr-modal")?.classList.add("hidden");
+        };
+
+        window.toggleDashboardQrCamera = function() {
+            const readerEl = document.getElementById("dash-qr-reader");
+            if (!readerEl || typeof Html5Qrcode === "undefined") return;
+            if (!readerEl.classList.contains("hidden")) {
+                if (window.dashHtml5QrScannerInstance) {
+                    window.dashHtml5QrScannerInstance.stop().catch(() => {});
+                    window.dashHtml5QrScannerInstance = null;
+                }
+                readerEl.classList.add("hidden");
+                return;
+            }
+            readerEl.classList.remove("hidden");
+            window.dashHtml5QrScannerInstance = new Html5Qrcode("dash-qr-reader");
+            window.dashHtml5QrScannerInstance.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: { width: 220, height: 220 } },
+                (decodedText) => {
+                    document.getElementById("dash-qr-manual-input").value = decodedText;
+                    lookupDashboardQuickQr(decodedText);
+                    if (window.dashHtml5QrScannerInstance) {
+                        window.dashHtml5QrScannerInstance.stop().catch(() => {});
+                        window.dashHtml5QrScannerInstance = null;
+                    }
+                    readerEl.classList.add("hidden");
+                },
+                () => {}
+            ).catch(() => {
+                showToast("Kamera tidak dapat diakses. Gunakan pencarian manual.", "warning");
+                readerEl.classList.add("hidden");
+            });
+        };
+
+        window.lookupDashboardQuickQr = function(rawQuery) {
+            const q = String(rawQuery || "").trim();
+            if (!q) return;
+            const list = window.appState.bmnList || [];
+            let found = null;
+
+            if (q.includes("*")) {
+                const parts = q.split("*");
+                const kode = parts[parts.length - 2]?.trim();
+                const nup = Number(parts[parts.length - 1]);
+                found = list.find(b => String(b.kode_barang).trim() === kode && Number(b.nup) === nup);
+            } else if (q.startsWith("#")) {
+                const reg = q.slice(1).trim();
+                found = list.find(b => String(b.no_register || "").trim() === reg);
+            } else if (q.includes("-")) {
+                const [kode, nupStr] = q.split("-");
+                found = list.find(b => String(b.kode_barang).trim() === kode.trim() && Number(b.nup) === Number(nupStr));
+            }
+            if (!found) {
+                found = list.find(b => String(b.no_register || "").trim() === q || String(b.serial_number || "").trim().toLowerCase() === q.toLowerCase());
+            }
+
+            if (!found) {
+                showToast("Barang BMN tidak ditemukan di Master Data.", "error");
+                return;
+            }
+            renderDashboardQuickQrAssetDetail(found);
+        };
+
+        function renderDashboardQuickQrAssetDetail(asset) {
+            document.getElementById("dash-qr-move-asset-id").value = asset.id;
+            document.getElementById("dash-qr-move-kategori").value = asset.jenis_daftar || "DBR";
+            document.getElementById("dash-qr-move-pemegang").value = asset.pemegang || "";
+            const roomSel = document.getElementById("dash-qr-move-room");
+            roomSel.innerHTML = `<option value="">-- Pilih Ruangan Tujuan --</option>` +
+                getAllUniqueRooms().map(r => `<option value="${escapeHtml(r.name)}" ${r.name === asset.lokasi ? "selected" : ""}>${escapeHtml(r.name)}</option>`).join("");
+
+            document.getElementById("dash-qr-asset-card").innerHTML = `
+                <div class="flex items-center justify-between">
+                    <span class="font-extrabold text-sm text-navy-900">${escapeHtml(asset.nama_barang)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">${escapeHtml(asset.kondisi)}</span>
+                </div>
+                <div class="text-slate-600">Merk: <strong>${escapeHtml(asset.merk || "-")}</strong> &bull; SN: <span class="font-mono">${escapeHtml(asset.serial_number || "-")}</span></div>
+                <div class="font-mono text-slate-600">Kode: ${escapeHtml(asset.kode_barang)} &bull; NUP: ${asset.nup} &bull; Reg: ${asset.no_register ? "#" + escapeHtml(asset.no_register) : "-"}</div>
+                <div class="text-navy-900 pt-1">Lokasi Saat Ini: <strong>${escapeHtml(asset.lokasi || "Belum Terdaftar Ruangan")}</strong> (${escapeHtml(asset.jenis_daftar || "DBR")})</div>
+                <div class="text-slate-600">Pemegang: <strong>${escapeHtml(asset.pemegang || "-")}</strong></div>
+            `;
+            document.getElementById("dash-qr-asset-result").classList.remove("hidden");
+        }
+
+        // ==================== PORTAL PUBLIK / USER RUANGAN ====================
+        window.enterPublicRoomView = function(roomName) {
+            window.activePublicRoom = roomName;
+            document.getElementById("admin-login-view").classList.add("hidden");
+            document.getElementById("admin-app-view").classList.add("hidden");
+            document.getElementById("public-room-view").classList.remove("hidden");
+
+            const roomObj = getAllUniqueRooms().find(r => r.name === roomName);
+            document.getElementById("pub-room-title").textContent = roomName;
+            document.getElementById("pub-room-pj").textContent = `Penanggung Jawab: ${roomObj && roomObj.pj ? roomObj.pj : "-"}`;
+
+            if (typeof window.subscribeAssetsForContext === "function") {
+                window.subscribeAssetsForContext(roomName);
+            }
+            renderPublicRoomTable(roomName);
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        };
+
+        function renderPublicRoomTable(roomName) {
+            const tbody = document.getElementById("pub-room-tbody");
+            const countEl = document.getElementById("pub-room-count");
+            if (!tbody) return;
+            const items = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === roomName);
+            if (countEl) countEl.textContent = `${items.length} Unit BMN`;
+
+            if (items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">Belum ada barang terdaftar pada ruangan ini.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = items.map((b, i) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-bold text-slate-600">${i + 1}</td>
+                    <td class="py-3 px-4">${b.foto ? `<img src="${b.foto}" onclick="openPhotoPreviewModal('${b.id}')" class="w-10 h-10 rounded-lg object-cover border border-slate-200 cursor-pointer">` : `<span class="text-[10px] text-slate-400">No Foto</span>`}</td>
+                    <td class="py-3 px-4 font-mono font-bold text-navy-900">${escapeHtml(b.kode_barang)} <span class="text-amber-700">(NUP ${b.nup})</span></td>
+                    <td class="py-3 px-4"><div class="font-bold text-navy-900">${escapeHtml(b.nama_barang)}</div><div class="text-[11px] text-slate-500">${escapeHtml(b.merk || "-")}</div></td>
+                    <td class="py-3 px-4 font-mono">${escapeHtml(b.serial_number || "-")}</td>
+                    <td class="py-3 px-4 font-mono">${formatTanggalDDMMYYYY(b.tgl_perolehan)}</td>
+                    <td class="py-3 px-4">${escapeHtml(b.pemegang || "-")}</td>
+                    <td class="py-3 px-4 font-bold">${escapeHtml(b.kondisi)}</td>
+                    <td class="py-3 px-4 text-right"><button type="button" onclick="showAssetQrModal('${b.id}')" class="px-2.5 py-1 bg-amber-100 text-amber-950 font-bold rounded-lg text-[11px]">QR</button></td>
+                </tr>
+            `).join("");
+        }
+
+        window.openPublicMaintenanceReport = function() {
+            window.publicScannedItems = [];
+            const sel = document.getElementById("pub-room-item-select");
+            const roomItems = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === window.activePublicRoom);
+            sel.innerHTML = roomItems.map(b => `<option value="${b.id}">${escapeHtml(b.nama_barang)} (Kode ${escapeHtml(b.kode_barang)} NUP ${b.nup})</option>`).join("");
+            renderPublicScannedItemsList();
+            document.getElementById("public-action-modal").classList.remove("hidden");
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        };
+
+        window.closePublicMaintenanceModal = function() {
+            if (window.html5QrScannerInstance) {
+                window.html5QrScannerInstance.stop().catch(() => {});
+                window.html5QrScannerInstance = null;
+            }
+            document.getElementById("pub-qr-reader")?.classList.add("hidden");
+            document.getElementById("public-action-modal")?.classList.add("hidden");
+        };
+
+        window.togglePublicQrCamera = function() {
+            const readerEl = document.getElementById("pub-qr-reader");
+            if (!readerEl || typeof Html5Qrcode === "undefined") return;
+            if (!readerEl.classList.contains("hidden")) {
+                if (window.html5QrScannerInstance) {
+                    window.html5QrScannerInstance.stop().catch(() => {});
+                    window.html5QrScannerInstance = null;
+                }
+                readerEl.classList.add("hidden");
+                return;
+            }
+            readerEl.classList.remove("hidden");
+            window.html5QrScannerInstance = new Html5Qrcode("pub-qr-reader");
+            window.html5QrScannerInstance.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: { width: 220, height: 220 } },
+                (decodedText) => {
+                    const parts = String(decodedText).split("*");
+                    const kode = parts[parts.length - 2]?.trim();
+                    const nup = Number(parts[parts.length - 1]);
+                    const found = (window.appState.bmnList || []).find(b => String(b.kode_barang).trim() === kode && Number(b.nup) === nup);
+                    if (found && !window.publicScannedItems.some(x => x.id === found.id)) {
+                        window.publicScannedItems.push(found);
+                        renderPublicScannedItemsList();
+                        showToast(`Barang ditambahkan: ${found.nama_barang}`, "success");
+                    }
+                },
+                () => {}
+            ).catch(() => {
+                showToast("Kamera tidak dapat diakses. Pilih barang dari dropdown.", "warning");
+                readerEl.classList.add("hidden");
+            });
+        };
+
+        window.addPublicSelectedAssetFromDropdown = function() {
+            const id = document.getElementById("pub-room-item-select")?.value;
+            const found = (window.appState.bmnList || []).find(b => b.id === id);
+            if (found && !window.publicScannedItems.some(x => x.id === found.id)) {
+                window.publicScannedItems.push(found);
+                renderPublicScannedItemsList();
+            }
+        };
+
+        function renderPublicScannedItemsList() {
+            const box = document.getElementById("pub-scanned-items-list");
+            if (!box) return;
+            if (window.publicScannedItems.length === 0) {
+                box.innerHTML = `<div class="text-slate-400 italic">Belum ada barang dipilih/dipindai.</div>`;
+                return;
+            }
+            box.innerHTML = window.publicScannedItems.map((b, i) => `
+                <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
+                    <span><strong>${i + 1}. ${escapeHtml(b.nama_barang)}</strong> (${escapeHtml(b.kode_barang)} NUP ${b.nup})</span>
+                    <button type="button" onclick="window.publicScannedItems = window.publicScannedItems.filter(x => x.id !== '${b.id}'); renderPublicScannedItemsList();" class="text-red-600 font-bold">Hapus</button>
+                </div>
+            `).join("");
+        }
+
+        window.submitPublicMaintenanceReport = function(e) {
+            e.preventDefault();
+            if (window.publicScannedItems.length === 0) {
+                showToast("Tambahkan minimal 1 barang yang akan dilaporkan!", "warning");
+                return;
+            }
+            const ticket = {
+                id: "TKT-" + Date.now(),
+                tanggal: getTodayDDMMYYYY(),
+                room: window.activePublicRoom || "-",
+                pelapor: document.getElementById("pub-pelapor-nama").value.trim(),
+                kondisi_usulan: document.getElementById("pub-kondisi-usulan").value,
+                keluhan: document.getElementById("pub-keluhan-text").value.trim(),
+                status: "Menunggu",
+                items: window.publicScannedItems.map(b => ({
+                    bmn_id: b.id,
+                    kode_barang: b.kode_barang,
+                    nup: b.nup,
+                    nama_barang: b.nama_barang,
+                    merk: b.merk || "-"
+                }))
+            };
+            if (!Array.isArray(window.appState.tickets)) window.appState.tickets = [];
+            window.appState.tickets.unshift(ticket);
+            saveAppState({ syncMeta: true, flushImmediate: true });
+            closePublicMaintenanceModal();
+            showToast("Usulan pemeliharaan berhasil dikirim ke Pengelola BMN.", "success");
         };
 
         // ==================== BAST HELPERS & TANDA TANGAN ====================
