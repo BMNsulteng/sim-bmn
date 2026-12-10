@@ -2660,6 +2660,12 @@ service cloud.firestore {
             return Math.round(harga * remainingRatio);
         }
 
+        function getKmkMasaManfaatYears(item) {
+            const prefix = String(item.kode_barang || "").slice(0, 5);
+            const rule = KMK_MASA_MANFAAT_TABLE.find(r => r.prefix === prefix);
+            return rule ? rule.years : 5;
+        }
+
         // IndexedDB Storage Asinkron + Opsi flushImmediate agar data tidak hilang saat reload cepat
         let idbSaveTimer = null;
         function openStateIdb() {
@@ -3350,29 +3356,198 @@ service cloud.firestore {
                 showToast("Tidak ada data untuk diunduh.", "warning");
                 return;
             }
-            const header = ["Kode Satker", "Kode Barang", "NUP", "Nama Barang", "Merk", "Serial Number", "No Register", "Tgl Perolehan", "Nilai Perolehan", "Nilai Buku KMK", "Kategori", "Ruangan", "Kondisi", "Pemegang", "Keterangan"];
-            const csv = [header.join(",")].concat(rows.map(b => [
-                FIXED_SATKER_CODE, b.kode_barang, b.nup,
-                `"${String(b.nama_barang || "").replace(/"/g, '""')}"`,
-                `"${String(b.merk || "").replace(/"/g, '""')}"`,
-                `"${String(b.serial_number || "").replace(/"/g, '""')}"`,
-                `"${String(b.no_register || "").replace(/"/g, '""')}"`,
-                formatTanggalDDMMYYYY(b.tgl_perolehan),
-                Number(b.nilai_perolehan) || 0,
-                computeKmkBookValue(b),
-                b.jenis_daftar || "DBR",
-                `"${String(b.lokasi || "").replace(/"/g, '""')}"`,
-                b.kondisi || "Baik",
-                `"${String(b.pemegang || "").replace(/"/g, '""')}"`,
-                `"${String(b.keterangan || "").replace(/"/g, '""')}"`
-            ].join(",")));
-            const blob = new Blob(["\ufeff", csv.join("\n")], { type: "text/csv;charset=utf-8;" });
+
+            // Susun ringkasan filter aktif sesuai tampilan referensi
+            const filterParts = [];
+            const kSet = window.bmnMultiSelected?.kode || new Set();
+            const cSet = window.bmnMultiSelected?.kondisi || new Set();
+            const dSet = window.bmnMultiSelected?.daftar || new Set();
+            const qSearch = (document.getElementById("bmn-search")?.value || "").trim();
+
+            if (kSet.size > 0) filterParts.push(`Kode Barang: ${Array.from(kSet).join(", ")}`);
+            if (cSet.size > 0) filterParts.push(`Kondisi: ${Array.from(cSet).join(", ")}`);
+            if (dSet.size > 0) filterParts.push(`Kategori: ${Array.from(dSet).join(", ")}`);
+            if (qSearch) filterParts.push(`Kata Kunci: "${qSearch}"`);
+            if (filterParts.length === 0) filterParts.push("Semua Data Master BMN");
+
+            filterParts.push(`Total: ${rows.length} Unit`);
+            filterParts.push(`Dicetak: ${getTodayDDMMYYYY()}`);
+            const filterSummaryText = `Filter Aktif: ${filterParts.join(" | ")}`;
+
+            let totalNilaiPerolehan = 0;
+            let totalNilaiBuku = 0;
+
+            const bodyRowsHtml = rows.map((b, idx) => {
+                const nilaiPerolehan = Math.round(Number(b.nilai_perolehan) || 0);
+                const nilaiBuku = Math.round(computeKmkBookValue(b));
+                const masaTahun = getKmkMasaManfaatYears(b);
+                totalNilaiPerolehan += nilaiPerolehan;
+                totalNilaiBuku += nilaiBuku;
+
+                const lokasiText = b.lokasi && String(b.lokasi).trim() !== ""
+                    ? b.lokasi
+                    : "Belum Terdaftar Ruangan";
+
+                return `
+                    <tr>
+                        <td style="text-align:center;">${idx + 1}</td>
+                        <td style="mso-number-format:'\\@'; text-align:left;">${escapeHtml(FIXED_SATKER_CODE)}</td>
+                        <td style="mso-number-format:'\\@'; text-align:left;">${escapeHtml(b.kode_barang || "-")}</td>
+                        <td style="text-align:center;">${Number(b.nup) || 1}</td>
+                        <td style="text-align:left;">${escapeHtml(b.nama_barang || "-")}</td>
+                        <td style="text-align:left;">${escapeHtml(b.merk || "-")}</td>
+                        <td style="mso-number-format:'\\@'; text-align:left;">${escapeHtml(b.serial_number || "-")}</td>
+                        <td style="mso-number-format:'\\@'; text-align:center;">${escapeHtml(formatTanggalDDMMYYYY(b.tgl_perolehan))}</td>
+                        <td style="mso-number-format:'#,##0'; text-align:right;">${nilaiPerolehan}</td>
+                        <td style="mso-number-format:'#,##0'; text-align:right;">${nilaiBuku}</td>
+                        <td style="text-align:center;">${masaTahun} Tahun</td>
+                        <td style="text-align:center;">${escapeHtml(b.jenis_daftar || "DBR")}</td>
+                        <td style="text-align:left;">${escapeHtml(lokasiText)}</td>
+                        <td style="text-align:left;">${escapeHtml(b.pemegang || "-")}</td>
+                        <td style="text-align:center;">${escapeHtml(b.kondisi || "Baik")}</td>
+                        <td style="text-align:left;">${escapeHtml(b.keterangan || "-")}</td>
+                    </tr>
+                `;
+            }).join("");
+
+            const excelHtml = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office"
+                      xmlns:x="urn:schemas-microsoft-com:office:excel"
+                      xmlns="http://www.w3.org/TR/REC-html40">
+                <head>
+                    <meta charset="UTF-8">
+                    <!--[if gte mso 9]>
+                    <xml>
+                        <x:ExcelWorkbook>
+                            <x:ExcelWorksheets>
+                                <x:ExcelWorksheet>
+                                    <x:Name>Hasil Filter BMN</x:Name>
+                                    <x:WorksheetOptions>
+                                        <x:DisplayGridlines/>
+                                    </x:WorksheetOptions>
+                                </x:ExcelWorksheet>
+                            </x:ExcelWorksheets>
+                        </x:ExcelWorkbook>
+                    </xml>
+                    <![endif]-->
+                    <style>
+                        body { font-family: Arial, Calibri, sans-serif; font-size: 10pt; }
+                        table { border-collapse: collapse; width: 100%; }
+                        .title-row td {
+                            font-size: 13pt;
+                            font-weight: bold;
+                            text-align: center;
+                            border: 1px solid #000000;
+                            padding: 6px 8px;
+                            background-color: #ffffff;
+                            color: #000000;
+                        }
+                        .subtitle-row td {
+                            font-size: 10pt;
+                            font-weight: bold;
+                            text-align: center;
+                            border: 1px solid #000000;
+                            padding: 4px 8px;
+                            background-color: #ffffff;
+                            color: #000000;
+                        }
+                        .filter-row td {
+                            font-size: 9.5pt;
+                            font-weight: normal;
+                            text-align: center;
+                            border: 1px solid #000000;
+                            padding: 4px 8px;
+                            background-color: #ffffff;
+                            color: #000000;
+                        }
+                        .spacer-row td {
+                            border: none;
+                            height: 10px;
+                        }
+                        th {
+                            background-color: #09172e;
+                            color: #ffffff;
+                            font-weight: bold;
+                            text-align: center;
+                            border: 1px solid #000000;
+                            padding: 6px 8px;
+                            white-space: nowrap;
+                        }
+                        tbody td {
+                            border: 1px solid #000000;
+                            padding: 4px 7px;
+                            color: #000000;
+                            white-space: nowrap;
+                        }
+                        .total-row td {
+                            font-weight: bold;
+                            padding: 5px 8px;
+                            color: #000000;
+                        }
+                        .total-boxed {
+                            border: 1px solid #000000;
+                            background-color: #f8fafc;
+                        }
+                    </style>
+                </head>
+                <body>
+                    <table>
+                        <tr class="title-row">
+                            <td colspan="16">DAFTAR BARANG MILIK NEGARA (BMN) - HASIL FILTER MASTER DATA</td>
+                        </tr>
+                        <tr class="subtitle-row">
+                            <td colspan="16">${escapeHtml(FIXED_SATKER_NAME)} (${escapeHtml(FIXED_SATKER_CODE)})</td>
+                        </tr>
+                        <tr class="filter-row">
+                            <td colspan="16">${escapeHtml(filterSummaryText)}</td>
+                        </tr>
+                        <tr class="spacer-row">
+                            <td colspan="16"></td>
+                        </tr>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Kode Satker</th>
+                                <th>Kode Barang</th>
+                                <th>NUP</th>
+                                <th>Nama Barang</th>
+                                <th>Merk / Tipe</th>
+                                <th>Serial Number</th>
+                                <th>Tgl Perolehan</th>
+                                <th>Nilai Perolehan (Rp)</th>
+                                <th>Nilai Buku KMK (Rp)</th>
+                                <th>Masa Manfaat</th>
+                                <th>Kategori</th>
+                                <th>Lokasi / Ruangan DBR</th>
+                                <th>Pemegang / Penggunaan</th>
+                                <th>Kondisi</th>
+                                <th>Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${bodyRowsHtml}
+                        </tbody>
+                        <tfoot>
+                            <tr class="total-row">
+                                <td colspan="8" style="text-align:right; border:none;">TOTAL (${rows.length} UNIT)</td>
+                                <td class="total-boxed" style="mso-number-format:'#,##0'; text-align:right;">${totalNilaiPerolehan}</td>
+                                <td class="total-boxed" style="mso-number-format:'#,##0'; text-align:right;">${totalNilaiBuku}</td>
+                                <td colspan="6" style="border:none;"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob(["\ufeff", excelHtml], { type: "application/vnd.ms-excel;charset=utf-8;" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = `Master_BMN_TVRI_Sulteng_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.download = `Daftar_BMN_Filter_TVRI_Sulteng_${new Date().toISOString().slice(0, 10)}.xls`;
             a.click();
             URL.revokeObjectURL(url);
+            showToast(`File Excel (${rows.length} unit BMN) berhasil diunduh.`, "success");
         };
 
         // ==================== DBR, KELOLA RUANGAN, & QR ====================
