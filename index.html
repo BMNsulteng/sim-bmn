@@ -211,6 +211,10 @@
                         <p class="text-xs text-slate-500">Kode Satker: <span class="font-mono font-bold text-navy-900">117011800700231000KD</span> &bull; LPP TVRI Stasiun Sulawesi Tengah</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="openDashboardQuickQrModal()" class="px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-navy-950 font-extrabold rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition">
+                            <i data-lucide="qr-code" class="w-4 h-4"></i>
+                            <span>Scan QR Barang (Quick Access)</span>
+                        </button>
                         <button type="button" id="cloud-sync-badge" onclick="openFirestoreRulesModal()" title="Klik untuk melihat panduan Firestore Rules" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer">
                             <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                             <span>Menghubungkan Cloud...</span>
@@ -969,103 +973,103 @@
     </div>
 
     <!-- ==================== MODAL RIWAYAT PEMELIHARAAN PER ASET ==================== -->
-    <div id="asset-maintenance-history-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
-            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
-                <div>
-                    <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Kartu Riwayat Pemeliharaan BMN</div>
-                    <h3 id="amh-modal-title" class="font-extrabold text-sm">Riwayat Aset</h3>
+    <!-- ==================== MODAL QUICK ACCESS SCAN QR & PINDAH RUANGAN (DASHBOARD) ==================== -->
+    <div id="dashboard-quick-qr-modal" class="fixed inset-0 bg-slate-950/75 z-[75] hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-amber-400">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="qr-code" class="w-4 h-4 text-amber-400"></i>
+                    <h3 class="font-extrabold text-xs uppercase tracking-wider text-amber-300">Quick Access Scan QR & Mutasi Ruangan BMN</h3>
                 </div>
-                <button type="button" onclick="document.getElementById('asset-maintenance-history-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
+                <button type="button" onclick="closeDashboardQuickQrModal()" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
             </div>
-            <div class="p-5 space-y-4 text-xs max-h-[80vh] overflow-y-auto">
-                <div id="amh-asset-summary" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-                <div class="flex items-center justify-between">
-                    <span class="font-extrabold text-navy-900">Catatan Tiket Pemeliharaan & Perbaikan</span>
-                    <span id="amh-total-badge" class="px-2.5 py-0.5 rounded-full bg-navy-900 text-amber-300 font-bold text-[11px]">0 Riwayat</span>
+            <div class="p-5 space-y-4 text-xs max-h-[85vh] overflow-y-auto">
+                <!-- Area Kamera & Input QR -->
+                <div id="dash-qr-scanner-section" class="space-y-3">
+                    <div id="dash-qr-reader-container" class="w-full min-h-[200px] bg-slate-900 rounded-xl overflow-hidden flex items-center justify-center text-slate-400"></div>
+                    <form onsubmit="handleDashboardQuickQrSubmit(event)" class="space-y-1.5">
+                        <label class="block font-bold text-slate-700">Input Manual / Barcode Scanner (KodeSatker*KodeBarang*NUP atau #NoRegister)</label>
+                        <div class="flex gap-2">
+                            <input id="dash-qr-raw-input" type="text" placeholder="Contoh: 117011800700231000KD*3060101004*1 atau #30601010040001" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 font-mono">
+                            <button type="submit" class="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white font-bold rounded-xl">Cek Aset</button>
+                        </div>
+                    </form>
                 </div>
-                <div id="amh-history-list" class="space-y-2.5"></div>
-            </div>
-        </div>
-    </div>
 
-    <!-- ==================== MODAL LAPOR PEMELIHARAAN USER RUANGAN (QR-ONLY) ==================== -->
-    <div id="public-action-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
-            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
-                <div>
-                    <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Usulan Pemeliharaan & Kondisi Barang</div>
-                    <h3 id="act-modal-room" class="font-extrabold text-sm">Ruangan</h3>
-                </div>
-                <button type="button" onclick="document.getElementById('public-action-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
-            </div>
-            <form onsubmit="handleSubmitPublicReport(event)" class="p-5 space-y-4 text-xs max-h-[82vh] overflow-y-auto">
-                <div class="space-y-2">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="font-extrabold text-navy-900">Daftar Barang BMN Ter-scan (<span id="act-scanned-count">0</span> Unit)</span>
-                        <button type="button" onclick="openQrLabelScannerModal()" class="px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-navy-950 font-bold rounded-xl flex items-center gap-1.5 shadow-sm">
-                            <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
-                            <span>+ Scan QR Barang Lain</span>
+                <!-- Hasil Identitas Barang & Form Pemindahan Cepat -->
+                <div id="dash-qr-result-card" class="hidden space-y-4">
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <img id="dash-qr-asset-foto" src="" alt="Foto Barang" class="hidden w-14 h-14 rounded-xl object-cover border border-slate-300 shrink-0">
+                                <div>
+                                    <span id="dash-qr-asset-kategori" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-blue-100 text-blue-800">DBR</span>
+                                    <h4 id="dash-qr-asset-nama" class="font-extrabold text-sm text-navy-900 mt-1">Nama Barang</h4>
+                                    <div id="dash-qr-asset-merk" class="text-[11px] text-slate-500">Merk / Tipe</div>
+                                </div>
+                            </div>
+                            <button type="button" onclick="resetDashboardQuickQrScan()" class="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold rounded-lg text-[11px] shrink-0">
+                                Scan Ulang
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-200 text-[11px]">
+                            <div>
+                                <span class="text-slate-400 block">Kode Barang & NUP</span>
+                                <strong id="dash-qr-asset-kode-nup" class="font-mono text-navy-900">-</strong>
+                            </div>
+                            <div>
+                                <span class="text-slate-400 block">No. Register / Serial Number</span>
+                                <strong id="dash-qr-asset-reg-sn" class="font-mono text-navy-900">-</strong>
+                            </div>
+                            <div>
+                                <span class="text-slate-400 block">Tgl Perolehan & Kondisi</span>
+                                <strong id="dash-qr-asset-tgl-kondisi" class="text-navy-900">-</strong>
+                            </div>
+                            <div>
+                                <span class="text-slate-400 block">Pemegang Saat Ini</span>
+                                <strong id="dash-qr-asset-pemegang" class="text-navy-900">-</strong>
+                            </div>
+                            <div class="col-span-2 p-2.5 rounded-xl bg-white border border-slate-200">
+                                <span class="text-slate-400 block text-[10px] uppercase font-bold">Lokasi Ruangan Saat Ini</span>
+                                <strong id="dash-qr-asset-lokasi" class="text-navy-900 text-xs">-</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form Pindah Ruangan Cepat -->
+                    <form onsubmit="handleQuickMoveAssetRoom(event)" class="p-4 rounded-2xl bg-amber-50/80 border border-amber-300 space-y-3">
+                        <div class="font-extrabold text-navy-900 flex items-center gap-1.5">
+                            <i data-lucide="arrow-right-left" class="w-4 h-4 text-amber-600"></i>
+                            <span>Pindahkan Barang ke Ruangan Lain (Cepat)</span>
+                        </div>
+                        <input type="hidden" id="dash-qr-move-asset-id">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Kategori Daftar Tujuan</label>
+                                <select id="dash-qr-move-kategori" onchange="toggleQuickMoveRoomSelect()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+                                    <option value="DBR">DBR (Dalam Ruangan)</option>
+                                    <option value="DBL">DBL (Luar Ruangan)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Ruangan Tujuan *</label>
+                                <select id="dash-qr-move-room" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold"></select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Pemegang / Penanggung Jawab Baru (Opsional)</label>
+                            <input id="dash-qr-move-pemegang" list="dash-qr-pegawai-list" type="text" placeholder="Kosongkan jika pemegang tetap..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                            <datalist id="dash-qr-pegawai-list"></datalist>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 bg-navy-900 hover:bg-navy-800 text-amber-300 font-extrabold rounded-xl shadow flex items-center justify-center gap-1.5">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            <span>Simpan Pemindahan Lokasi Barang</span>
                         </button>
-                    </div>
-                    <div id="act-scanned-items-list" class="space-y-2"></div>
+                    </form>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">Nama Pelapor (User Ruangan) *</label>
-                        <input id="act-pelapor" type="text" required placeholder="Nama Pegawai Pelapor" class="w-full px-3 py-2 rounded-xl border border-slate-300">
-                    </div>
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">Usulan Kondisi Barang *</label>
-                        <select id="act-kondisi" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
-                            <option value="Perlu Pemeliharaan Rutin">Perlu Pemeliharaan Rutin</option>
-                            <option value="Rusak Ringan">Rusak Ringan</option>
-                            <option value="Rusak Berat">Rusak Berat</option>
-                        </select>
-                    </div>
-                </div>
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Uraian Kerusakan / Kebutuhan Pemeliharaan *</label>
-                    <textarea id="act-keluhan" rows="3" required placeholder="Jelaskan kendala atau kebutuhan servis pada barang yang dipindai..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
-                </div>
-                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                    <button type="button" onclick="document.getElementById('public-action-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Batal</button>
-                    <button type="submit" class="px-5 py-2 bg-navy-900 text-white font-bold rounded-xl">Kirim Usulan Pemeliharaan</button>
-                </div>
-            </form>
-        </div>
-    </div>
 
-    <!-- ==================== MODAL SCANNER QR LABEL BARANG ==================== -->
-    <div id="qr-label-scanner-modal" class="fixed inset-0 bg-slate-950/75 z-[60] hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
-            <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
-                <h3 class="font-extrabold text-xs uppercase tracking-wider text-amber-300">Pindai Stiker QR Label Barang</h3>
-                <button type="button" onclick="closeQrLabelScannerModal()" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
-            </div>
-            <div class="p-5 space-y-4 text-xs">
-                <div id="qr-reader-container" class="w-full min-h-[210px] bg-slate-900 rounded-xl overflow-hidden flex items-center justify-center text-slate-400"></div>
-                <form onsubmit="handleQrCodeStringSubmit(event)" class="space-y-2">
-                    <label class="block font-bold text-slate-700">Input Hasil Barcode / QR Scanner (Format: KodeSatker*KodeBarang*NUP atau #NomorRegister)</label>
-                    <div class="flex gap-2">
-                        <input id="qr-scanner-raw-input" type="text" placeholder="Contoh: 117011800700231000KD*3060101004*1 atau #30601010040001" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 font-mono">
-                        <button type="submit" class="px-4 py-2 bg-navy-900 text-white font-bold rounded-xl">Proses QR</button>
-                    </div>
-                </form>
-                <!-- Panel Pengaitan Cepat jika QR hanya berisi #NomorRegister yang belum ada di Master Data -->
-                <div id="qr-unregistered-reg-box" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-300 space-y-2.5">
-                    <div class="font-extrabold text-amber-950 flex items-center justify-between">
-                        <span>No. Register Belum Terdaftar: <code id="qr-pending-reg-code" class="px-1.5 py-0.5 bg-white rounded border border-amber-300 font-mono text-navy-900"></code></span>
-                    </div>
-                    <p class="text-[11px] text-amber-900 leading-relaxed">
-                        Nomor register ini belum ada di Master Data. Pilih barang di ruangan ini untuk menautkannya otomatis sekaligus menambahkannya ke laporan:
-                    </p>
-                    <div class="flex flex-col sm:flex-row gap-2">
-                        <select id="qr-link-asset-select" class="flex-1 px-2.5 py-2 rounded-xl border border-amber-300 bg-white text-xs font-semibold text-navy-900"></select>
-                        <button type="button" onclick="confirmLinkRegisterToAsset()" class="px-3.5 py-2 bg-navy-900 hover:bg-navy-800 text-amber-300 font-bold rounded-xl shrink-0">Tautkan & Tambah</button>
-                    </div>
-                </div>
-                <button type="button" onclick="closeQrLabelScannerModal()" class="w-full py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Tutup Scanner</button>
+                <button type="button" onclick="closeDashboardQuickQrModal()" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl">Tutup</button>
             </div>
         </div>
     </div>
@@ -2567,6 +2571,7 @@ service cloud.firestore {
         window.publicScannedItems = [];
         window.pendingUnregisteredCode = "";
         window.html5QrScannerInstance = null;
+        window.dashHtml5QrScannerInstance = null;
         window.kondisiChartInstance = null;
 
         function escapeHtml(str) {
@@ -3823,6 +3828,200 @@ service cloud.firestore {
             document.getElementById("act-pelapor").value = "";
             document.getElementById("act-keluhan").value = "";
             showToast("Usulan pemeliharaan berhasil dikirim ke Pengelola BMN.", "success");
+        };
+
+        // ==================== QUICK ACCESS SCAN QR & PINDAH RUANGAN DI DASHBOARD ====================
+        window.openDashboardQuickQrModal = function() {
+            document.getElementById("dash-qr-raw-input").value = "";
+            document.getElementById("dash-qr-result-card").classList.add("hidden");
+            document.getElementById("dash-qr-scanner-section").classList.remove("hidden");
+            document.getElementById("dashboard-quick-qr-modal").classList.remove("hidden");
+            if (typeof lucide !== "undefined") lucide.createIcons();
+            startDashboardCameraQrScanner();
+        };
+
+        window.closeDashboardQuickQrModal = function() {
+            stopDashboardCameraQrScanner();
+            document.getElementById("dashboard-quick-qr-modal").classList.add("hidden");
+        };
+
+        window.resetDashboardQuickQrScan = function() {
+            document.getElementById("dash-qr-raw-input").value = "";
+            document.getElementById("dash-qr-result-card").classList.add("hidden");
+            document.getElementById("dash-qr-scanner-section").classList.remove("hidden");
+            startDashboardCameraQrScanner();
+        };
+
+        function startDashboardCameraQrScanner() {
+            const container = document.getElementById("dash-qr-reader-container");
+            if (!container || typeof Html5Qrcode === "undefined") return;
+            stopDashboardCameraQrScanner();
+            try {
+                const scanner = new Html5Qrcode("dash-qr-reader-container");
+                window.dashHtml5QrScannerInstance = scanner;
+                scanner.start(
+                    { facingMode: "environment" },
+                    { fps: 10, qrbox: { width: 200, height: 200 } },
+                    (decodedText) => {
+                        processDashboardQuickQrPayload(decodedText);
+                    },
+                    () => {}
+                ).catch(() => {
+                    if (window.dashHtml5QrScannerInstance === scanner) {
+                        window.dashHtml5QrScannerInstance = null;
+                    }
+                    container.innerHTML = `<div class="p-4 text-center text-xs text-slate-300">Kamera tidak tersedia / izin ditolak. Gunakan input manual di bawah.</div>`;
+                });
+            } catch (_) {
+                window.dashHtml5QrScannerInstance = null;
+            }
+        }
+
+        function stopDashboardCameraQrScanner() {
+            const scanner = window.dashHtml5QrScannerInstance;
+            window.dashHtml5QrScannerInstance = null;
+            if (!scanner) return;
+            try {
+                const state = typeof scanner.getState === "function" ? scanner.getState() : 0;
+                if (state === 2 || state === 3) {
+                    Promise.resolve(scanner.stop())
+                        .then(() => {
+                            if (typeof scanner.clear === "function") scanner.clear();
+                        })
+                        .catch(() => {});
+                } else if (typeof scanner.clear === "function") {
+                    scanner.clear();
+                }
+            } catch (_) {}
+        }
+
+        window.handleDashboardQuickQrSubmit = function(e) {
+            e.preventDefault();
+            const raw = document.getElementById("dash-qr-raw-input").value.trim();
+            if (!raw) return;
+            processDashboardQuickQrPayload(raw);
+        };
+
+        function findAssetByQrRawPayload(rawPayload) {
+            const clean = String(rawPayload || "").trim();
+            if (!clean) return null;
+
+            const regMatch = clean.match(/#([A-Za-z0-9._-]+)/);
+            const extractedReg = regMatch ? regMatch[1].trim() : "";
+
+            const withoutHash = clean.split("#")[0].trim();
+            const starParts = withoutHash.split("*").map(s => s.trim()).filter(Boolean);
+
+            let matchedAsset = null;
+            if (starParts.length >= 3) {
+                const kodeBrg = starParts[1];
+                const nupNum = Number(starParts[2]);
+                matchedAsset = (window.appState.bmnList || []).find(
+                    b => String(b.kode_barang).trim() === kodeBrg && Number(b.nup) === nupNum
+                );
+            } else if (starParts.length === 2) {
+                matchedAsset = (window.appState.bmnList || []).find(
+                    b => String(b.kode_barang).trim() === starParts[0] && Number(b.nup) === Number(starParts[1])
+                );
+            }
+
+            if (!matchedAsset && extractedReg) {
+                matchedAsset = (window.appState.bmnList || []).find(
+                    b => String(b.no_register || "").trim().toLowerCase() === extractedReg.toLowerCase()
+                );
+            }
+            return matchedAsset;
+        }
+
+        function processDashboardQuickQrPayload(rawPayload) {
+            const asset = findAssetByQrRawPayload(rawPayload);
+            if (!asset) {
+                showToast("QR Barang tidak ditemukan di Master Data BMN!", "error");
+                return;
+            }
+            stopDashboardCameraQrScanner();
+            renderDashboardQuickQrAssetDetail(asset);
+            showToast(`Identitas barang ditemukan: ${asset.nama_barang} (NUP ${asset.nup})`, "success");
+        }
+
+        function renderDashboardQuickQrAssetDetail(asset) {
+            document.getElementById("dash-qr-scanner-section").classList.add("hidden");
+            document.getElementById("dash-qr-result-card").classList.remove("hidden");
+
+            const fotoEl = document.getElementById("dash-qr-asset-foto");
+            if (asset.foto) {
+                fotoEl.src = asset.foto;
+                fotoEl.classList.remove("hidden");
+            } else {
+                fotoEl.classList.add("hidden");
+            }
+
+            const katBadge = document.getElementById("dash-qr-asset-kategori");
+            katBadge.textContent = asset.jenis_daftar || "DBR";
+            katBadge.className = `px-2 py-0.5 rounded-md text-[10px] font-extrabold ${asset.jenis_daftar === "DBL" ? "bg-purple-100 text-purple-800" : "bg-blue-100 text-blue-800"}`;
+
+            document.getElementById("dash-qr-asset-nama").textContent = asset.nama_barang || "-";
+            document.getElementById("dash-qr-asset-merk").textContent = asset.merk || "-";
+            document.getElementById("dash-qr-asset-kode-nup").textContent = `${asset.kode_barang} • NUP ${asset.nup}`;
+            document.getElementById("dash-qr-asset-reg-sn").textContent = `${asset.no_register ? "#" + asset.no_register : "-"} / SN: ${asset.serial_number || "-"}`;
+            document.getElementById("dash-qr-asset-tgl-kondisi").textContent = `${formatTanggalDDMMYYYY(asset.tgl_perolehan)} • ${asset.kondisi || "Baik"}`;
+            document.getElementById("dash-qr-asset-pemegang").textContent = asset.pemegang || "-";
+            document.getElementById("dash-qr-asset-lokasi").textContent = asset.lokasi || "Belum Terdaftar Ruangan";
+
+            document.getElementById("dash-qr-move-asset-id").value = asset.id;
+            document.getElementById("dash-qr-move-kategori").value = asset.jenis_daftar || "DBR";
+            document.getElementById("dash-qr-move-pemegang").value = asset.pemegang || "";
+
+            const roomSel = document.getElementById("dash-qr-move-room");
+            roomSel.innerHTML = `<option value="">-- Pilih Ruangan Tujuan --</option>` +
+                getAllUniqueRooms().map(r => `<option value="${escapeHtml(r.name)}" ${r.name === asset.lokasi ? "selected" : ""}>${escapeHtml(r.name)}</option>`).join("");
+
+            document.getElementById("dash-qr-pegawai-list").innerHTML = (window.appState.pegawaiList || [])
+                .map(p => `<option value="${escapeHtml(p.nama)}">`).join("");
+
+            toggleQuickMoveRoomSelect();
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        }
+
+        window.toggleQuickMoveRoomSelect = function() {
+            const kat = document.getElementById("dash-qr-move-kategori").value;
+            const roomSel = document.getElementById("dash-qr-move-room");
+            if (kat === "DBL") {
+                roomSel.disabled = true;
+                roomSel.classList.add("bg-slate-100", "text-slate-400");
+            } else {
+                roomSel.disabled = false;
+                roomSel.classList.remove("bg-slate-100", "text-slate-400");
+            }
+        };
+
+        window.handleQuickMoveAssetRoom = function(e) {
+            e.preventDefault();
+            const assetId = document.getElementById("dash-qr-move-asset-id").value;
+            const asset = (window.appState.bmnList || []).find(b => b.id === assetId);
+            if (!asset) return;
+
+            const nextKategori = document.getElementById("dash-qr-move-kategori").value;
+            const nextRoom = document.getElementById("dash-qr-move-room").value;
+            const nextPemegang = document.getElementById("dash-qr-move-pemegang").value.trim();
+
+            if (nextKategori === "DBR" && !nextRoom) {
+                showToast("Pilih ruangan tujuan terlebih dahulu untuk kategori DBR!", "warning");
+                return;
+            }
+
+            const oldRoom = asset.lokasi || "Belum Terdaftar Ruangan";
+            asset.jenis_daftar = nextKategori;
+            asset.lokasi = nextKategori === "DBR" ? nextRoom : "";
+            if (nextPemegang !== "") {
+                asset.pemegang = nextPemegang;
+            }
+            asset.updatedAt = Date.now();
+
+            saveAppState({ syncMeta: false, upsertedAssets: [asset], flushImmediate: true });
+            renderDashboardQuickQrAssetDetail(asset);
+            renderDashboardTab();
+            showToast(`Barang "${asset.nama_barang}" berhasil dipindahkan dari "${oldRoom}" ke "${asset.lokasi || "DBL (Luar Ruangan)"}".`, "success");
         };
 
         // ==================== BAST HELPERS & TANDA TANGAN ====================
