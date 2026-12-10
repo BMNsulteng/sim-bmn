@@ -1009,17 +1009,18 @@
     </div>
 
     <!-- ==================== MODAL TAMPIL QR CODE (BARANG / RUANGAN) ==================== -->
-    <div id="qr-display-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden text-center">
+    <div id="qr-display-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div id="qr-display-card" class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden text-center my-auto transition-all">
             <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
                 <h3 id="qr-modal-header" class="font-extrabold text-xs uppercase tracking-wider text-amber-300">QR Code</h3>
                 <button type="button" onclick="document.getElementById('qr-display-modal').classList.add('hidden')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
             </div>
-            <div class="p-6 space-y-4">
-                <div>
+            <div class="p-5 space-y-4">
+                <div id="qr-standard-header">
                     <h4 id="qr-modal-title" class="font-extrabold text-base text-navy-900">Nama</h4>
                     <p id="qr-modal-subtitle" class="text-xs text-slate-500 mt-0.5">Detail</p>
                 </div>
+
                 <div id="qr-canvas-box" class="mx-auto w-44 h-44 p-2 bg-white border-2 border-slate-200 rounded-2xl flex items-center justify-center"></div>
                 <div class="flex flex-col gap-2">
                     <button id="qr-print-plakat-btn" type="button" class="hidden w-full py-2.5 bg-navy-900 hover:bg-navy-800 text-amber-300 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5">
@@ -2192,9 +2193,14 @@ service cloud.firestore {
         window.showRoomQrModal = function(roomName) {
             const baseUrl = window.location.href.split("?")[0];
             const roomUrl = `${baseUrl}?room=${encodeURIComponent(roomName)}`;
-            document.getElementById("qr-modal-header").textContent = "QR Pintu Ruangan (Portal DBR)";
-            document.getElementById("qr-modal-title").textContent = roomName;
-            document.getElementById("qr-modal-subtitle").textContent = "Pindai untuk membuka DBR & Lapor Pemeliharaan";
+            const roomObj = getAllUniqueRooms().find(r => r.name === roomName) || { code: "", name: roomName, pj: "-" };
+
+            document.getElementById("qr-modal-header").textContent = "QR Pintu Ruangan (DBR)";
+            document.getElementById("qr-standard-header").classList.remove("hidden");
+            document.getElementById("qr-canvas-box").classList.remove("hidden");
+            document.getElementById("qr-modal-title").textContent = roomObj.name || roomName;
+            document.getElementById("qr-modal-subtitle").textContent = `${roomObj.code ? `Kode: ${roomObj.code} • ` : ""}PJ: ${roomObj.pj || "-"}`;
+
             const plakatBtn = document.getElementById("qr-print-plakat-btn");
             plakatBtn.classList.remove("hidden");
             plakatBtn.onclick = () => printRoomPlakatPdf(roomName);
@@ -2204,9 +2210,11 @@ service cloud.firestore {
                 document.getElementById("qr-display-modal").classList.add("hidden");
                 enterPublicRoomView(roomName);
             };
+
             const box = document.getElementById("qr-canvas-box");
             box.innerHTML = "";
             new QRCode(box, { text: roomUrl, width: 155, height: 155 });
+
             document.getElementById("qr-display-modal").classList.remove("hidden");
             if (typeof lucide !== "undefined") lucide.createIcons();
         };
@@ -3556,6 +3564,8 @@ service cloud.firestore {
             if (!b) return;
             const qrPayload = b.no_register ? `#${b.no_register}` : `${FIXED_SATKER_CODE}*${b.kode_barang}*${b.nup}`;
             document.getElementById("qr-modal-header").textContent = "QR Label Barang BMN";
+            document.getElementById("qr-standard-header").classList.remove("hidden");
+            document.getElementById("qr-canvas-box").classList.remove("hidden");
             document.getElementById("qr-modal-title").textContent = `${b.nama_barang} (NUP ${b.nup})`;
             document.getElementById("qr-modal-subtitle").textContent = `Kode: ${b.kode_barang} • Payload: ${qrPayload}`;
             document.getElementById("qr-print-plakat-btn").classList.add("hidden");
@@ -3965,33 +3975,283 @@ service cloud.firestore {
         window.printRoomPlakatPdf = function(roomName) {
             if (!window.jspdf) return;
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a5" });
-            const roomObj = getAllUniqueRooms().find(r => r.name === roomName) || { name: roomName, pj: "-" };
+            const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+            const roomObj = getAllUniqueRooms().find(r => r.name === roomName) || { code: "", name: roomName, pj: "-" };
             const canvas = document.querySelector("#qr-canvas-box canvas");
 
-            doc.setFillColor(9, 23, 46);
-            doc.rect(0, 0, 148, 28, "F");
-            doc.setTextColor(251, 191, 36);
+            const NAVY = [9, 30, 66];
+            const ORANGE = [243, 112, 33];
+            const W = 210;
+            const H = 297;
+
+            // Latar belakang putih bersih
+            doc.setFillColor(255, 255, 255);
+            doc.rect(0, 0, W, H, "F");
+
+            // ==================== 1. ORNAMEN SUDUT ATAS GEOMETRIS ====================
+            // Sudut Kiri Atas (Navy + Oranye)
+            doc.setFillColor(...NAVY);
+            doc.triangle(0, 0, 36, 0, 0, 30, "F");
+            doc.setFillColor(...ORANGE);
+            doc.triangle(36, 0, 66, 0, 52, 6, "F");
+            doc.triangle(36, 0, 52, 6, 28, 6, "F");
+            doc.triangle(0, 30, 8, 24, 8, 48, "F");
+            doc.triangle(0, 30, 8, 48, 0, 62, "F");
+
+            // Garis aksen teknis kiri atas
+            doc.setDrawColor(...ORANGE);
+            doc.setLineWidth(0.75);
+            doc.line(8, 48, 15, 41);
+            doc.line(15, 41, 15, 19);
+            doc.line(15, 19, 29, 9);
+            doc.line(29, 9, 58, 9);
+
+            // Sudut Kanan Atas (Navy + Oranye)
+            doc.setFillColor(...NAVY);
+            doc.triangle(W, 0, W - 36, 0, W, 30, "F");
+            doc.setFillColor(...ORANGE);
+            doc.triangle(W - 36, 0, W - 66, 0, W - 52, 6, "F");
+            doc.triangle(W - 36, 0, W - 52, 6, W - 28, 6, "F");
+            doc.triangle(W, 30, W - 8, 24, W - 8, 48, "F");
+            doc.triangle(W, 30, W - 8, 48, W, 62, "F");
+
+            // Garis aksen teknis kanan atas
+            doc.line(W - 8, 48, W - 15, 41);
+            doc.line(W - 15, 41, W - 15, 19);
+            doc.line(W - 15, 19, W - 29, 9);
+            doc.line(W - 29, 9, W - 58, 9);
+
+            // ==================== 2. LOGO TVRI & HEADER INSTITUSI ====================
+            // "TV" (Navy) + Lingkaran Navy berisi "RI" (Putih) terpusat presisi
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(26);
+            doc.setTextColor(...NAVY);
+            doc.text("TV", 101, 24, { align: "right" });
+
+            doc.setFillColor(...NAVY);
+            doc.circle(110.5, 20.8, 9, "F");
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(22);
+            doc.text("RI", 110.5, 23.8, { align: "center" });
+
+            doc.setTextColor(15, 23, 42);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10.5);
+            doc.text("LEMBAGA PENYIARAN PUBLIK", W / 2, 35.5, { align: "center" });
+            doc.text("TELEVISI REPUBLIK INDONESIA", W / 2, 40.5, { align: "center" });
+            doc.text("STASIUN SULAWESI TENGAH", W / 2, 45.5, { align: "center" });
+
+            // ==================== 3. BANNER MIRING "DAFTAR BARANG RUANGAN / QR DBR" ====================
+            // Aksen jajar genjang oranye kiri atas & kanan bawah banner
+            doc.setFillColor(...ORANGE);
+            doc.lines([[26, 0], [-3.5, 7], [-26, 0]], 29, 50.5, [1, 1], "F", true);
+            doc.lines([[26, 0], [-3.5, 7], [-26, 0]], W - 51.5, 69.5, [1, 1], "F", true);
+
+            // Garis tipis oranye horizontal di samping banner
+            doc.setDrawColor(...ORANGE);
+            doc.setLineWidth(1.1);
+            doc.line(58, 51.5, 181, 51.5);
+            doc.line(28, 75.5, 150, 75.5);
+
+            // Banner Utama Navy Miring
+            doc.setFillColor(...NAVY);
+            doc.lines([[164, 0], [-9, 20.5], [-164, 0]], 27.5, 53.5, [1, 1], "F", true);
+
+            // Sub-tab bawah "QR DBR"
+            doc.lines([[58, 0], [-3.5, 8], [-51, 0], [-3.5, -8]], 76, 73.8, [1, 1], "F", true);
+
+            doc.setTextColor(255, 255, 255);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(20);
+            doc.text("DAFTAR BARANG RUANGAN", W / 2, 66.2, { align: "center" });
+            doc.setFontSize(16);
+            doc.text("QR DBR", W / 2, 79.4, { align: "center" });
+
+            // ==================== 4. KOTAK IDENTITAS RUANGAN (BORDER ORANYE) ====================
+            const boxX = 20;
+            const boxW = W - 40;
+            const boxY = 88;
+            const boxH = 44;
+
+            doc.setFillColor(255, 255, 255);
+            doc.setDrawColor(...ORANGE);
+            doc.setLineWidth(1.4);
+            doc.roundedRect(boxX, boxY, boxW, boxH, 5, 5, "FD");
+
+            // Titik tengah area teks sedikit ke kanan agar ikon berada lebih dekat dengan blok teks
+            const roomTextCenterX = W / 2 + 9;
+
+            // Ikon Pintu Ruangan (Baris 1 dalam kotak, lebih dekat ke teks NAMA RUANGAN)
+            const doorX = boxX + 22;
+            const doorY = boxY + 5.5;
+            doc.setDrawColor(...NAVY);
+            doc.setLineWidth(0.9);
+            doc.rect(doorX, doorY, 10, 14.5);
+            doc.setFillColor(...NAVY);
+            doc.lines([[6, 1.6], [0, 11.3], [-6, 1.6]], doorX + 3.4, doorY, [1, 1], "F", true);
+            doc.setLineWidth(1.1);
+            doc.line(doorX - 2, doorY + 14.5, doorX + 12.5, doorY + 14.5);
+
+            // Teks NAMA RUANGAN (Center)
+            doc.setTextColor(30, 41, 59);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10.5);
+            doc.text("NAMA RUANGAN :", roomTextCenterX, boxY + 10.5, { align: "center" });
+
+            doc.setTextColor(15, 23, 42);
+            doc.setFontSize(16.5);
+            const roomTitleUpper = String(roomObj.name || roomName || "-").toUpperCase();
+            const roomFitLines = doc.splitTextToSize(roomTitleUpper, boxW - 52);
+            doc.text(roomFitLines[0], roomTextCenterX, boxY + 18, { align: "center" });
+
+            // Ikon ID Card / Badge Kode Ruangan (Baris 2 dalam kotak, lebih dekat ke teks KODE RUANGAN)
+            const idX = boxX + 20.5;
+            const idY = boxY + 26.8;
+            doc.setDrawColor(...NAVY);
+            doc.setLineWidth(0.85);
+            doc.roundedRect(idX, idY, 13.5, 10.2, 1.5, 1.5);
+            doc.rect(idX + 5.5, idY - 2.2, 2.5, 2.8);
+            doc.circle(idX + 4.2, idY + 4, 1.7);
+            doc.line(idX + 2.2, idY + 7.6, idX + 6.2, idY + 7.6);
+            doc.line(idX + 8, idY + 3.4, idX + 11.6, idY + 3.4);
+            doc.line(idX + 8, idY + 5.5, idX + 11.6, idY + 5.5);
+            doc.line(idX + 8, idY + 7.6, idX + 11.6, idY + 7.6);
+
+            // Teks KODE RUANGAN (Center)
+            doc.setTextColor(30, 41, 59);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10.5);
+            doc.text("KODE RUANGAN :", roomTextCenterX, boxY + 29.8, { align: "center" });
+
+            doc.setTextColor(15, 23, 42);
+            doc.setFontSize(16);
+            const kodeRuangDisplay = String(roomObj.code || `TVRI-SULTENG-${roomName.slice(0, 6).toUpperCase()}`).toUpperCase();
+            doc.text(kodeRuangDisplay, roomTextCenterX, boxY + 37.3, { align: "center" });
+
+            // ==================== 5. BAGIAN SCAN DISINI & BINGKAI QR ====================
+            doc.setTextColor(15, 23, 42);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(15);
+            doc.text("SCAN DISINI", W / 2, 141.5, { align: "center" });
+
+            // Bingkai Sudut Ganda (Navy Luar + Oranye Dalam)
+            const qrFrameSize = 75;
+            const qrFrameX = (W - qrFrameSize) / 2;
+            const qrFrameY = 146;
+            doc.roundedRect(qrFrameX, qrFrameY, qrFrameSize, qrFrameSize, 6, 6);
+
+            // Potong sisi tengah bingkai luar dengan putih agar terlihat seperti 4 siku sudut
+            doc.setFillColor(255, 255, 255);
+            doc.rect(qrFrameX + 17, qrFrameY - 2, qrFrameSize - 34, 4, "F");
+            doc.rect(qrFrameX + 17, qrFrameY + qrFrameSize - 2, qrFrameSize - 34, 4, "F");
+            doc.rect(qrFrameX - 2, qrFrameY + 17, 4, qrFrameSize - 34, "F");
+            doc.rect(qrFrameX + qrFrameSize - 2, qrFrameY + 17, 4, qrFrameSize - 34, "F");
+
+            // Siku dalam oranye di 4 sudut QR
+            doc.setDrawColor(...ORANGE);
+            doc.setLineWidth(1.35);
+            const inX = qrFrameX + 3.5;
+            const inY = qrFrameY + 3.5;
+            const inS = qrFrameSize - 7;
+            const arm = 12;
+            doc.line(inX, inY + arm, inX, inY); doc.line(inX, inY, inX + arm, inY);
+            doc.line(inX + inS - arm, inY, inX + inS, inY); doc.line(inX + inS, inY, inX + inS, inY + arm);
+            doc.line(inX, inY + inS - arm, inX, inY + inS); doc.line(inX, inY + inS, inX + arm, inY + inS);
+            doc.line(inX + inS - arm, inY + inS, inX + inS, inY + inS); doc.line(inX + inS, inY + inS - arm, inX + inS, inY + inS);
+
+            // Badge Oranye "SCAN ME" di atas bingkai QR
+            doc.setFillColor(...ORANGE);
+            doc.lines([[36, 0], [-2.5, 6.2], [-31, 0], [-2.5, -6.2]], W / 2 - 18, qrFrameY - 3, [1, 1], "F", true);
+            doc.setTextColor(255, 255, 255);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(9.5);
+            doc.text("SCAN ME", W / 2, qrFrameY + 1.3, { align: "center" });
+
+            // Gambar QR Code + Emblem TVRI Putih di Tengah
+            if (canvas) {
+                const qrImgSize = 60;
+                const qrImgX = (W - qrImgSize) / 2;
+                const qrImgY = qrFrameY + (qrFrameSize - qrImgSize) / 2;
+                doc.addImage(canvas.toDataURL("image/png"), "PNG", qrImgX, qrImgY, qrImgSize, qrImgSize);
+
+                // Emblem TVRI di tengah QR Code
+                const cx = W / 2;
+                const cy = qrFrameY + qrFrameSize / 2;
+                doc.setFillColor(255, 255, 255);
+                doc.roundedRect(cx - 8.5, cy - 4.8, 17, 9.6, 2, 2, "F");
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(8);
+                doc.setTextColor(...NAVY);
+                doc.text("TV", cx - 0.7, cy + 1.7, { align: "right" });
+                doc.setFillColor(...NAVY);
+                doc.circle(cx + 3.3, cy + 0.1, 3.2, "F");
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(7.2);
+                doc.text("RI", cx + 3.3, cy + 1.5, { align: "center" });
+            }
+
+            // Keterangan bawah QR
+            doc.setTextColor(15, 23, 42);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10.5);
+            doc.text("SCAN QR CODE UNTUK MELIHAT", W / 2, 227.5, { align: "center" });
+            doc.text("DAFTAR BARANG RUANGAN (DBR)", W / 2, 232.5, { align: "center" });
+
+            // ==================== 6. KOTAK INFORMASI PEMELIHARAAN ====================
+            const infoY = 236.5;
+            const infoH = 27.5;
+            doc.setFillColor(255, 255, 255);
+            doc.setDrawColor(...ORANGE);
+            doc.setLineWidth(1.4);
+            doc.roundedRect(boxX, infoY, boxW, infoH, 5, 5, "FD");
+
+            // Teks Informasi (Terpusat penuh di tengah kotak tanpa ikon)
+            const infoTextCenterX = W / 2;
+            doc.setTextColor(15, 23, 42);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10.5);
+            doc.text("INFORMASI :", infoTextCenterX, infoY + 6.8, { align: "center" });
+
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9.8);
+            doc.text("Usulan pemeliharaan barang/fasilitas dapat dilaporkan", infoTextCenterX, infoY + 12.2, { align: "center" });
+            doc.text("melalui tombol di dalam halaman DBR ini", infoTextCenterX, infoY + 17.2, { align: "center" });
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10);
+            doc.text("Scan QR > Klik Tombol Lapor Pemeliharaan", infoTextCenterX, infoY + 22.8, { align: "center" });
+
+            // ==================== 7. PITA PERINGATAN ORANYE ====================
+            const warnY = 267.5;
+            doc.setFillColor(...ORANGE);
+            doc.lines([[168, 0], [-4.5, 9.5], [-168, 0]], 23, warnY, [1, 1], "F", true);
+
+            // Ikon Segitiga Peringatan Putih
+            doc.setFillColor(255, 255, 255);
+            doc.triangle(33.5, warnY + 1.8, 30.2, warnY + 7.6, 36.8, warnY + 7.6, "F");
+            doc.setTextColor(...ORANGE);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(9.5);
+            doc.text("!", 33.5, warnY + 6.9, { align: "center" });
+
+            doc.setTextColor(255, 255, 255);
             doc.setFont("helvetica", "bold");
             doc.setFontSize(12);
-            doc.text("LPP TVRI STASIUN SULAWESI TENGAH", 74, 12, { align: "center" });
+            doc.text("JAGA & PELIHARA ASET NEGARA BERSAMA!", W / 2 + 3.5, warnY + 6.4, { align: "center" });
+
+            // ==================== 8. FOOTER NAVY ====================
+            const footY = 281;
+            doc.setFillColor(...NAVY);
+            doc.rect(0, footY, W, H - footY, "F");
+
             doc.setTextColor(255, 255, 255);
-            doc.setFontSize(9);
-            doc.text("PORTAL QR DAFTAR BARANG RUANGAN (DBR)", 74, 20, { align: "center" });
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10.5);
+            doc.text("DIKEMBANGKAN OLEH: BAGIAN UMUM", W / 2, footY + 6.5, { align: "center" });
+            doc.text("TVRI STASIUN SULAWESI TENGAH", W / 2, footY + 12.2, { align: "center" });
 
-            doc.setTextColor(9, 23, 46);
-            doc.setFontSize(14);
-            doc.text(roomObj.name, 74, 42, { align: "center" });
-            doc.setFont("helvetica", "normal");
-            doc.setFontSize(10);
-            doc.text(`Penanggung Jawab: ${roomObj.pj || "-"}`, 74, 50, { align: "center" });
-
-            if (canvas) {
-                doc.addImage(canvas.toDataURL("image/png"), "PNG", 39, 60, 70, 70);
-            }
-            doc.setFontSize(9);
-            doc.text("Pindai QR Code untuk melihat DBR & melaporkan pemeliharaan BMN", 74, 142, { align: "center" });
-            doc.save(`Plakat_QR_${roomName.replace(/\s+/g, "_")}.pdf`);
+            doc.save(`Plakat_QR_DBR_A4_${roomName.replace(/\s+/g, "_")}.pdf`);
+            showToast(`Plakat QR DBR "${roomName}" (A4) berhasil diunduh.`, "success");
         };
 
         // ==================== EDIT, APPROVE, SELESAI & REKAP TIKET PEMELIHARAAN ====================
