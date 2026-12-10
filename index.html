@@ -872,9 +872,54 @@
                         </select>
                     </div>
                 </div>
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Foto Fisik Barang (Opsional)</label>
-                    <input type="file" accept="image/*" onchange="handleBmnPhotoInput(event)" class="w-full text-[11px]">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="block font-bold text-slate-700">Foto Fisik Barang (Opsional)</label>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="openBmnCameraCapture()" class="px-3 py-1.5 bg-navy-900 hover:bg-navy-800 text-amber-300 font-bold rounded-lg text-[11px] flex items-center gap-1.5 shadow-sm">
+                                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                                <span>Ambil Foto Kamera</span>
+                            </button>
+                            <label class="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold rounded-lg text-[11px] flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="image-plus" class="w-3.5 h-3.5 text-navy-900"></i>
+                                <span>Pilih File Gambar</span>
+                                <input id="bmn-photo-file-input" type="file" accept="image/*" onchange="handleBmnPhotoInput(event)" class="hidden">
+                            </label>
+                            <button type="button" id="bmn-photo-clear-btn" onclick="clearBmnPhotoPreview()" class="hidden px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-lg text-[11px]">
+                                Hapus Foto
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Live Kamera Capture Box -->
+                    <div id="bmn-camera-box" class="hidden space-y-2 pt-1">
+                        <div class="relative bg-slate-950 rounded-xl overflow-hidden border border-slate-700 flex items-center justify-center">
+                            <video id="bmn-camera-video" autoplay playsinline muted class="w-full max-h-64 object-cover"></video>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <button type="button" onclick="switchBmnCameraFacing()" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-lg text-[11px] flex items-center gap-1">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                <span>Ganti Kamera</span>
+                            </button>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="stopBmnCameraCapture()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-[11px]">Tutup Kamera</button>
+                                <button type="button" onclick="captureBmnPhotoFromCamera()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-lg text-[11px] flex items-center gap-1.5 shadow">
+                                    <i data-lucide="aperture" class="w-3.5 h-3.5"></i>
+                                    <span>Jepret Foto</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pratinjau Hasil Foto -->
+                    <div id="bmn-photo-preview-box" class="hidden flex items-center gap-3 p-2 bg-white rounded-xl border border-slate-200">
+                        <img id="bmn-photo-preview-img" src="" alt="Pratinjau Foto Barang" class="w-16 h-16 rounded-lg object-cover border border-slate-300 shrink-0">
+                        <div class="text-[11px] text-slate-600">
+                            <div class="font-bold text-emerald-700">Foto barang siap disimpan</div>
+                            <div>Ukuran otomatis dikompresi agar hemat kuota penyimpanan & sinkronisasi Cloud.</div>
+                        </div>
+                    </div>
+
                     <input type="hidden" id="bmn-foto-data">
                 </div>
                 <div>
@@ -882,7 +927,7 @@
                     <textarea id="bmn-keterangan" rows="2" placeholder="Catatan kondisi atau kelengkapan aset..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
                 </div>
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                    <button type="button" onclick="document.getElementById('bmn-form-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Batal</button>
+                    <button type="button" onclick="closeBmnFormModal()" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Batal</button>
                     <button type="submit" class="px-5 py-2 bg-navy-900 text-white font-bold rounded-xl">Simpan Data BMN</button>
                 </div>
             </form>
@@ -3188,7 +3233,103 @@ service cloud.firestore {
             setFieldVal("bmn-pemegang", item ? (item.pemegang || "") : "");
             setFieldVal("bmn-foto-data", item ? (item.foto || "") : "");
             setFieldVal("bmn-keterangan", item ? (item.keterangan || "") : "");
+            const fileInput = document.getElementById("bmn-photo-file-input");
+            if (fileInput) fileInput.value = "";
+            stopBmnCameraCapture();
+            updateBmnPhotoPreviewUI(item ? (item.foto || "") : "");
             document.getElementById("bmn-form-modal")?.classList.remove("hidden");
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        };
+
+        window.closeBmnFormModal = function() {
+            stopBmnCameraCapture();
+            document.getElementById("bmn-form-modal")?.classList.add("hidden");
+        };
+
+        function updateBmnPhotoPreviewUI(dataUrl) {
+            const previewBox = document.getElementById("bmn-photo-preview-box");
+            const previewImg = document.getElementById("bmn-photo-preview-img");
+            const clearBtn = document.getElementById("bmn-photo-clear-btn");
+            if (!previewBox || !previewImg || !clearBtn) return;
+
+            if (dataUrl) {
+                previewImg.src = dataUrl;
+                previewBox.classList.remove("hidden");
+                clearBtn.classList.remove("hidden");
+            } else {
+                previewImg.src = "";
+                previewBox.classList.add("hidden");
+                clearBtn.classList.add("hidden");
+            }
+        }
+
+        window.clearBmnPhotoPreview = function() {
+            document.getElementById("bmn-foto-data").value = "";
+            const fileInput = document.getElementById("bmn-photo-file-input");
+            if (fileInput) fileInput.value = "";
+            updateBmnPhotoPreviewUI("");
+        };
+
+        let bmnCameraStream = null;
+        let bmnCameraFacingMode = "environment";
+
+        window.openBmnCameraCapture = async function() {
+            const camBox = document.getElementById("bmn-camera-box");
+            const videoEl = document.getElementById("bmn-camera-video");
+            if (!camBox || !videoEl) return;
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast("Browser tidak mendukung akses kamera langsung. Gunakan tombol Pilih File Gambar.", "warning");
+                return;
+            }
+
+            stopBmnCameraCapture();
+            try {
+                bmnCameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: bmnCameraFacingMode } },
+                    audio: false
+                });
+                videoEl.srcObject = bmnCameraStream;
+                camBox.classList.remove("hidden");
+                if (typeof lucide !== "undefined") lucide.createIcons();
+            } catch (err) {
+                showToast("Izin kamera ditolak atau perangkat kamera tidak ditemukan.", "error");
+            }
+        };
+
+        window.switchBmnCameraFacing = function() {
+            bmnCameraFacingMode = bmnCameraFacingMode === "environment" ? "user" : "environment";
+            openBmnCameraCapture();
+        };
+
+        window.stopBmnCameraCapture = function() {
+            if (bmnCameraStream) {
+                bmnCameraStream.getTracks().forEach(track => track.stop());
+                bmnCameraStream = null;
+            }
+            const videoEl = document.getElementById("bmn-camera-video");
+            if (videoEl) videoEl.srcObject = null;
+            document.getElementById("bmn-camera-box")?.classList.add("hidden");
+        };
+
+        window.captureBmnPhotoFromCamera = function() {
+            const videoEl = document.getElementById("bmn-camera-video");
+            if (!videoEl || !videoEl.videoWidth || !videoEl.videoHeight) {
+                showToast("Kamera belum siap mengambil gambar.", "warning");
+                return;
+            }
+            const canvas = document.createElement("canvas");
+            const maxDim = 640;
+            const scale = Math.min(1, maxDim / Math.max(videoEl.videoWidth, videoEl.videoHeight));
+            canvas.width = Math.round(videoEl.videoWidth * scale);
+            canvas.height = Math.round(videoEl.videoHeight * scale);
+            canvas.getContext("2d").drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+
+            const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+            document.getElementById("bmn-foto-data").value = compressedDataUrl;
+            updateBmnPhotoPreviewUI(compressedDataUrl);
+            stopBmnCameraCapture();
+            showToast("Foto barang berhasil diambil dari kamera.", "success");
         };
 
         window.autoSuggestNupForKode = function() {
@@ -3204,6 +3345,7 @@ service cloud.firestore {
         window.handleBmnPhotoInput = function(e) {
             const file = e.target.files?.[0];
             if (!file) return;
+            stopBmnCameraCapture();
             const reader = new FileReader();
             reader.onload = ev => {
                 const img = new Image();
@@ -3214,7 +3356,9 @@ service cloud.firestore {
                     canvas.width = Math.round(img.width * scale);
                     canvas.height = Math.round(img.height * scale);
                     canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-                    document.getElementById("bmn-foto-data").value = canvas.toDataURL("image/jpeg", 0.72);
+                    const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+                    document.getElementById("bmn-foto-data").value = compressedDataUrl;
+                    updateBmnPhotoPreviewUI(compressedDataUrl);
                 };
                 img.src = ev.target.result;
             };
@@ -3264,7 +3408,7 @@ service cloud.firestore {
             }
 
             saveAppState({ syncMeta: false, upsertedAssets: [payload], flushImmediate: true });
-            document.getElementById("bmn-form-modal").classList.add("hidden");
+            closeBmnFormModal();
             populateBmnKodeFilterOptions();
             renderBmnTable();
             showToast("Data BMN berhasil disimpan.", "success");
