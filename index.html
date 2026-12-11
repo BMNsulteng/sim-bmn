@@ -837,7 +837,8 @@
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Kode Barang *</label>
-                        <input id="bmn-kode" type="text" required oninput="autoSuggestNupForKode()" placeholder="3050201002" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+                        <input id="bmn-kode" type="text" list="bmn-kode-datalist" required oninput="autoSuggestNupForKode()" placeholder="3050201002" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+                        <datalist id="bmn-kode-datalist"></datalist>
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">NUP (Otomatis Lanjut) *</label>
@@ -1313,6 +1314,32 @@ service cloud.firestore {
         </div>
     </div>
 
+    <!-- ==================== MODAL KONFIRMASI HAPUS ASET BMN ==================== -->
+    <div id="delete-bmn-modal" class="fixed inset-0 bg-slate-900/65 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-red-700 text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 class="font-extrabold text-sm flex items-center gap-2">
+                    <i data-lucide="trash-2" class="w-4 h-4 text-amber-300"></i>
+                    <span>Konfirmasi Hapus Aset BMN</span>
+                </h3>
+                <button type="button" onclick="document.getElementById('delete-bmn-modal').classList.add('hidden')" class="text-red-100 hover:text-white font-bold text-lg">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 text-xs">
+                <input type="hidden" id="delete-bmn-target-id">
+                <p class="text-slate-700 leading-relaxed">
+                    Apakah Anda yakin ingin menghapus aset <strong id="delete-bmn-label" class="text-navy-900"></strong> dari Master Data BMN?
+                </p>
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px]">
+                    <strong>Sinkronisasi Permanen:</strong> Data yang dihapus akan dihapus secara permanen dari penyimpanan lokal maupun Cloud sehingga tidak akan muncul kembali pada perangkat lainnya.
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="document.getElementById('delete-bmn-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl">Batal</button>
+                    <button type="button" onclick="confirmDeleteBmnAsset()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow">Ya, Hapus Permanen</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== MODAL EDIT DATA PEGAWAI ==================== -->
     <div id="edit-pegawai-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
@@ -1445,6 +1472,7 @@ service cloud.firestore {
                 const metaPayload = {
                     adminPin: window.appState.adminPin || "1234",
                     deletedNupRegistry: window.appState.deletedNupRegistry || {},
+                    deletedAssetIds: Array.isArray(window.appState.deletedAssetIds) ? window.appState.deletedAssetIds : [],
                     rooms: window.appState.rooms || [],
                     tickets: window.appState.tickets || [],
                     bastList: window.appState.bastList || [],
@@ -1565,65 +1593,77 @@ service cloud.firestore {
 
                 try {
                     if (isPublicRoomOnly) {
-                        // Perbarui hanya item milik ruangan yang dipindai tanpa menghapus cache ruangan lain
-                        const remoteRoomIds = new Set();
-                        querySnap.forEach(docSnap => {
-                            const d = docSnap.data();
-                            const itemId = String(d.id || docSnap.id);
-                            remoteRoomIds.add(itemId);
-                            const localItem = localMap.get(itemId);
-                            const remoteUpdated = Number(d.updatedAt) || 0;
-                            const localUpdated = localItem ? (Number(localItem.updatedAt) || 0) : 0;
+                    // Perbarui hanya item milik ruangan yang dipindai tanpa menghapus cache ruangan lain
+                    const deletedSet = new Set((window.appState.deletedAssetIds || []).map(String));
+                    const remoteRoomIds = new Set();
+                    querySnap.forEach(docSnap => {
+                        const d = docSnap.data();
+                        const itemId = String(d.id || docSnap.id);
+                        if (deletedSet.has(itemId)) {
+                            deleteDoc(getAssetDocRef(itemId)).catch(() => {});
+                            return;
+                        }
+                        remoteRoomIds.add(itemId);
+                        const localItem = localMap.get(itemId);
+                        const remoteUpdated = Number(d.updatedAt) || 0;
+                        const localUpdated = localItem ? (Number(localItem.updatedAt) || 0) : 0;
 
-                            if (localItem && (pendingLocalAssetWrites.has(itemId) || localUpdated > remoteUpdated)) {
-                                localToPushBack.push(localItem);
-                            } else {
-                                localMap.set(itemId, { ...d, id: itemId });
-                            }
-                        });
+                        if (localItem && (pendingLocalAssetWrites.has(itemId) || localUpdated > remoteUpdated)) {
+                            localToPushBack.push(localItem);
+                        } else {
+                            localMap.set(itemId, { ...d, id: itemId });
+                        }
+                    });
 
-                        // Hapus item lokal ruangan ini yang sudah dipindah/dihapus di Cloud
-                        localMap.forEach((item, id) => {
-                            if (item.lokasi === roomFilterName && !remoteRoomIds.has(id) && !pendingLocalAssetWrites.has(id)) {
-                                localMap.delete(id);
-                            }
-                        });
+                    // Hapus item lokal ruangan ini yang sudah dipindah/dihapus di Cloud
+                    localMap.forEach((item, id) => {
+                        if (deletedSet.has(id) || (item.lokasi === roomFilterName && !remoteRoomIds.has(id) && !pendingLocalAssetWrites.has(id))) {
+                            localMap.delete(id);
+                        }
+                    });
 
-                        window.appState.bmnList = Array.from(localMap.values());
-                        if (typeof window.saveLocalOnlyState === "function") window.saveLocalOnlyState({ flushImmediate: false });
-                        if (typeof window.onFirebaseRemoteUpdate === "function") window.onFirebaseRemoteUpdate();
-                    } else if (!querySnap.empty) {
-                        const mergedItems = [];
-                        const nextIds = new Set();
-                        querySnap.forEach(docSnap => {
-                            const d = docSnap.data();
-                            const itemId = String(d.id || docSnap.id);
-                            nextIds.add(itemId);
-                            const localItem = localMap.get(itemId);
-                            const remoteUpdated = Number(d.updatedAt) || 0;
-                            const localUpdated = localItem ? (Number(localItem.updatedAt) || 0) : 0;
-
-                            if (localItem && (pendingLocalAssetWrites.has(itemId) || localUpdated > remoteUpdated)) {
-                                mergedItems.push(localItem);
-                                localToPushBack.push(localItem);
-                            } else {
-                                mergedItems.push({ ...d, id: itemId });
-                            }
+                    window.appState.bmnList = Array.from(localMap.values());
+                    if (typeof window.saveLocalOnlyState === "function") window.saveLocalOnlyState({ flushImmediate: false });
+                    if (typeof window.onFirebaseRemoteUpdate === "function") window.onFirebaseRemoteUpdate();
+                } else if (!querySnap.empty) {
+                    const deletedSet = new Set((window.appState.deletedAssetIds || []).map(String));
+                    const mergedItems = [];
+                    const nextIds = new Set();
+                    querySnap.forEach(docSnap => {
+                        const d = docSnap.data();
+                        const itemId = String(d.id || docSnap.id);
+                        if (deletedSet.has(itemId)) {
+                            deleteDoc(getAssetDocRef(itemId)).catch(() => {});
                             localMap.delete(itemId);
-                        });
+                            return;
+                        }
+                        nextIds.add(itemId);
+                        const localItem = localMap.get(itemId);
+                        const remoteUpdated = Number(d.updatedAt) || 0;
+                        const localUpdated = localItem ? (Number(localItem.updatedAt) || 0) : 0;
 
-                        localMap.forEach((remainingLocal, remId) => {
-                            if (pendingLocalAssetWrites.has(remId) || Number(remainingLocal.updatedAt) > 0) {
-                                mergedItems.push(remainingLocal);
-                                localToPushBack.push(remainingLocal);
-                            }
-                        });
+                        if (localItem && (pendingLocalAssetWrites.has(itemId) || localUpdated > remoteUpdated)) {
+                            mergedItems.push(localItem);
+                            localToPushBack.push(localItem);
+                        } else {
+                            mergedItems.push({ ...d, id: itemId });
+                        }
+                        localMap.delete(itemId);
+                    });
 
-                        syncedAssetIds = nextIds;
-                        window.appState.bmnList = mergedItems;
-                        if (typeof window.saveLocalOnlyState === "function") window.saveLocalOnlyState({ flushImmediate: false });
-                        if (typeof window.onFirebaseRemoteUpdate === "function") window.onFirebaseRemoteUpdate();
-                    } else if (!assetsInitialized && (window.appState.bmnList || []).length > 0) {
+                    localMap.forEach((remainingLocal, remId) => {
+                        if (deletedSet.has(remId)) return;
+                        if (pendingLocalAssetWrites.has(remId) || Number(remainingLocal.updatedAt) > 0) {
+                            mergedItems.push(remainingLocal);
+                            localToPushBack.push(remainingLocal);
+                        }
+                    });
+
+                    syncedAssetIds = nextIds;
+                    window.appState.bmnList = mergedItems;
+                    if (typeof window.saveLocalOnlyState === "function") window.saveLocalOnlyState({ flushImmediate: false });
+                    if (typeof window.onFirebaseRemoteUpdate === "function") window.onFirebaseRemoteUpdate();
+                } else if (!assetsInitialized && (window.appState.bmnList || []).length > 0) {
                         window.pushAppStateToFirebase({ syncMeta: false, fullAssetSync: true });
                     }
                 } finally {
@@ -1649,8 +1689,15 @@ service cloud.firestore {
                     isApplyingRemote = true;
                     try {
                         if (data.adminPin) window.appState.adminPin = data.adminPin;
-                        if (data.deletedNupRegistry) window.appState.deletedNupRegistry = data.deletedNupRegistry;
-                        if (Array.isArray(data.rooms)) window.appState.rooms = data.rooms;
+                    if (data.deletedNupRegistry) window.appState.deletedNupRegistry = data.deletedNupRegistry;
+                    if (Array.isArray(data.deletedAssetIds)) {
+                        const mergedDel = new Set([...(window.appState.deletedAssetIds || []).map(String), ...data.deletedAssetIds.map(String)]);
+                        window.appState.deletedAssetIds = Array.from(mergedDel);
+                        if (Array.isArray(window.appState.bmnList)) {
+                            window.appState.bmnList = window.appState.bmnList.filter(b => !mergedDel.has(String(b.id)));
+                        }
+                    }
+                    if (Array.isArray(data.rooms)) window.appState.rooms = data.rooms;
                         if (Array.isArray(data.tickets)) window.appState.tickets = data.tickets;
                         if (Array.isArray(data.bastList)) window.appState.bastList = data.bastList;
                         if (Array.isArray(data.sipList)) window.appState.sipList = data.sipList;
@@ -1747,6 +1794,7 @@ service cloud.firestore {
         window.appState = window.appState || {
             adminPin: "1234",
             deletedNupRegistry: {},
+            deletedAssetIds: [],
             bmnList: [],
             rooms: [],
             tickets: [],
@@ -3144,10 +3192,13 @@ service cloud.firestore {
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (parsed && typeof parsed === "object") {
+                        const delIds = Array.isArray(parsed.deletedAssetIds) ? parsed.deletedAssetIds.map(String) : [];
+                        const delSet = new Set(delIds);
                         window.appState = {
                             adminPin: parsed.adminPin || "1234",
                             deletedNupRegistry: parsed.deletedNupRegistry || {},
-                            bmnList: Array.isArray(parsed.bmnList) ? parsed.bmnList : [],
+                            deletedAssetIds: delIds,
+                            bmnList: Array.isArray(parsed.bmnList) ? parsed.bmnList.filter(b => !delSet.has(String(b.id))) : [],
                             rooms: Array.isArray(parsed.rooms) ? parsed.rooms : [],
                             tickets: Array.isArray(parsed.tickets) ? parsed.tickets : [],
                             bastList: Array.isArray(parsed.bastList) ? parsed.bastList : [],
@@ -3580,7 +3631,31 @@ service cloud.firestore {
             const item = bmnId ? (window.appState.bmnList || []).find(b => b.id === bmnId) : null;
             document.getElementById("bmn-modal-title").textContent = item ? "Edit Data Aset BMN" : "Tambah Data Aset BMN Baru";
             document.getElementById("bmn-edit-id").value = item ? item.id : "";
-            document.getElementById("bmn-kode").value = item ? item.kode_barang : "";
+
+            // Populate datalist kode barang yang sudah ada agar mudah dipilih atau dikoreksi manual
+            const kodeDatalist = document.getElementById("bmn-kode-datalist");
+            if (kodeDatalist) {
+                const kodeMap = new Map();
+                (window.appState.bmnList || []).forEach(b => {
+                    if (b.kode_barang && !kodeMap.has(String(b.kode_barang).trim())) {
+                        kodeMap.set(String(b.kode_barang).trim(), b.nama_barang || "");
+                    }
+                });
+                kodeDatalist.innerHTML = Array.from(kodeMap.entries())
+                    .map(([k, nama]) => `<option value="${escapeHtml(k)}">${escapeHtml(nama)}</option>`)
+                    .join("");
+            }
+
+            // Tentukan kode barang terakhir yang dicatat untuk pengisian otomatis saat tambah baru
+            let defaultKode = "";
+            if (!item) {
+                const sortedByRecent = [...(window.appState.bmnList || [])]
+                    .filter(b => b.kode_barang)
+                    .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+                defaultKode = window.lastAddedBmnKode || (sortedByRecent[0] ? String(sortedByRecent[0].kode_barang).trim() : "");
+            }
+
+            document.getElementById("bmn-kode").value = item ? item.kode_barang : defaultKode;
             document.getElementById("bmn-nup").value = item ? item.nup : 1;
             document.getElementById("bmn-nama").value = item ? item.nama_barang : "";
             document.getElementById("bmn-merk").value = item ? (item.merk || "") : "";
@@ -3610,6 +3685,11 @@ service cloud.firestore {
                 prevBox.classList.add("hidden");
                 clearBtn.classList.add("hidden");
             }
+
+            if (!item && defaultKode) {
+                autoSuggestNupForKode(true);
+            }
+
             document.getElementById("bmn-form-modal").classList.remove("hidden");
         };
 
@@ -3618,15 +3698,27 @@ service cloud.firestore {
             document.getElementById("bmn-form-modal").classList.add("hidden");
         };
 
-        window.autoSuggestNupForKode = function() {
+        window.autoSuggestNupForKode = function(allowFillName = true) {
             if (document.getElementById("bmn-edit-id").value) return;
             const kode = document.getElementById("bmn-kode").value.trim();
-            if (!kode) return;
-            const existingNups = (window.appState.bmnList || [])
-                .filter(b => String(b.kode_barang).trim() === kode)
-                .map(b => Number(b.nup) || 0);
+            if (!kode) {
+                document.getElementById("bmn-nup").value = 1;
+                return;
+            }
+            const matchingAssets = (window.appState.bmnList || [])
+                .filter(b => String(b.kode_barang).trim() === kode);
+            const existingNups = matchingAssets.map(b => Number(b.nup) || 0);
             const maxNup = existingNups.length ? Math.max(...existingNups) : 0;
             document.getElementById("bmn-nup").value = maxNup + 1;
+
+            // Isi otomatis nama barang jika kolom nama masih kosong dan kode barang sudah pernah dicatat
+            const namaInput = document.getElementById("bmn-nama");
+            if (allowFillName && namaInput && !namaInput.value.trim() && matchingAssets.length > 0) {
+                const lastSample = matchingAssets[matchingAssets.length - 1];
+                if (lastSample && lastSample.nama_barang) {
+                    namaInput.value = lastSample.nama_barang;
+                }
+            }
         };
 
         window.handleSaveBmn = function(e) {
@@ -3642,6 +3734,8 @@ service cloud.firestore {
                 showToast(`Duplikat terdeteksi! Kode ${kode} NUP ${nup} sudah terdaftar.`, "error");
                 return;
             }
+
+            window.lastAddedBmnKode = kode;
 
             const payload = {
                 id: editId || ("BMN-" + Date.now() + "-" + Math.floor(Math.random() * 1000)),
@@ -3678,12 +3772,41 @@ service cloud.firestore {
         };
 
         window.deleteBmnAsset = function(bmnId) {
+            const target = (window.appState.bmnList || []).find(b => b.id === bmnId);
+            if (!target) return;
+            document.getElementById("delete-bmn-target-id").value = target.id;
+            document.getElementById("delete-bmn-label").textContent = `${target.nama_barang} (Kode: ${target.kode_barang} • NUP ${target.nup})`;
+            document.getElementById("delete-bmn-modal").classList.remove("hidden");
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        };
+
+        window.confirmDeleteBmnAsset = function() {
+            const bmnId = document.getElementById("delete-bmn-target-id").value;
+            if (!bmnId) return;
             const idx = (window.appState.bmnList || []).findIndex(b => b.id === bmnId);
-            if (idx === -1) return;
+            if (idx === -1) {
+                document.getElementById("delete-bmn-modal").classList.add("hidden");
+                return;
+            }
             const removed = window.appState.bmnList.splice(idx, 1)[0];
-            saveAppState({ syncMeta: false, deletedAssetIds: [removed.id], flushImmediate: true });
+
+            // Catat ID aset ke daftar penghapusan permanen agar tidak muncul kembali dari cache perangkat lain
+            if (!Array.isArray(window.appState.deletedAssetIds)) window.appState.deletedAssetIds = [];
+            if (!window.appState.deletedAssetIds.includes(String(removed.id))) {
+                window.appState.deletedAssetIds.push(String(removed.id));
+            }
+            if (!window.appState.deletedNupRegistry || typeof window.appState.deletedNupRegistry !== "object") {
+                window.appState.deletedNupRegistry = {};
+            }
+            window.appState.deletedNupRegistry[`${removed.kode_barang}_${removed.nup}`] = Date.now();
+
+            saveAppState({ syncMeta: true, deletedAssetIds: [removed.id], flushImmediate: true });
+            document.getElementById("delete-bmn-modal").classList.add("hidden");
             renderMasterBmnTable();
-            showToast(`Aset "${removed.nama_barang}" dihapus.`, "success");
+            if (!document.getElementById("tab-dashboard").classList.contains("hidden")) {
+                renderDashboardTab();
+            }
+            showToast(`Aset "${removed.nama_barang}" dihapus permanen dari semua perangkat.`, "success");
         };
 
         // Kompresi Foto Fisik Barang
