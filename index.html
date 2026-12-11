@@ -4657,77 +4657,205 @@ service cloud.firestore {
         window.printDbrPdf = function(roomName) {
             if (!window.jspdf || !roomName) return;
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-            const roomObj = getAllUniqueRooms().find(r => r.name === roomName) || { name: roomName, pj: "-", pjSig: "", pjSignedAt: "" };
+            const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+            const roomObj = getAllUniqueRooms().find(r => r.name === roomName) || { code: "", name: roomName, pj: "-", pjSig: "", pjSignedAt: "" };
             const items = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === roomName);
-            const tglInfo = parseTanggalIndonesiaParts(getTodayDDMMYYYY());
 
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(12);
-            doc.text("DAFTAR BARANG RUANGAN (DBR)", 148.5, 16, { align: "center" });
-            doc.setFontSize(10);
-            doc.text(`${FIXED_SATKER_NAME} (${FIXED_SATKER_CODE})`, 148.5, 22, { align: "center" });
+            const now = new Date();
+            const dd = String(now.getDate()).padStart(2, "0");
+            const mm = String(now.getMonth() + 1).padStart(2, "0");
+            const yyyy = now.getFullYear();
+            const tglDash = `${dd}-${mm}-${yyyy}`;
 
+            // Cari otomatis data Kepala TVRI Stasiun Sulawesi Tengah dari Data Pegawai (jika tersedia)
+            const pegawaiList = window.appState.pegawaiList || [];
+            const kepalaPeg = pegawaiList.find(p => /kepala\s*(tvri|stasiun)/i.test(String(p.jabatan || "")))
+                || pegawaiList.find(p => /amri\s*azhari/i.test(String(p.nama || "")));
+            const kepalaNama = kepalaPeg && kepalaPeg.nama ? kepalaPeg.nama : "Amri Azhari,S.Kom";
+            const kepalaNip = kepalaPeg && kepalaPeg.nip && kepalaPeg.nip !== "-" ? kepalaPeg.nip : "198605282011011013";
+
+            // Cari NIP Penanggung Jawab Ruangan jika terdaftar di Data Pegawai
+            const pjNameClean = roomObj.pj && roomObj.pj !== "-" ? roomObj.pj : "";
+            const pjPeg = pjNameClean
+                ? pegawaiList.find(p => String(p.nama || "").trim().toLowerCase() === pjNameClean.trim().toLowerCase())
+                : null;
+            const pjNip = pjPeg && pjPeg.nip && pjPeg.nip !== "-" ? pjPeg.nip : "";
+
+            // Bangun kode & nama ruangan saja (tanpa nomor lantai)
+            const kodeRuanganClean = String(roomObj.code || "").replace(/^\d+\s*-\s*/, "").trim();
+            const kodeNamaRuanganText = kodeRuanganClean
+                ? `${kodeRuanganClean} - ${roomObj.name}`
+                : roomObj.name;
+
+            // Header Hierarki UAPB - UAKPB (Kiri Atas)
+            doc.setTextColor(15, 23, 42);
             doc.setFont("helvetica", "normal");
-            doc.setFontSize(9.5);
-            doc.text(`Nama Ruangan : ${roomObj.name}`, 14, 31);
-            doc.text(`Penanggung Jawab : ${roomObj.pj || "-"}`, 14, 36);
-
-            doc.autoTable({
-                startY: 41,
-                head: [["No", "Kode Barang", "NUP", "Nama Barang", "Merk / Tipe", "Serial Number", "Tgl Perolehan", "Kondisi", "Pemegang"]],
-                body: items.map((b, i) => [
-                    i + 1,
-                    b.kode_barang,
-                    b.nup,
-                    b.nama_barang,
-                    b.merk || "-",
-                    b.serial_number || "-",
-                    formatTanggalDDMMYYYY(b.tgl_perolehan),
-                    b.kondisi,
-                    b.pemegang || "-"
-                ]),
-                theme: "grid",
-                styles: { fontSize: 8, cellPadding: 2 },
-                headStyles: { fillColor: [9, 23, 46] }
+            doc.setFontSize(8.5);
+            const topMeta = [
+                ["UAPB", ": 117 - LEMBAGA PENYIARAN PUBLIK TVRI"],
+                ["UAPPB-E1", ": 11701 - LPP TVRI"],
+                ["UAPPB-W", ": 117011800KD - KORWIL ----"],
+                ["UAKPB", `: ${FIXED_SATKER_CODE} - TVRI STASIUN SULAWESI TENGAH`]
+            ];
+            let y = 14;
+            topMeta.forEach(([lbl, val]) => {
+                doc.text(lbl, 12, y);
+                doc.text(val, 32, y);
+                y += 4.3;
             });
 
-            // Blok Pengesahan Tanda Tangan (Pimpinan Kiri & Penanggung Jawab Ruangan Kanan)
-            let sigY = (doc.lastAutoTable?.finalY || 120) + 12;
-            if (sigY > 165) {
+            // Judul Utama Tengah
+            y += 5;
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(11);
+            doc.text("DAFTAR BARANG RUANGAN", 105, y, { align: "center" });
+
+            // Blok Identitas UAKPB, Bangunan, dan Kode - Nama Ruangan
+            // Blok Identitas UAKPB dan Kode - Nama Ruangan
+            y += 5.5;
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(8.5);
+            const roomMeta = [
+                ["UAKPB/UAPKPB", `: ${FIXED_SATKER_CODE} - TVRI STASIUN SULAWESI TENGAH`],
+                ["Kode - Nama Ruangan", `: ${kodeNamaRuanganText}`]
+            ];
+            roomMeta.forEach(([lbl, val]) => {
+                doc.text(lbl, 12, y);
+                doc.text(val, 47, y);
+                y += 4.4;
+            });
+
+            // Siapkan baris data tabel + baris footer catatan larangan pemindahan menyatu di dalam tabel
+            const tableBody = items.map((b, i) => {
+                const isoTgl = normalizeDateToISO(b.tgl_perolehan);
+                const tahunPerolehan = /^\d{4}/.test(isoTgl) && isoTgl !== "0000-00-00" ? isoTgl.slice(0, 4) : "-";
+                const penguasaanText = b.penguasaan || "Digunakan sendiri untuk operasional";
+                const ketParts = [];
+                if (b.kondisi && b.kondisi !== "Baik") ketParts.push(b.kondisi);
+                if (b.keterangan) ketParts.push(b.keterangan);
+                return [
+                    `${i + 1}.`,
+                    b.kode_barang || "-",
+                    b.nama_barang || "-",
+                    b.nup ?? "-",
+                    b.merk || "-",
+                    tahunPerolehan,
+                    penguasaanText,
+                    ketParts.join(" - ")
+                ];
+            });
+
+            if (tableBody.length === 0) {
+                tableBody.push(["-", "-", "Belum ada barang terdaftar pada ruangan ini", "-", "-", "-", "-", "-"]);
+            }
+
+            tableBody.push([
+                {
+                    content: "Tidak dibenarkan memindahkan barang-barang yang ada pada daftar ini tanpa sepengetahuan penanggungjawab Unit Akuntansi Kuasa Pengguna Barang (UAKPB) dan penanggungjawab ruangan ini",
+                    colSpan: 8,
+                    styles: { fontStyle: "normal", fontSize: 8, halign: "left", cellPadding: { top: 2, bottom: 2, left: 2.5, right: 2.5 } }
+                }
+            ]);
+
+            doc.autoTable({
+                startY: y + 1,
+                margin: { left: 12, right: 12 },
+                head: [["No.", "Kode Barang", "Nama Barang", "NUP", "Merk/Tipe", "Tahun Perolehan", "Penguasaan", "Ket"]],
+                body: tableBody,
+                theme: "grid",
+                styles: {
+                    fontSize: 8,
+                    cellPadding: 1.8,
+                    textColor: [15, 23, 42],
+                    lineColor: [30, 30, 30],
+                    lineWidth: 0.25,
+                    valign: "top"
+                },
+                headStyles: {
+                    fillColor: [255, 255, 255],
+                    textColor: [15, 23, 42],
+                    fontStyle: "bold",
+                    halign: "center",
+                    lineColor: [30, 30, 30],
+                    lineWidth: 0.25
+                },
+                columnStyles: {
+                    0: { cellWidth: 10, halign: "left" },
+                    1: { cellWidth: 24, halign: "left" },
+                    2: { cellWidth: 32, halign: "left" },
+                    3: { cellWidth: 12, halign: "left" },
+                    4: { cellWidth: 28, halign: "left" },
+                    5: { cellWidth: 23, halign: "left" },
+                    6: { cellWidth: 31, halign: "left" },
+                    7: { cellWidth: 26, halign: "left" }
+                }
+            });
+
+            // Blok Tanda Tangan di Bawah Tabel
+            let sigY = (doc.lastAutoTable?.finalY || 100) + 7;
+            if (sigY > 210) {
                 doc.addPage();
-                sigY = 24;
+                sigY = 20;
             }
 
             doc.setFont("helvetica", "normal");
-            doc.setFontSize(9.5);
-            doc.text(`Palu, ${tglInfo.tanggalPanjang}`, 232, sigY, { align: "center" });
-            sigY += 5;
-
-            doc.text("Mengetahui,", 65, sigY, { align: "center" });
-            doc.text("Penanggung Jawab Ruangan,", 232, sigY, { align: "center" });
+            doc.setFontSize(8.5);
+            doc.text("Penanggungjawab UAKPB", 12, sigY);
+            doc.text(`KOTA PALU, ${tglDash}`, 142, sigY);
             sigY += 4.5;
-            doc.text("Kepala LPP TVRI Stasiun Sulawesi Tengah / Kasubbag Umum", 65, sigY, { align: "center" });
+            doc.text("Kepala TVRI Stasiun Sulawesi Tengah", 12, sigY);
+            doc.text("Penanggung Jawab Ruangan", 142, sigY);
 
+            // Tempelkan TTD Digital PJ Ruangan jika sudah ditandatangani melalui portal jarak jauh
             if (roomObj.pjSig) {
                 try {
-                    doc.addImage(roomObj.pjSig, "PNG", 210, sigY + 2, 44, 17);
+                    doc.addImage(roomObj.pjSig, "PNG", 142, sigY + 2, 42, 16);
                 } catch (err) {}
             }
 
-            doc.setFont("helvetica", "bold");
-            doc.text("( .................................................... )", 65, sigY + 23, { align: "center" });
-            doc.text(roomObj.pj && roomObj.pj !== "-" ? roomObj.pj : "( .................................................... )", 232, sigY + 23, { align: "center" });
+            const namaY = sigY + 21;
+            doc.setFont("helvetica", "normal");
+            doc.text(kepalaNama, 12, namaY);
+            if (kepalaNip) {
+                doc.text(kepalaNip, 12, namaY + 4.5);
+            }
 
+            doc.text(pjNameClean || "( ........................................ )", 142, namaY);
+            if (pjNip) {
+                doc.text(pjNip, 142, namaY + 4.5);
+            }
             if (roomObj.pjSig && roomObj.pjSignedAt) {
                 doc.setFont("helvetica", "italic");
-                doc.setFontSize(7.5);
+                doc.setFontSize(7);
                 doc.setTextColor(80, 90, 105);
-                doc.text(`Disahkan secara elektronik pada ${roomObj.pjSignedAt}`, 232, sigY + 27.5, { align: "center" });
+                doc.text(`TTD Elektronik: ${roomObj.pjSignedAt}`, 142, namaY + (pjNip ? 8.5 : 4.5));
                 doc.setTextColor(15, 23, 42);
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(8.5);
+            }
+
+            // QR Code Ruangan di Pojok Kiri Bawah
+            const baseUrl = window.location.href.split("?")[0];
+            const roomUrl = `${baseUrl}?room=${encodeURIComponent(roomName)}`;
+            const tempQrDiv = document.createElement("div");
+            tempQrDiv.style.position = "fixed";
+            tempQrDiv.style.left = "-9999px";
+            document.body.appendChild(tempQrDiv);
+
+            try {
+                new QRCode(tempQrDiv, { text: roomUrl, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+                const qrCanvas = tempQrDiv.querySelector("canvas");
+                if (qrCanvas) {
+                    const qrSize = 36;
+                    const qrY = Math.max(namaY + 14, 244);
+                    doc.addImage(qrCanvas.toDataURL("image/png"), "PNG", 12, qrY, qrSize, qrSize);
+                }
+            } finally {
+                tempQrDiv.remove();
             }
 
             doc.save(`DBR_${roomName.replace(/\s+/g, "_")}.pdf`);
+            showToast(`Dokumen DBR "${roomName}" berhasil dicetak ke PDF.`, "success");
         };
 
         window.printRoomPlakatPdf = function(roomName) {
