@@ -183,15 +183,15 @@
         </main>
     </div>
 
-    <!-- ==================== PORTAL PUBLIK / USER RUANGAN (VIA QR RUANGAN) ==================== -->
+    <!-- ==================== PORTAL PUBLIK / USER RUANGAN (SCAN QR PINTU) ==================== -->
     <div id="public-room-view" class="hidden min-h-screen bg-slate-100 pb-12">
         <header class="bg-navy-900 text-white border-b-4 border-amber-400 sticky top-0 z-30 shadow-md relative">
-            <div class="max-w-5xl mx-auto px-4 pr-32 sm:pr-36 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="max-w-5xl mx-auto px-4 py-4 pr-32 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-amber-400 text-navy-950 font-extrabold flex items-center justify-center text-sm">TVRI</div>
+                    <div class="w-11 h-11 rounded-xl bg-amber-400 text-navy-950 font-extrabold flex items-center justify-center text-sm shrink-0">TVRI</div>
                     <div>
-                        <div class="text-[11px] uppercase tracking-wider text-amber-300 font-bold">Portal DBR & Pemeliharaan Ruangan</div>
-                        <h1 id="pub-room-title" class="text-base sm:text-lg font-extrabold leading-tight">Ruangan</h1>
+                        <div class="text-[11px] uppercase tracking-wider text-amber-300 font-bold">LPP TVRI Stasiun Sulawesi Tengah &bull; DBR Ruangan</div>
+                        <h1 id="pub-room-title" class="text-lg font-extrabold leading-tight">Nama Ruangan</h1>
                         <p id="pub-room-pj" class="text-xs text-slate-300">Penanggung Jawab: -</p>
                     </div>
                 </div>
@@ -200,9 +200,9 @@
                         <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                         <span>Menghubungkan Cloud...</span>
                     </span>
-                    <button type="button" onclick="openPublicMaintenanceReport()" class="px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-navy-950 font-bold rounded-xl text-xs shadow flex items-center gap-1.5">
-                        <i data-lucide="qr-code" class="w-4 h-4"></i>
-                        <span>Lapor Pemeliharaan (Scan QR Barang)</span>
+                    <button type="button" onclick="openPublicMaintenanceReport()" class="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-navy-950 font-extrabold rounded-xl text-xs shadow flex items-center gap-2 transition">
+                        <i data-lucide="wrench" class="w-4 h-4"></i>
+                        <span>Lapor Pemeliharaan</span>
                     </button>
                 </div>
             </div>
@@ -213,12 +213,30 @@
         </header>
 
         <main class="max-w-5xl mx-auto px-4 pt-6 space-y-5">
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h2 class="text-sm font-extrabold text-navy-900">Daftar Barang Ruangan (DBR)</h2>
-                    <p class="text-xs text-slate-500">Klik foto thumbnail untuk melihat foto fisik barang. Untuk mengusulkan pemeliharaan, klik <strong>Lapor Pemeliharaan</strong> lalu pindai QR label barang.</p>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm font-extrabold text-navy-900">Daftar Barang Ruangan (DBR)</h2>
+                        <p class="text-xs text-slate-500">Klik foto thumbnail untuk melihat foto fisik barang. Untuk mengusulkan pemeliharaan, klik <strong>Lapor Pemeliharaan</strong> lalu pindai QR label barang.</p>
+                    </div>
+                    <span id="pub-room-count" class="px-3 py-1.5 rounded-xl bg-navy-900 text-amber-300 text-xs font-bold shrink-0">0 Unit BMN</span>
                 </div>
-                <span id="pub-room-count" class="px-3 py-1.5 rounded-xl bg-navy-900 text-amber-300 text-xs font-bold">0 Unit BMN</span>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100 text-xs">
+                    <div class="sm:col-span-2 relative">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input id="pub-room-search" oninput="debouncedPublicRoomSearch()" type="text" placeholder="Cari nama barang, kode BMN, NUP, merk, SN, atau pemegang..." class="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-navy-900">
+                        <button type="button" id="pub-room-clear-search" onclick="clearPublicRoomSearch()" title="Hapus pencarian" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-600 font-bold text-sm">&times;</button>
+                    </div>
+                    <div>
+                        <select id="pub-room-kondisi-filter" onchange="renderPublicRoomTable(window.activePublicRoom)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-navy-900">
+                            <option value="ALL">Semua Kondisi Barang</option>
+                            <option value="Baik">Kondisi: Baik</option>
+                            <option value="Rusak Ringan">Kondisi: Rusak Ringan</option>
+                            <option value="Rusak Berat">Kondisi: Rusak Berat</option>
+                            <option value="Hilang">Kondisi: Hilang</option>
+                        </select>
+                    </div>
+                </div>
             </div>
 
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -559,10 +577,10 @@
                             <select id="dbr-room-sort" onchange="renderDbrRoomsGrid()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-navy-900">
                                 <option value="name_asc">Urut: Nama Ruangan (A - Z)</option>
                                 <option value="name_desc">Urut: Nama Ruangan (Z - A)</option>
+                                <option value="code_asc">Urut: Kode Ruangan (A - Z)</option>
+                                <option value="code_desc">Urut: Kode Ruangan (Z - A)</option>
                                 <option value="count_desc">Urut: Jumlah Barang (Terbanyak)</option>
                                 <option value="count_asc">Urut: Jumlah Barang (Tersedikit)</option>
-                                <option value="kode_barang_asc">Urut: Kode Barang Terkecil</option>
-                                <option value="kode_barang_desc">Urut: Kode Barang Terbesar</option>
                             </select>
                         </div>
                     </div>
@@ -815,11 +833,11 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                            <div class="font-extrabold text-navy-900">PEJABAT PEMBERI IZIN</div>
+                            <div class="font-extrabold text-navy-900">PENGELOLA BMN</div>
                             <select id="sip-p1-select" onchange="fillSipPartyFromPegawai(1)" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
                                 <option value="">-- Pilih dari Data Pegawai --</option>
                             </select>
-                            <input id="sip-p1-nama" type="text" required placeholder="Nama Pejabat" class="w-full px-3 py-2 rounded-lg border border-slate-300">
+                            <input id="sip-p1-nama" type="text" required placeholder="Nama Pengelola BMN" class="w-full px-3 py-2 rounded-lg border border-slate-300">
                             <input id="sip-p1-nip" type="text" placeholder="NIP / NIPPPK (Opsional)" class="w-full px-3 py-2 rounded-lg border border-slate-300">
                             <input id="sip-p1-jabatan" type="text" required placeholder="Jabatan" class="w-full px-3 py-2 rounded-lg border border-slate-300">
                         </div>
@@ -858,7 +876,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="p-3 rounded-xl border border-slate-200">
                             <div class="flex justify-between items-center mb-1.5">
-                                <span class="font-bold text-slate-700">TTD Pemberi Izin (Opsional / Basah saat Cetak)</span>
+                                <span class="font-bold text-slate-700">TTD Pengelola BMN (Opsional / Basah saat Cetak)</span>
                                 <button type="button" onclick="clearSignatureCanvas('sip-sig-1')" class="text-[11px] text-red-600 font-bold">Hapus TTD</button>
                             </div>
                             <canvas id="sip-sig-1" class="w-full h-28 bg-slate-50 border border-dashed border-slate-300 rounded-lg touch-none"></canvas>
@@ -878,7 +896,7 @@
                                 <canvas id="sip-sig-2" class="w-full h-28 bg-slate-50 border border-dashed border-slate-300 rounded-lg touch-none"></canvas>
                             </div>
                             <div id="sip-sig-2-remote-info" class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-[11px] text-blue-950 leading-relaxed">
-                                <strong>Mode TTD Jarak Jauh Aktif:</strong> Setelah SIP diterbitkan, tautan tanda tangan otomatis tersedia untuk dikirim ke Pegawai Pemegang sebelum dicetak untuk ditandatangani Pejabat Pemberi Izin.
+                                <strong>Mode TTD Jarak Jauh Aktif:</strong> Setelah SIP diterbitkan, tautan tanda tangan otomatis tersedia untuk dikirim ke Pegawai Pemegang sebelum dicetak untuk ditandatangani Pengelola BMN.
                             </div>
                         </div>
                     </div>
@@ -896,7 +914,7 @@
                             <thead>
                                 <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-500">
                                     <th class="py-3 px-4 font-bold">Nomor & Tanggal</th>
-                                    <th class="py-3 px-4 font-bold">Pemberi Izin & Pemegang</th>
+                                    <th class="py-3 px-4 font-bold">Pengelola BMN & Pemegang</th>
                                     <th class="py-3 px-4 font-bold">Daftar Barang & Status TTD</th>
                                     <th class="py-3 px-4 font-bold text-right">Tautan TTD & Cetak PDF</th>
                                 </tr>
@@ -2224,7 +2242,7 @@ service cloud.firestore {
 
                 partiesBox.innerHTML = `
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                        <div class="text-[10px] font-bold uppercase text-slate-400">PEJABAT PEMBERI IZIN</div>
+                        <div class="text-[10px] font-bold uppercase text-slate-400">PENGELOLA BMN</div>
                         <div class="font-extrabold text-navy-900 mt-0.5">${escapeHtml(record.p1?.nama || "-")}</div>
                         <div class="text-slate-600">${escapeHtml(record.p1?.jabatan || "-")}</div>
                     </div>
@@ -3145,12 +3163,33 @@ service cloud.firestore {
         }
 
         // ==================== PORTAL PUBLIK / USER RUANGAN ====================
+        let pubRoomSearchTimer = null;
+        window.debouncedPublicRoomSearch = function() {
+            clearTimeout(pubRoomSearchTimer);
+            pubRoomSearchTimer = setTimeout(() => {
+                if (window.activePublicRoom) renderPublicRoomTable(window.activePublicRoom);
+            }, 150);
+        };
+
+        window.clearPublicRoomSearch = function() {
+            const searchInput = document.getElementById("pub-room-search");
+            const kondisiSel = document.getElementById("pub-room-kondisi-filter");
+            if (searchInput) searchInput.value = "";
+            if (kondisiSel) kondisiSel.value = "ALL";
+            if (window.activePublicRoom) renderPublicRoomTable(window.activePublicRoom);
+        };
+
         window.enterPublicRoomView = function(roomName) {
             window.activePublicRoom = roomName;
             document.getElementById("admin-login-view").classList.add("hidden");
             document.getElementById("admin-app-view").classList.add("hidden");
             document.getElementById("remote-sign-view").classList.add("hidden");
             document.getElementById("public-room-view").classList.remove("hidden");
+
+            const searchInput = document.getElementById("pub-room-search");
+            const kondisiSel = document.getElementById("pub-room-kondisi-filter");
+            if (searchInput) searchInput.value = "";
+            if (kondisiSel) kondisiSel.value = "ALL";
 
             const roomObj = getAllUniqueRooms().find(r => r.name === roomName);
             document.getElementById("pub-room-title").textContent = roomName;
@@ -3167,11 +3206,32 @@ service cloud.firestore {
             const tbody = document.getElementById("pub-room-tbody");
             const countEl = document.getElementById("pub-room-count");
             if (!tbody) return;
-            const items = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === roomName);
-            if (countEl) countEl.textContent = `${items.length} Unit BMN`;
+
+            const q = (document.getElementById("pub-room-search")?.value || "").trim().toLowerCase();
+            const kondisiFilter = document.getElementById("pub-room-kondisi-filter")?.value || "ALL";
+            const clearBtn = document.getElementById("pub-room-clear-search");
+            if (clearBtn) clearBtn.classList.toggle("hidden", !q && kondisiFilter === "ALL");
+
+            const allRoomItems = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBR" && b.lokasi === roomName);
+            const items = allRoomItems.filter(b => {
+                if (kondisiFilter !== "ALL" && b.kondisi !== kondisiFilter) return false;
+                if (q) {
+                    const hay = `${b.nama_barang} ${b.kode_barang} ${b.nup} ${b.merk || ""} ${b.serial_number || ""} ${b.no_register || ""} ${b.pemegang || ""} ${b.kondisi || ""}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (countEl) {
+                countEl.textContent = (q || kondisiFilter !== "ALL")
+                    ? `Menampilkan ${items.length} dari ${allRoomItems.length} Unit BMN`
+                    : `${allRoomItems.length} Unit BMN`;
+            }
 
             if (items.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">Belum ada barang terdaftar pada ruangan ini.</td></tr>`;
+                tbody.innerHTML = (q || kondisiFilter !== "ALL")
+                    ? `<tr><td colspan="9" class="py-8 text-center text-slate-400">Tidak ada barang di ruangan ini yang cocok dengan kata kunci / filter kondisi tersebut.</td></tr>`
+                    : `<tr><td colspan="9" class="py-8 text-center text-slate-400">Belum ada barang terdaftar pada ruangan ini.</td></tr>`;
                 return;
             }
             tbody.innerHTML = items.map((b, i) => `
@@ -4607,10 +4667,28 @@ service cloud.firestore {
             });
 
             rooms.sort((a, b) => {
-                if (sortBy === "name_desc") return b.name.localeCompare(a.name);
+                if (sortBy === "name_desc") return b.name.localeCompare(a.name, "id", { numeric: true, sensitivity: "base" });
+                if (sortBy === "code_asc") {
+                    const codeA = String(a.code || "").trim();
+                    const codeB = String(b.code || "").trim();
+                    if (!codeA && !codeB) return a.name.localeCompare(b.name, "id", { numeric: true, sensitivity: "base" });
+                    if (!codeA) return 1;
+                    if (!codeB) return -1;
+                    const cmp = codeA.localeCompare(codeB, "id", { numeric: true, sensitivity: "base" });
+                    return cmp !== 0 ? cmp : a.name.localeCompare(b.name, "id", { numeric: true, sensitivity: "base" });
+                }
+                if (sortBy === "code_desc") {
+                    const codeA = String(a.code || "").trim();
+                    const codeB = String(b.code || "").trim();
+                    if (!codeA && !codeB) return b.name.localeCompare(a.name, "id", { numeric: true, sensitivity: "base" });
+                    if (!codeA) return 1;
+                    if (!codeB) return -1;
+                    const cmp = codeB.localeCompare(codeA, "id", { numeric: true, sensitivity: "base" });
+                    return cmp !== 0 ? cmp : b.name.localeCompare(a.name, "id", { numeric: true, sensitivity: "base" });
+                }
                 if (sortBy === "count_desc") return b.items.length - a.items.length;
                 if (sortBy === "count_asc") return a.items.length - b.items.length;
-                return a.name.localeCompare(b.name);
+                return a.name.localeCompare(b.name, "id", { numeric: true, sensitivity: "base" });
             });
 
             const summaryEl = document.getElementById("dbr-rooms-summary-info");
@@ -5224,6 +5302,53 @@ service cloud.firestore {
             doc.save(`Rekap_Pemeliharaan_BMN_${getTodayDDMMYYYY().replace(/\//g, "-")}.pdf`);
         };
 
+        // ==================== KOP SURAT RESMI PDF (BAST & SIP) ====================
+        function drawOfficialTvriSultengLetterhead(doc) {
+            const NAVY = [9, 30, 66];
+            const SLATE = [51, 65, 85];
+
+            // Kiri: Logo TVRI (Teks "TV" + Lingkaran Biru Tua berisi "RI")
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(22);
+            doc.setTextColor(...NAVY);
+            doc.text("TV", 26.5, 19.5, { align: "right" });
+
+            doc.setFillColor(...NAVY);
+            doc.circle(34.5, 16.8, 7.6, "F");
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(18.5);
+            doc.text("RI", 34.5, 19.3, { align: "center" });
+
+            // Tengah: Nama Lembaga & Stasiun
+            doc.setTextColor(15, 23, 42);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(8.2);
+            doc.text("LEMBAGA PENYIARAN PUBLIK", 52, 13.5, { align: "left" });
+            doc.text("TELEVISI REPUBLIK INDONESIA", 52, 17.5, { align: "left" });
+            doc.text("STASIUN SULAWESI TENGAH", 52, 21.5, { align: "left" });
+
+            // Kanan: Alamat, Telepon, Faksimile & Website
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(7.2);
+            doc.setTextColor(...SLATE);
+            doc.text("Jl. Undata No.1, Palu", 190, 12.2, { align: "right" });
+            doc.text("Sulawesi Tengah 94111", 190, 15.6, { align: "right" });
+            doc.text("Indonesia", 190, 19.0, { align: "right" });
+            doc.text("P (0451) 421521", 190, 22.4, { align: "right" });
+            doc.text("F (0451) 424123", 190, 25.8, { align: "right" });
+            doc.text("www.tvri.go.id", 190, 29.2, { align: "right" });
+
+            // Garis Pemisah Ganda
+            doc.setDrawColor(15, 23, 42);
+            doc.setLineWidth(0.75);
+            doc.line(20, 32, 190, 32);
+            doc.setLineWidth(0.25);
+            doc.line(20, 33.1, 190, 33.1);
+
+            doc.setTextColor(15, 23, 42);
+            return 42;
+        }
+
         // ==================== RIWAYAT BAST, SIP & DATA PEGAWAI ====================
         function renderBastHistory() {
             const tbody = document.getElementById("bast-history-tbody");
@@ -5263,43 +5388,54 @@ service cloud.firestore {
             const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
             const p1NipLabel = formatNomorIndukPegawai(b.p1?.nip);
             const p2NipLabel = formatNomorIndukPegawai(b.p2?.nip);
+
+            let y = drawOfficialTvriSultengLetterhead(doc);
+
             doc.setFont("helvetica", "bold");
             doc.setFontSize(12);
-            doc.text("BERITA ACARA SERAH TERIMA (BAST) BMN", 105, 22, { align: "center" });
-            doc.setFontSize(10);
-            doc.text(`Nomor: ${b.nomor}`, 105, 28, { align: "center" });
+            doc.text("BERITA ACARA SERAH TERIMA (BAST) BMN", 105, y, { align: "center" });
+            doc.setLineWidth(0.35);
+            doc.line(58, y + 1.2, 152, y + 1.2);
+            y += 6;
             doc.setFont("helvetica", "normal");
-            doc.text(`Tanggal: ${b.tanggal} • Tempat: ${b.tempat}`, 20, 38);
-            doc.text(`Pihak Pertama: ${b.p1?.nama}${p1NipLabel ? ` (${p1NipLabel})` : ""} - ${b.p1?.jabatan}`, 20, 45);
-            doc.text(`Pihak Kedua: ${b.p2?.nama}${p2NipLabel ? ` (${p2NipLabel})` : ""} - ${b.p2?.jabatan}`, 20, 51);
+            doc.setFontSize(10);
+            doc.text(`Nomor: ${b.nomor}`, 105, y, { align: "center" });
+            y += 9;
+
+            doc.text(`Tanggal: ${b.tanggal} • Tempat: ${b.tempat}`, 20, y);
+            y += 6;
+            doc.text(`Pihak Pertama: ${b.p1?.nama}${p1NipLabel ? ` (${p1NipLabel})` : ""} - ${b.p1?.jabatan}`, 20, y);
+            y += 6;
+            doc.text(`Pihak Kedua: ${b.p2?.nama}${p2NipLabel ? ` (${p2NipLabel})` : ""} - ${b.p2?.jabatan}`, 20, y);
+            y += 7;
+
             doc.autoTable({
-                startY: 58,
+                startY: y,
+                margin: { left: 20, right: 20 },
                 head: [["No", "Kode Barang", "NUP", "Nama Barang", "Merk", "Serial Number"]],
                 body: (b.items || []).map((it, i) => [i + 1, it.kode_barang, it.nup, it.nama_barang, it.merk, it.serial_number]),
                 theme: "grid",
-                headStyles: { fillColor: [9, 23, 46] }
+                styles: { fontSize: 8.5, cellPadding: 2.3, textColor: [15, 23, 42], lineColor: [60, 60, 60], lineWidth: 0.25 },
+                headStyles: { fillColor: [9, 23, 46], textColor: [255, 255, 255], fontStyle: "bold", halign: "center" }
             });
-            const y = (doc.lastAutoTable?.finalY || 90) + 14;
-            doc.text("PIHAK KEDUA,", 52, y, { align: "center" });
-            doc.text("PIHAK PERTAMA,", 155, y, { align: "center" });
+            const sigY = (doc.lastAutoTable?.finalY || y + 30) + 14;
+            doc.setFontSize(9.5);
+            doc.text("PIHAK KEDUA,", 54, sigY, { align: "center" });
+            doc.text("PIHAK PERTAMA,", 152, sigY, { align: "center" });
             if (b.sig2) {
-                try { doc.addImage(b.sig2, "PNG", 30, y + 3, 44, 18); } catch (err) {}
+                try { doc.addImage(b.sig2, "PNG", 32, sigY + 3, 44, 18); } catch (err) {}
             }
             if (b.sig1) {
-                try { doc.addImage(b.sig1, "PNG", 133, y + 3, 44, 18); } catch (err) {}
+                try { doc.addImage(b.sig1, "PNG", 130, sigY + 3, 44, 18); } catch (err) {}
             }
             doc.setFont("helvetica", "bold");
-            doc.text(b.p2?.nama || "", 52, y + 26, { align: "center" });
-            doc.text(b.p1?.nama || "", 155, y + 26, { align: "center" });
-            doc.setFont("helvetica", "normal");
-            doc.setFontSize(9);
-            if (p2NipLabel) doc.text(p2NipLabel, 52, y + 30.5, { align: "center" });
-            if (p1NipLabel) doc.text(p1NipLabel, 155, y + 30.5, { align: "center" });
+            doc.text(b.p2?.nama || "", 54, sigY + 25, { align: "center" });
+            doc.text(b.p1?.nama || "", 152, sigY + 25, { align: "center" });
             if (b.sig2 && b.sig2SignedAt) {
                 doc.setFont("helvetica", "italic");
                 doc.setFontSize(7.5);
                 doc.setTextColor(80, 90, 105);
-                doc.text(`TTD Elektronik: ${b.sig2SignedAt}`, 52, y + 35, { align: "center" });
+                doc.text(`TTD Elektronik: ${b.sig2SignedAt}`, 54, sigY + 30, { align: "center" });
                 doc.setTextColor(15, 23, 42);
             }
             doc.save(`BAST_${b.nomor.replace(/[\/\\]/g, "_")}.pdf`);
@@ -5493,7 +5629,7 @@ service cloud.firestore {
                 return `
                 <tr>
                     <td class="py-3 px-4"><div class="font-bold text-navy-900">${escapeHtml(s.nomor)}</div><div class="font-mono text-slate-500">${escapeHtml(s.tanggal)}</div></td>
-                    <td class="py-3 px-4"><div>Pemberi: <strong>${escapeHtml(s.p1?.nama)}</strong></div><div>Pemegang: <strong>${escapeHtml(s.p2?.nama)}</strong></div></td>
+                    <td class="py-3 px-4"><div>Pengelola BMN: <strong>${escapeHtml(s.p1?.nama)}</strong></div><div>Pemegang: <strong>${escapeHtml(s.p2?.nama)}</strong></div></td>
                     <td class="py-3 px-4">
                         <div>${(s.items || []).map(it => `${escapeHtml(it.nama_barang)} (NUP ${it.nup})${it.keterangan ? ` — <em class="text-slate-500">${escapeHtml(it.keterangan)}</em>` : ""}`).join("<br>")}</div>
                         ${sigBadge}
@@ -5515,20 +5651,8 @@ service cloud.firestore {
             const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
             const tglInfo = parseTanggalIndonesiaParts(s.tanggal);
 
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(11);
-            doc.text("LEMBAGA PENYIARAN PUBLIK TELEVISI REPUBLIK INDONESIA", 105, 18, { align: "center" });
-            doc.setFontSize(12);
-            doc.text("STASIUN SULAWESI TENGAH", 105, 23.5, { align: "center" });
-            doc.setFont("helvetica", "normal");
-            doc.setFontSize(8.5);
-            doc.text(`Kode Satuan Kerja: ${FIXED_SATKER_CODE} • Jl. Undata No. 12, Palu, Sulawesi Tengah`, 105, 28.5, { align: "center" });
-            doc.setLineWidth(0.7);
-            doc.line(20, 31.5, 190, 31.5);
-            doc.setLineWidth(0.2);
-            doc.line(20, 32.5, 190, 32.5);
+            let y = drawOfficialTvriSultengLetterhead(doc);
 
-            let y = 41;
             doc.setFont("helvetica", "bold");
             doc.setFontSize(12);
             doc.text("SURAT IZIN PENGGUNAAN BARANG MILIK NEGARA", 105, y, { align: "center" });
@@ -5540,7 +5664,7 @@ service cloud.firestore {
             doc.text(`Nomor: ${s.nomor || "-"}`, 105, y, { align: "center" });
             y += 10;
 
-            const pembuka = `Yang bertanda tangan di bawah ini selaku Pejabat Pengelola/Penatausahaan Barang Milik Negara pada ${FIXED_SATKER_NAME}:`;
+            const pembuka = `Yang bertanda tangan di bawah ini selaku Pengelola Barang Milik Negara (BMN) pada ${FIXED_SATKER_NAME}:`;
             const pembukaLines = doc.splitTextToSize(pembuka, 170);
             doc.text(pembukaLines, 20, y);
             y += (pembukaLines.length * 5) + 2;
@@ -5638,7 +5762,7 @@ service cloud.firestore {
             sigY += 5.5;
 
             doc.text("PEMEGANG / PENGGUNA BARANG,", 54, sigY, { align: "center" });
-            doc.text("PEJABAT PEMBERI IZIN,", 152, sigY, { align: "center" });
+            doc.text("PENGELOLA BMN,", 152, sigY, { align: "center" });
 
             if (s.sig2) {
                 try { doc.addImage(s.sig2, "PNG", 32, sigY + 2, 44, 17); } catch (err) {}
@@ -5651,16 +5775,11 @@ service cloud.firestore {
             doc.text(s.p2?.nama || "-", 54, sigY + 23, { align: "center" });
             doc.text(s.p1?.nama || "-", 152, sigY + 23, { align: "center" });
 
-            doc.setFont("helvetica", "normal");
-            doc.setFontSize(9);
-            if (p2NipFormatted) doc.text(p2NipFormatted, 54, sigY + 27.5, { align: "center" });
-            if (p1NipFormatted) doc.text(p1NipFormatted, 152, sigY + 27.5, { align: "center" });
-
             if (s.sig2 && s.sig2SignedAt) {
                 doc.setFont("helvetica", "italic");
                 doc.setFontSize(7.5);
                 doc.setTextColor(80, 90, 105);
-                doc.text(`TTD Elektronik: ${s.sig2SignedAt}`, 54, sigY + 32, { align: "center" });
+                doc.text(`TTD Elektronik: ${s.sig2SignedAt}`, 54, sigY + 28, { align: "center" });
                 doc.setTextColor(15, 23, 42);
             }
 
