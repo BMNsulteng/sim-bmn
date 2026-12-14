@@ -184,145 +184,82 @@
     </div>
 
     <!-- ==================== PORTAL PUBLIK / USER RUANGAN (SCAN QR PINTU) ==================== -->
-    <div id="public-room-view" class="hidden min-h-screen bg-slate-100 pb-20">
-        <header class="bg-navy-900 text-white border-b-4 border-amber-400 sticky top-0 z-30 shadow-md">
-            <div class="max-w-5xl mx-auto px-3.5 sm:px-4 py-3 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
-                <div class="flex items-center justify-between gap-2 min-w-0">
-                    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-amber-400 text-navy-950 font-extrabold flex items-center justify-center text-xs sm:text-sm shrink-0 shadow">TVRI</div>
-                        <div class="min-w-0">
-                            <div class="text-[10px] sm:text-[11px] uppercase tracking-wider text-amber-300 font-bold truncate">TVRI Sulteng &bull; Portal DBR Ruangan</div>
-                            <h1 id="pub-room-title" class="text-base sm:text-lg font-extrabold leading-tight truncate">Nama Ruangan</h1>
-                            <p id="pub-room-pj" class="text-[11px] sm:text-xs text-slate-300 truncate">Penanggung Jawab: -</p>
-                        </div>
+    <div id="public-room-view" class="hidden min-h-screen bg-slate-100 pb-12">
+        <header class="bg-navy-900 text-white border-b-4 border-amber-400 sticky top-0 z-30 shadow-md relative">
+            <div class="max-w-5xl mx-auto px-4 py-4 pr-32 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-amber-400 text-navy-950 font-extrabold flex items-center justify-center text-sm shrink-0">TVRI</div>
+                    <div>
+                        <div class="text-[11px] uppercase tracking-wider text-amber-300 font-bold">LPP TVRI Stasiun Sulawesi Tengah &bull; DBR Ruangan</div>
+                        <h1 id="pub-room-title" class="text-lg font-extrabold leading-tight">Nama Ruangan</h1>
+                        <p id="pub-room-pj" class="text-xs text-slate-300">Penanggung Jawab: -</p>
                     </div>
-                    <button type="button" onclick="exitPublicRoomView()" title="Masuk Portal Admin" class="sm:hidden px-2.5 py-1.5 bg-navy-800/90 hover:bg-slate-700 text-slate-300 hover:text-white font-semibold rounded-lg text-[10px] border border-slate-700 flex items-center gap-1 shadow-sm shrink-0 transition">
-                        <i data-lucide="shield" class="w-3.5 h-3.5 text-amber-400"></i>
-                        <span>Admin</span>
-                    </button>
                 </div>
-
-                <div class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 shrink-0">
-                    <span id="pub-cloud-sync-badge" class="px-2.5 py-1.5 rounded-xl bg-navy-800 text-slate-300 font-bold text-[10px] sm:text-[11px] flex items-center gap-1.5 border border-slate-700">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="pub-cloud-sync-badge" class="px-2.5 py-1.5 rounded-xl bg-navy-800 text-slate-300 font-bold text-[11px] flex items-center gap-1.5 border border-slate-700">
                         <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                         <span>Menghubungkan Cloud...</span>
                     </span>
-                    <button type="button" onclick="openPublicMaintenanceReport()" class="flex-1 sm:flex-initial justify-center px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-navy-950 font-extrabold rounded-xl text-xs shadow flex items-center gap-1.5 transition">
+                    <button type="button" onclick="openPublicMaintenanceReport()" class="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-navy-950 font-extrabold rounded-xl text-xs shadow flex items-center gap-2 transition">
                         <i data-lucide="wrench" class="w-4 h-4"></i>
                         <span>Lapor Pemeliharaan</span>
                     </button>
-                    <button type="button" onclick="exitPublicRoomView()" title="Masuk Portal Admin" class="hidden sm:inline-flex px-2.5 py-2 bg-navy-800/90 hover:bg-slate-700 text-slate-300 hover:text-white font-semibold rounded-xl text-[11px] border border-slate-700 items-center gap-1 shadow-sm shrink-0 transition">
-                        <i data-lucide="shield" class="w-3.5 h-3.5 text-amber-400"></i>
-                        <span>Portal Admin</span>
-                    </button>
                 </div>
             </div>
+            <button type="button" onclick="exitPublicRoomView()" title="Masuk Portal Admin" class="absolute top-3 right-3 px-2.5 py-1.5 bg-navy-800/90 hover:bg-slate-700 text-slate-300 hover:text-white font-semibold rounded-lg text-[11px] border border-slate-700 flex items-center gap-1 shadow-sm transition">
+                <i data-lucide="shield" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span>Portal Admin</span>
+            </button>
         </header>
 
-        <main class="max-w-5xl mx-auto px-3.5 sm:px-4 pt-4 sm:pt-6 space-y-4">
-            <!-- Navigasi Tab Mobile-Friendly Portal Publik -->
-            <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-2 gap-1.5 text-xs font-extrabold">
-                <button type="button" id="pub-tab-btn-dbr" onclick="switchPublicPortalTab('dbr')" class="py-2.5 px-3 rounded-xl bg-navy-900 text-amber-300 flex items-center justify-center gap-1.5 shadow-xs transition">
-                    <i data-lucide="package" class="w-4 h-4 shrink-0"></i>
-                    <span>Daftar Barang (DBR)</span>
-                </button>
-                <button type="button" id="pub-tab-btn-monitoring" onclick="switchPublicPortalTab('monitoring')" class="py-2.5 px-3 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition">
-                    <i data-lucide="activity" class="w-4 h-4 shrink-0"></i>
-                    <span>Monitoring Laporan</span>
-                    <span id="pub-monitoring-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900">0</span>
-                </button>
+        <main class="max-w-5xl mx-auto px-4 pt-6 space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm font-extrabold text-navy-900">Daftar Barang Ruangan (DBR)</h2>
+                        <p class="text-xs text-slate-500">Klik foto thumbnail untuk melihat foto fisik barang. Untuk mengusulkan pemeliharaan, klik <strong>Lapor Pemeliharaan</strong> lalu pindai QR label barang.</p>
+                    </div>
+                    <span id="pub-room-count" class="px-3 py-1.5 rounded-xl bg-navy-900 text-amber-300 text-xs font-bold shrink-0">0 Unit BMN</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100 text-xs">
+                    <div class="sm:col-span-2 relative">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input id="pub-room-search" oninput="debouncedPublicRoomSearch()" type="text" placeholder="Cari nama barang, kode BMN, NUP, merk, SN, atau pemegang..." class="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-navy-900">
+                        <button type="button" id="pub-room-clear-search" onclick="clearPublicRoomSearch()" title="Hapus pencarian" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-600 font-bold text-sm">&times;</button>
+                    </div>
+                    <div>
+                        <select id="pub-room-kondisi-filter" onchange="renderPublicRoomTable(window.activePublicRoom)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-navy-900">
+                            <option value="ALL">Semua Kondisi Barang</option>
+                            <option value="Baik">Kondisi: Baik</option>
+                            <option value="Rusak Ringan">Kondisi: Rusak Ringan</option>
+                            <option value="Rusak Berat">Kondisi: Rusak Berat</option>
+                            <option value="Hilang">Kondisi: Hilang</option>
+                        </select>
+                    </div>
+                </div>
             </div>
 
-            <!-- SECTION 1: DAFTAR BARANG RUANGAN (DBR) -->
-            <section id="pub-section-dbr" class="space-y-4">
-                <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-sm space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h2 class="text-sm font-extrabold text-navy-900">Daftar Barang Ruangan (DBR)</h2>
-                            <p class="text-[11px] sm:text-xs text-slate-500">Klik foto untuk memperbesar. Klik <strong>Lapor Pemeliharaan Barang</strong> untuk mengusulkan perbaikan.</p>
-                        </div>
-                        <span id="pub-room-count" class="px-3 py-1 rounded-xl bg-navy-900 text-amber-300 text-[11px] sm:text-xs font-bold shrink-0">0 Unit BMN</span>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100 text-xs">
-                        <div class="sm:col-span-2 relative">
-                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                            <input id="pub-room-search" oninput="debouncedPublicRoomSearch()" type="text" placeholder="Cari nama barang, kode BMN, NUP, merk, SN, atau pemegang..." class="w-full pl-9 pr-8 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-navy-900">
-                            <button type="button" id="pub-room-clear-search" onclick="clearPublicRoomSearch()" title="Hapus pencarian" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-600 font-bold text-base">&times;</button>
-                        </div>
-                        <div>
-                            <select id="pub-room-kondisi-filter" onchange="renderPublicRoomTable(window.activePublicRoom)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-navy-900">
-                                <option value="ALL">Semua Kondisi Barang</option>
-                                <option value="Baik">Kondisi: Baik</option>
-                                <option value="Rusak Ringan">Kondisi: Rusak Ringan</option>
-                                <option value="Rusak Berat">Kondisi: Rusak Berat</option>
-                                <option value="Hilang">Kondisi: Hilang</option>
-                            </select>
-                        </div>
-                    </div>
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-auto max-h-[72vh] custom-scroll relative">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="sticky top-0 z-20 bg-slate-100 shadow-[0_1px_0_0_#cbd5e1]">
+                            <tr class="text-[11px] uppercase text-slate-600">
+                                <th class="py-3 px-4 font-bold bg-slate-100">No</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Foto Fisik</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Kode & NUP</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Nama Barang & Merk</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Serial Number</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Tgl Perolehan</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Nama Pemegang</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Kondisi</th>
+                                <th class="py-3 px-4 font-bold text-right bg-slate-100">QR Barang</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pub-room-tbody" class="divide-y divide-slate-100"></tbody>
+                    </table>
                 </div>
-
-                <!-- Tampilan Kartu Mobile (< md) -->
-                <div id="pub-room-mobile-cards" class="md:hidden space-y-2.5"></div>
-
-                <!-- Tampilan Tabel Desktop (>= md) -->
-                <div class="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="overflow-auto max-h-[72vh] custom-scroll relative">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead class="sticky top-0 z-20 bg-slate-100 shadow-[0_1px_0_0_#cbd5e1]">
-                                <tr class="text-[11px] uppercase text-slate-600">
-                                    <th class="py-3 px-4 font-bold bg-slate-100">No</th>
-                                    <th class="py-3 px-4 font-bold bg-slate-100">Foto Fisik</th>
-                                    <th class="py-3 px-4 font-bold bg-slate-100">Kode & NUP</th>
-                                    <th class="py-3 px-4 font-bold bg-slate-100">Nama Barang & Merk</th>
-                                    <th class="py-3 px-4 font-bold bg-slate-100">Serial Number</th>
-                                    <th class="py-3 px-4 font-bold bg-slate-100">Tgl Perolehan</th>
-                                    <th class="py-3 px-4 font-bold bg-slate-100">Nama Pemegang</th>
-                                    <th class="py-3 px-4 font-bold bg-slate-100">Kondisi</th>
-                                    <th class="py-3 px-4 font-bold text-right bg-slate-100">QR Barang</th>
-                                </tr>
-                            </thead>
-                            <tbody id="pub-room-tbody" class="divide-y divide-slate-100"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- SECTION 2: MONITORING LAPORAN PEMELIHARAAN KHUSUS RUANGAN INI -->
-            <section id="pub-section-monitoring" class="hidden space-y-4">
-                <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-sm space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h2 class="text-sm font-extrabold text-navy-900">Monitoring Usulan Pemeliharaan Ruangan Ini</h2>
-                            <p class="text-[11px] sm:text-xs text-slate-500">Menampilkan hanya daftar barang yang diusulkan pemeliharaannya melalui ruangan <strong id="pub-mon-room-label" class="text-navy-900">-</strong>.</p>
-                        </div>
-                        <span id="pub-mon-total-badge" class="px-3 py-1 rounded-xl bg-navy-900 text-amber-300 text-[11px] sm:text-xs font-bold shrink-0">0 Usulan</span>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100 text-xs">
-                        <div class="sm:col-span-2 relative">
-                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                            <input id="pub-mon-search" oninput="renderPublicRoomMonitoring()" type="text" placeholder="Cari nama barang, kode, NUP, pelapor, atau keluhan..." class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-navy-900">
-                        </div>
-                        <div>
-                            <select id="pub-mon-status-filter" onchange="renderPublicRoomMonitoring()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-navy-900">
-                                <option value="ALL">Semua Status Laporan</option>
-                                <option value="Menunggu">Status: Menunggu</option>
-                                <option value="Disetujui">Status: Disetujui</option>
-                                <option value="Selesai">Status: Selesai</option>
-                                <option value="Ditolak">Status: Ditolak</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="pub-mon-list-container" class="space-y-3"></div>
-            </section>
+            </div>
         </main>
-
-        <!-- Tombol Kembali ke Atas (Back to Top) saat Scroll ke Bawah -->
-        <button type="button" id="pub-back-to-top-btn" onclick="scrollPublicPortalToTop()" title="Kembali ke Atas" aria-label="Kembali ke Atas"
-                class="hidden fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-navy-900 hover:bg-navy-800 text-amber-300 border-2 border-amber-400 shadow-xl flex items-center justify-center transition-all duration-200 active:scale-95">
-            <i data-lucide="arrow-up" class="w-5 h-5"></i>
-        </button>
     </div>
 
     <!-- ==================== DASHBOARD ADMIN UTAMA ==================== -->
@@ -2045,7 +1982,6 @@ service cloud.firestore {
                 }
                 if (!document.getElementById("public-room-view").classList.contains("hidden") && window.activePublicRoom) {
                     renderPublicRoomTable(window.activePublicRoom);
-                    renderPublicRoomMonitoring();
                 }
                 if (!document.getElementById("admin-app-view").classList.contains("hidden")) {
                     renderActiveAdminTabOnly();
@@ -3243,45 +3179,6 @@ service cloud.firestore {
             if (window.activePublicRoom) renderPublicRoomTable(window.activePublicRoom);
         };
 
-        window.switchPublicPortalTab = function(tabName) {
-            const isDbr = tabName === "dbr";
-            document.getElementById("pub-section-dbr")?.classList.toggle("hidden", !isDbr);
-            document.getElementById("pub-section-monitoring")?.classList.toggle("hidden", isDbr);
-
-            const btnDbr = document.getElementById("pub-tab-btn-dbr");
-            const btnMon = document.getElementById("pub-tab-btn-monitoring");
-            if (btnDbr) {
-                btnDbr.className = isDbr
-                    ? "py-2.5 px-3 rounded-xl bg-navy-900 text-amber-300 flex items-center justify-center gap-1.5 shadow-xs transition"
-                    : "py-2.5 px-3 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition";
-            }
-            if (btnMon) {
-                btnMon.className = !isDbr
-                    ? "py-2.5 px-3 rounded-xl bg-navy-900 text-amber-300 flex items-center justify-center gap-1.5 shadow-xs transition"
-                    : "py-2.5 px-3 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition";
-            }
-            if (!isDbr) {
-                renderPublicRoomMonitoring();
-            }
-            if (typeof lucide !== "undefined") lucide.createIcons();
-        };
-
-        window.scrollPublicPortalToTop = function() {
-            window.scrollTo({ top: 0, behavior: "smooth" });
-        };
-
-        window.addEventListener("scroll", () => {
-            const pubView = document.getElementById("public-room-view");
-            const topBtn = document.getElementById("pub-back-to-top-btn");
-            if (!pubView || !topBtn) return;
-            if (pubView.classList.contains("hidden")) {
-                topBtn.classList.add("hidden");
-                return;
-            }
-            const shouldShow = (window.scrollY || document.documentElement.scrollTop || 0) > 220;
-            topBtn.classList.toggle("hidden", !shouldShow);
-        }, { passive: true });
-
         window.enterPublicRoomView = function(roomName) {
             window.activePublicRoom = roomName;
             document.getElementById("admin-login-view").classList.add("hidden");
@@ -3291,129 +3188,22 @@ service cloud.firestore {
 
             const searchInput = document.getElementById("pub-room-search");
             const kondisiSel = document.getElementById("pub-room-kondisi-filter");
-            const monSearch = document.getElementById("pub-mon-search");
-            const monStatus = document.getElementById("pub-mon-status-filter");
             if (searchInput) searchInput.value = "";
             if (kondisiSel) kondisiSel.value = "ALL";
-            if (monSearch) monSearch.value = "";
-            if (monStatus) monStatus.value = "ALL";
 
             const roomObj = getAllUniqueRooms().find(r => r.name === roomName);
             document.getElementById("pub-room-title").textContent = roomName;
             document.getElementById("pub-room-pj").textContent = `Penanggung Jawab: ${roomObj && roomObj.pj ? roomObj.pj : "-"}`;
-            const monRoomLabel = document.getElementById("pub-mon-room-label");
-            if (monRoomLabel) monRoomLabel.textContent = roomName;
 
             if (typeof window.subscribeAssetsForContext === "function") {
                 window.subscribeAssetsForContext(roomName);
             }
-            switchPublicPortalTab("dbr");
             renderPublicRoomTable(roomName);
-            renderPublicRoomMonitoring();
             if (typeof lucide !== "undefined") lucide.createIcons();
         };
 
-        function renderPublicRoomMonitoring() {
-            const container = document.getElementById("pub-mon-list-container");
-            const navBadge = document.getElementById("pub-monitoring-badge");
-            const totalBadge = document.getElementById("pub-mon-total-badge");
-            if (!container || !window.activePublicRoom) return;
-
-            const currentRoom = String(window.activePublicRoom).trim();
-            const q = (document.getElementById("pub-mon-search")?.value || "").trim().toLowerCase();
-            const statusFilter = document.getElementById("pub-mon-status-filter")?.value || "ALL";
-
-            // Filter tiket khusus ruangan yang sedang dibuka saja
-            const roomTickets = (window.appState.tickets || []).filter(t => String(t.room || "").trim() === currentRoom);
-            const allRoomReportedItemsCount = roomTickets.reduce((sum, t) => sum + ((t.items || []).length), 0);
-
-            if (navBadge) navBadge.textContent = String(allRoomReportedItemsCount);
-
-            // Ratakan menjadi daftar usulan barang yang dilaporkan melalui ruangan ini
-            const reportedItems = [];
-            roomTickets.forEach(t => {
-                if (statusFilter !== "ALL" && t.status !== statusFilter) return;
-                (t.items || []).forEach(it => {
-                    if (q) {
-                        const hay = `${it.nama_barang} ${it.kode_barang} ${it.nup} ${it.merk || ""} ${t.pelapor || ""} ${t.keluhan || ""} ${t.id || ""} ${t.status || ""}`.toLowerCase();
-                        if (!hay.includes(q)) return;
-                    }
-                    reportedItems.push({
-                        ticketId: t.id,
-                        tanggal: t.tanggal || "-",
-                        pelapor: t.pelapor || "-",
-                        kondisi_usulan: t.kondisi_usulan || "-",
-                        keluhan: t.keluhan || "-",
-                        status: t.status || "Menunggu",
-                        kode_barang: it.kode_barang || "-",
-                        nup: it.nup || "-",
-                        nama_barang: it.nama_barang || "-",
-                        merk: it.merk || "-"
-                    });
-                });
-            });
-
-            if (totalBadge) {
-                totalBadge.textContent = (q || statusFilter !== "ALL")
-                    ? `${reportedItems.length} dari ${allRoomReportedItemsCount} Barang`
-                    : `${allRoomReportedItemsCount} Barang Diusulkan`;
-            }
-
-            if (reportedItems.length === 0) {
-                container.innerHTML = allRoomReportedItemsCount === 0
-                    ? `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
-                           <div class="text-sm font-bold text-slate-600">Belum Ada Usulan Pemeliharaan dari Ruangan Ini</div>
-                           <p class="text-xs text-slate-400">Barang yang dilaporkan melalui tombol <strong>Lapor Pemeliharaan Barang</strong> di ruangan ini akan otomatis tampil di sini untuk dipantau statusnya.</p>
-                       </div>`
-                    : `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">Tidak ada usulan barang yang cocok dengan kata kunci / filter status tersebut.</div>`;
-                return;
-            }
-
-            const statusStyles = {
-                "Selesai": "bg-emerald-100 text-emerald-800 border-emerald-200",
-                "Disetujui": "bg-blue-100 text-blue-800 border-blue-200",
-                "Ditolak": "bg-red-100 text-red-800 border-red-200",
-                "Menunggu": "bg-amber-100 text-amber-900 border-amber-200"
-            };
-
-            container.innerHTML = reportedItems.map((item, idx) => {
-                const stCls = statusStyles[item.status] || statusStyles["Menunggu"];
-                return `
-                    <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-sm space-y-2.5 text-xs">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="min-w-0">
-                                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-slate-500">
-                                    <span class="font-bold text-navy-900">#${idx + 1}</span>
-                                    <span>&bull;</span>
-                                    <span>${escapeHtml(item.tanggal)}</span>
-                                    <span>&bull;</span>
-                                    <span>${escapeHtml(item.ticketId)}</span>
-                                </div>
-                                <h3 class="text-sm font-extrabold text-navy-900 mt-0.5 leading-snug">${escapeHtml(item.nama_barang)}</h3>
-                                <div class="text-[11px] text-slate-500">
-                                    ${escapeHtml(item.merk)} &bull; <span class="font-mono font-semibold text-slate-700">${escapeHtml(item.kode_barang)} (NUP ${item.nup})</span>
-                                </div>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold border shrink-0 ${stCls}">${escapeHtml(item.status)}</span>
-                        </div>
-
-                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-700 leading-relaxed">
-                            <span class="text-[10px] font-bold uppercase text-slate-400 block mb-0.5">Uraian Keluhan / Kerusakan:</span>
-                            ${escapeHtml(item.keluhan)}
-                        </div>
-
-                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-600">
-                            <span>Pelapor: <strong class="text-navy-900">${escapeHtml(item.pelapor)}</strong></span>
-                            <span>Kondisi Usulan: <strong class="text-amber-800">${escapeHtml(item.kondisi_usulan)}</strong></span>
-                        </div>
-                    </div>
-                `;
-            }).join("");
-        }
-
         function renderPublicRoomTable(roomName) {
             const tbody = document.getElementById("pub-room-tbody");
-            const mobileCards = document.getElementById("pub-room-mobile-cards");
             const countEl = document.getElementById("pub-room-count");
             if (!tbody) return;
 
@@ -3439,60 +3229,11 @@ service cloud.firestore {
             }
 
             if (items.length === 0) {
-                const emptyText = (q || kondisiFilter !== "ALL")
-                    ? "Tidak ada barang di ruangan ini yang cocok dengan kata kunci / filter kondisi tersebut."
-                    : "Belum ada barang terdaftar pada ruangan ini.";
-                tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">${emptyText}</td></tr>`;
-                if (mobileCards) {
-                    mobileCards.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-400">${emptyText}</div>`;
-                }
+                tbody.innerHTML = (q || kondisiFilter !== "ALL")
+                    ? `<tr><td colspan="9" class="py-8 text-center text-slate-400">Tidak ada barang di ruangan ini yang cocok dengan kata kunci / filter kondisi tersebut.</td></tr>`
+                    : `<tr><td colspan="9" class="py-8 text-center text-slate-400">Belum ada barang terdaftar pada ruangan ini.</td></tr>`;
                 return;
             }
-
-            const getCondBadge = (kondisi) => {
-                if (kondisi === "Baik") return "bg-emerald-100 text-emerald-800";
-                if (kondisi === "Rusak Ringan") return "bg-amber-100 text-amber-800";
-                return "bg-red-100 text-red-800";
-            };
-
-            if (mobileCards) {
-                mobileCards.innerHTML = items.map((b, i) => `
-                    <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2.5 text-xs">
-                        <div class="flex items-start gap-3">
-                            ${b.foto
-                                ? `<img src="${b.foto}" onclick="openPhotoPreviewModal('${b.id}')" class="w-14 h-14 rounded-xl object-cover border border-slate-200 cursor-pointer shrink-0">`
-                                : `<div class="w-14 h-14 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400 text-center px-1 shrink-0">No Foto</div>`
-                            }
-                            <div class="min-w-0 flex-1">
-                                <div class="flex items-start justify-between gap-1.5">
-                                    <span class="font-mono text-[11px] font-bold text-navy-900">${i + 1}. ${escapeHtml(b.kode_barang)} <span class="text-amber-700">(NUP ${b.nup})</span></span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${getCondBadge(b.kondisi)}">${escapeHtml(b.kondisi)}</span>
-                                </div>
-                                <div class="font-extrabold text-sm text-navy-900 mt-0.5 leading-snug">${escapeHtml(b.nama_barang)}</div>
-                                <div class="text-[11px] text-slate-500 truncate">${escapeHtml(b.merk || "-")}</div>
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-[11px]">
-                            <div>
-                                <span class="text-slate-400 block text-[10px]">Serial Number</span>
-                                <span class="font-mono font-semibold text-slate-700">${escapeHtml(b.serial_number || "-")}</span>
-                            </div>
-                            <div>
-                                <span class="text-slate-400 block text-[10px]">Tgl Perolehan</span>
-                                <span class="font-mono font-semibold text-slate-700">${formatTanggalDDMMYYYY(b.tgl_perolehan)}</span>
-                            </div>
-                            <div class="col-span-2 flex items-center justify-between gap-2 pt-1">
-                                <div class="truncate">
-                                    <span class="text-slate-400 text-[10px]">Pemegang: </span>
-                                    <strong class="text-slate-800">${escapeHtml(b.pemegang || "-")}</strong>
-                                </div>
-                                <button type="button" onclick="showAssetQrModal('${b.id}')" class="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold rounded-lg text-[11px] shrink-0">QR Barang</button>
-                            </div>
-                        </div>
-                    </div>
-                `).join("");
-            }
-
             tbody.innerHTML = items.map((b, i) => `
                 <tr class="hover:bg-slate-50">
                     <td class="py-3 px-4 font-bold text-slate-600">${i + 1}</td>
@@ -3502,7 +3243,7 @@ service cloud.firestore {
                     <td class="py-3 px-4 font-mono">${escapeHtml(b.serial_number || "-")}</td>
                     <td class="py-3 px-4 font-mono">${formatTanggalDDMMYYYY(b.tgl_perolehan)}</td>
                     <td class="py-3 px-4">${escapeHtml(b.pemegang || "-")}</td>
-                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getCondBadge(b.kondisi)}">${escapeHtml(b.kondisi)}</span></td>
+                    <td class="py-3 px-4 font-bold">${escapeHtml(b.kondisi)}</td>
                     <td class="py-3 px-4 text-right"><button type="button" onclick="showAssetQrModal('${b.id}')" class="px-2.5 py-1 bg-amber-100 text-amber-950 font-bold rounded-lg text-[11px]">QR</button></td>
                 </tr>
             `).join("");
@@ -3724,7 +3465,6 @@ service cloud.firestore {
             saveAppState({ syncMeta: true, flushImmediate: true });
             if (sigCanvas) clearSignatureCanvas("pub-pelapor-sig");
             closePublicMaintenanceModal();
-            renderPublicRoomMonitoring();
             showToast("Usulan pemeliharaan berhasil dikirim ke Pengelola BMN.", "success");
         };
 
