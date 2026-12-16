@@ -364,7 +364,7 @@
                     </button>
                     <button type="button" data-tab="dbr" onclick="switchAdminTab('dbr')" class="admin-nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-navy-800">
                         <i data-lucide="door-open" class="w-4 h-4"></i>
-                        <span>DBR & QR Ruangan</span>
+                        <span>DBR, DBL & QR Ruangan</span>
                     </button>
                     <button type="button" data-tab="tickets" onclick="switchAdminTab('tickets')" class="admin-nav-btn flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-navy-800">
                         <span class="flex items-center gap-2.5">
@@ -625,13 +625,19 @@
             <section id="tab-dbr" class="admin-tab-section hidden space-y-5">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-xl font-extrabold text-navy-900">Kelola Ruangan, DBR & QR Pintu</h2>
-                        <p class="text-xs text-slate-500">Kelola ruangan, Penanggung Jawab (PJ), penempatan barang DBR, serta tautan TTD jarak jauh PJ Ruangan.</p>
+                        <h2 class="text-xl font-extrabold text-navy-900">Kelola Ruangan, DBR, DBL & QR Pintu</h2>
+                        <p class="text-xs text-slate-500">Kelola ruangan DBR, Penanggung Jawab (PJ), daftar barang luar ruangan (DBL), serta tautan TTD jarak jauh.</p>
                     </div>
-                    <button type="button" onclick="openRoomModal()" class="px-3.5 py-2 bg-navy-900 hover:bg-navy-800 text-white font-bold rounded-xl text-xs flex items-center gap-1.5">
-                        <i data-lucide="plus" class="w-4 h-4 text-amber-400"></i>
-                        <span>Tambah / Kelola Ruangan</span>
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="openInlineAdminDbl()" class="px-3.5 py-2 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-sm">
+                            <i data-lucide="list-checks" class="w-4 h-4 text-amber-300"></i>
+                            <span>Lihat Daftar DBL (<span id="dbr-tab-dbl-count">0</span>)</span>
+                        </button>
+                        <button type="button" onclick="openRoomModal()" class="px-3.5 py-2 bg-navy-900 hover:bg-navy-800 text-white font-bold rounded-xl text-xs flex items-center gap-1.5">
+                            <i data-lucide="plus" class="w-4 h-4 text-amber-400"></i>
+                            <span>Tambah / Kelola Ruangan</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Bilah Pencarian & Sortir Ruangan DBR -->
@@ -700,6 +706,44 @@
                                 </tr>
                             </thead>
                             <tbody id="inline-dbr-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Panel Pratinjau List DBL (Daftar Barang Lainnya / Luar Ruangan) -->
+                <div id="admin-inline-dbl-panel" class="bg-white rounded-2xl border-2 border-purple-800 shadow-md overflow-hidden">
+                    <div class="bg-purple-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-[11px] text-amber-300 font-bold uppercase">Daftar Barang Lainnya / Luar Ruangan (DBL)</div>
+                            <h3 id="inline-dbl-title" class="text-sm font-extrabold">Daftar Barang DBL (0 Unit)</h3>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input id="inline-dbl-search" oninput="renderInlineAdminDblTable()" type="text" placeholder="Cari barang / kode / SN / pemegang..." class="px-2.5 py-1.5 rounded-lg bg-purple-950 border border-purple-700 text-white placeholder-purple-300 text-xs">
+                            <select id="inline-dbl-sort" onchange="renderInlineAdminDblTable()" class="px-2.5 py-1.5 rounded-lg bg-purple-950 border border-purple-700 text-amber-300 font-bold text-xs">
+                                <option value="kode_asc">Urut: Kode Barang & NUP</option>
+                                <option value="nama_asc">Urut: Nama Barang (A-Z)</option>
+                                <option value="tgl_desc">Urut: Tgl Perolehan Terbaru</option>
+                            </select>
+                            <button type="button" onclick="printDblPdf()" class="px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-navy-950 font-bold rounded-lg text-xs">Cetak PDF DBL</button>
+                            <button type="button" onclick="document.getElementById('admin-inline-dbl-panel').classList.add('hidden')" class="px-2.5 py-1.5 bg-purple-800 hover:bg-purple-700 text-white rounded-lg text-xs font-bold">Sembunyikan</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500">
+                                    <th class="py-2.5 px-4 font-bold">No</th>
+                                    <th class="py-2.5 px-4 font-bold">Foto Fisik</th>
+                                    <th class="py-2.5 px-4 font-bold">Kode & NUP</th>
+                                    <th class="py-2.5 px-4 font-bold">Nama Barang & Merk</th>
+                                    <th class="py-2.5 px-4 font-bold">Serial Number</th>
+                                    <th class="py-2.5 px-4 font-bold">Tgl Perolehan</th>
+                                    <th class="py-2.5 px-4 font-bold">Nama Pemegang</th>
+                                    <th class="py-2.5 px-4 font-bold">Kondisi</th>
+                                    <th class="py-2.5 px-4 font-bold text-right">QR Barang</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inline-dbl-tbody" class="divide-y divide-slate-100"></tbody>
                         </table>
                     </div>
                 </div>
@@ -3002,6 +3046,57 @@ service cloud.firestore {
             `).join("");
         };
 
+        window.openInlineAdminDbl = function() {
+            const panel = document.getElementById("admin-inline-dbl-panel");
+            if (!panel) return;
+            panel.classList.remove("hidden");
+            renderInlineAdminDblTable();
+            panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        };
+
+        window.renderInlineAdminDblTable = function() {
+            const tbody = document.getElementById("inline-dbl-tbody");
+            const titleEl = document.getElementById("inline-dbl-title");
+            const topCountEl = document.getElementById("dbr-tab-dbl-count");
+
+            const allDbl = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBL");
+            if (topCountEl) topCountEl.textContent = String(allDbl.length);
+            if (titleEl) titleEl.textContent = `Daftar Barang DBL (${allDbl.length} Unit)`;
+            if (!tbody) return;
+
+            const q = (document.getElementById("inline-dbl-search")?.value || "").trim().toLowerCase();
+            const sortBy = document.getElementById("inline-dbl-sort")?.value || "kode_asc";
+
+            let items = [...allDbl];
+            if (q) {
+                items = items.filter(b => `${b.nama_barang} ${b.kode_barang} ${b.nup} ${b.merk || ""} ${b.serial_number || ""} ${b.pemegang || ""}`.toLowerCase().includes(q));
+            }
+            items.sort((a, b) => {
+                if (sortBy === "nama_asc") return String(a.nama_barang).localeCompare(String(b.nama_barang));
+                if (sortBy === "tgl_desc") return normalizeDateToISO(b.tgl_perolehan).localeCompare(normalizeDateToISO(a.tgl_perolehan));
+                const cmp = String(a.kode_barang).localeCompare(String(b.kode_barang));
+                return cmp !== 0 ? cmp : (Number(a.nup) || 0) - (Number(b.nup) || 0);
+            });
+
+            if (items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400">Tidak ada barang dengan kategori DBL (Luar Ruangan).</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = items.map((b, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-4 font-bold text-slate-600">${idx + 1}</td>
+                    <td class="py-2.5 px-4">${b.foto ? `<img src="${b.foto}" onclick="openPhotoPreviewModal('${b.id}')" class="w-9 h-9 rounded-lg object-cover border border-slate-200 cursor-pointer">` : `<span class="text-[10px] text-slate-400">-</span>`}</td>
+                    <td class="py-2.5 px-4 font-mono font-bold text-navy-900">${escapeHtml(b.kode_barang)} <span class="text-purple-700">(${b.nup})</span></td>
+                    <td class="py-2.5 px-4"><div class="font-bold text-navy-900">${escapeHtml(b.nama_barang)}</div><div class="text-[11px] text-slate-500">${escapeHtml(b.merk || "-")}</div></td>
+                    <td class="py-2.5 px-4 font-mono">${escapeHtml(b.serial_number || "-")}</td>
+                    <td class="py-2.5 px-4 font-mono">${formatTanggalDDMMYYYY(b.tgl_perolehan)}</td>
+                    <td class="py-2.5 px-4">${escapeHtml(b.pemegang || "-")}</td>
+                    <td class="py-2.5 px-4 font-bold">${escapeHtml(b.kondisi)}</td>
+                    <td class="py-2.5 px-4 text-right"><button type="button" onclick="showAssetQrModal('${b.id}')" class="px-2.5 py-1 bg-amber-100 text-amber-950 font-bold rounded-lg text-[11px]">QR</button></td>
+                </tr>
+            `).join("");
+        };
+
         let roomAssignSelectedSet = new Set();
         let roomAssignSearchTimer = null;
 
@@ -4022,7 +4117,7 @@ service cloud.firestore {
             updateTicketBadges();
             if (tab === "dashboard") renderDashboardTab();
             else if (tab === "master") { populateBmnKodeFilter(); renderBmnTable(); }
-            else if (tab === "dbr") renderDbrRoomsGrid();
+            else if (tab === "dbr") { renderDbrRoomsGrid(); renderInlineAdminDblTable(); }
             else if (tab === "tickets") renderTicketsList();
             else if (tab === "bast") { populateBastSipDropdowns(); renderBastHistory(); }
             else if (tab === "sip") { populateBastSipDropdowns(); renderSipHistory(); }
@@ -5088,12 +5183,37 @@ service cloud.firestore {
                 summaryEl.textContent = `Menampilkan ${filtered.length} dari ${allRooms.length} ruangan DBR`;
             }
 
+            const dblTotalCount = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBL").length;
+            const topDblCountEl = document.getElementById("dbr-tab-dbl-count");
+            if (topDblCountEl) topDblCountEl.textContent = String(dblTotalCount);
+
+            const dblCardHtml = `
+                <div class="bg-purple-50/70 p-5 rounded-2xl border-2 border-purple-300 shadow-sm flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="text-[11px] font-mono font-bold text-purple-700">KATEGORI LUAR RUANGAN</div>
+                                <h3 class="font-extrabold text-sm text-navy-900">Daftar Barang Lainnya (DBL)</h3>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full bg-purple-800 text-amber-300 text-[10px] font-bold shrink-0">${dblTotalCount} Unit</span>
+                        </div>
+                        <div class="mt-2">
+                            <p class="text-xs text-slate-600">Seluruh barang BMN dengan kategori <strong>DBL</strong> (kendaraan dinas, peralatan lapangan, & aset luar ruangan).</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold pt-2 border-t border-purple-200/80">
+                        <button type="button" onclick="openInlineAdminDbl()" class="py-2 px-2.5 bg-purple-800 hover:bg-purple-900 text-white rounded-xl">Lihat DBL</button>
+                        <button type="button" onclick="printDblPdf()" class="py-2 px-2.5 bg-navy-900 hover:bg-navy-800 text-amber-300 rounded-xl">Cetak PDF DBL</button>
+                    </div>
+                </div>
+            `;
+
             if (filtered.length === 0) {
-                grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-xs">Tidak ada ruangan DBR yang sesuai dengan pencarian atau filter Anda.</div>`;
+                grid.innerHTML = dblCardHtml + `<div class="col-span-full bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-xs">Tidak ada ruangan DBR yang sesuai dengan pencarian atau filter Anda.</div>`;
                 return;
             }
 
-            grid.innerHTML = filtered.map(r => {
+            grid.innerHTML = dblCardHtml + filtered.map(r => {
                 const isSigned = Boolean(r.pjSig);
                 const sigBadge = isSigned
                     ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">TTD PJ Sah</span>`
@@ -5242,6 +5362,51 @@ service cloud.firestore {
             doc.text(roomObj.pj && roomObj.pj !== "-" ? roomObj.pj : "( .................................................... )", 235, sigY + 28, { align: "center" });
 
             doc.save(`DBR_${roomName.replace(/\s+/g, "_")}.pdf`);
+        }
+
+        function printDblPdf() {
+            if (!window.jspdf) return;
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+            const items = (window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBL");
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(12);
+            doc.text("DAFTAR BARANG LAINNYA / LUAR RUANGAN (DBL)", 148.5, 15, { align: "center" });
+            doc.setFontSize(10);
+            doc.text(`${FIXED_SATKER_NAME} (Kode Satker: ${FIXED_SATKER_CODE})`, 148.5, 21, { align: "center" });
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9);
+            doc.text(`Kategori Daftar: DBL (Luar Ruangan)   |   Total Aset: ${items.length} Unit`, 14, 29);
+
+            doc.autoTable({
+                startY: 33,
+                head: [["No", "Kode Barang", "NUP", "Nama Barang", "Merk / Tipe", "Serial Number", "Tgl Perolehan", "Pemegang", "Kondisi"]],
+                body: items.map((b, i) => [
+                    i + 1, b.kode_barang, b.nup, b.nama_barang, b.merk || "-", b.serial_number || "-", formatTanggalDDMMYYYY(b.tgl_perolehan), b.pemegang || "-", b.kondisi
+                ]),
+                styles: { fontSize: 8 },
+                headStyles: { fillColor: [88, 28, 135] }
+            });
+
+            let sigY = (doc.lastAutoTable?.finalY || 120) + 10;
+            if (sigY > 165) {
+                doc.addPage();
+                sigY = 20;
+            }
+
+            doc.setFontSize(9);
+            doc.setFont("helvetica", "normal");
+            doc.text("Mengetahui,", 55, sigY, { align: "center" });
+            doc.text("Kepala Subbagian Tata Usaha / Umum", 55, sigY + 5, { align: "center" });
+            doc.text("( .................................................... )", 55, sigY + 28, { align: "center" });
+
+            doc.text(`Palu, ${getTodayDDMMYYYY()}`, 235, sigY, { align: "center" });
+            doc.text("Pengelola BMN,", 235, sigY + 5, { align: "center" });
+            doc.text("( .................................................... )", 235, sigY + 28, { align: "center" });
+
+            doc.save(`DBL_${FIXED_SATKER_CODE}.pdf`);
+            showToast("Dokumen PDF Daftar Barang Lainnya (DBL) berhasil diunduh.", "success");
         }
 
         // ==================== TIKET PEMELIHARAAN & REKAP (LENGKAP) ====================
