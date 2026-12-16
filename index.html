@@ -190,7 +190,7 @@
                 <div class="flex items-center gap-3">
                     <div class="w-11 h-11 rounded-xl bg-amber-400 text-navy-950 font-extrabold flex items-center justify-center text-sm shrink-0">TVRI</div>
                     <div>
-                        <div class="text-[11px] uppercase tracking-wider text-amber-300 font-bold">LPP TVRI Stasiun Sulawesi Tengah &bull; DBR Ruangan</div>
+                        <div id="pub-portal-subtitle" class="text-[11px] uppercase tracking-wider text-amber-300 font-bold">LPP TVRI Stasiun Sulawesi Tengah &bull; DBR Ruangan</div>
                         <h1 id="pub-room-title" class="text-lg font-extrabold leading-tight">Nama Ruangan</h1>
                         <p id="pub-room-pj" class="text-xs text-slate-300">Penanggung Jawab: -</p>
                     </div>
@@ -217,7 +217,7 @@
             <div class="bg-white rounded-2xl border border-slate-200 p-1.5 shadow-sm grid grid-cols-2 gap-1.5 text-xs">
                 <button type="button" id="pub-tab-btn-dbr" onclick="switchPublicPortalTab('dbr')" class="py-2.5 px-3 rounded-xl bg-navy-900 text-amber-300 font-extrabold flex items-center justify-center gap-2 transition">
                     <i data-lucide="package" class="w-4 h-4"></i>
-                    <span>Daftar Barang Ruangan</span>
+                    <span id="pub-tab-label-list">Daftar Barang Ruangan</span>
                 </button>
                 <button type="button" id="pub-tab-btn-monitoring" onclick="switchPublicPortalTab('monitoring')" class="py-2.5 px-3 rounded-xl text-slate-600 hover:bg-slate-100 font-bold flex items-center justify-center gap-2 transition">
                     <i data-lucide="activity" class="w-4 h-4"></i>
@@ -231,7 +231,7 @@
                 <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h2 class="text-sm font-extrabold text-navy-900">Daftar Barang Ruangan (DBR)</h2>
+                            <h2 id="pub-list-heading" class="text-sm font-extrabold text-navy-900">Daftar Barang Ruangan (DBR)</h2>
                             <p class="text-xs text-slate-500">Klik foto thumbnail untuk melihat foto fisik barang. Untuk mengusulkan pemeliharaan, klik <strong>Lapor Pemeliharaan</strong> lalu pindai QR label barang.</p>
                         </div>
                         <span id="pub-room-count" class="px-3 py-1.5 rounded-xl bg-navy-900 text-amber-300 text-xs font-bold shrink-0">0 Unit BMN</span>
@@ -243,7 +243,7 @@
                             <button type="button" id="pub-room-clear-search" onclick="clearPublicRoomSearch()" title="Hapus pencarian" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-600 font-bold text-sm">&times;</button>
                         </div>
                         <div>
-                            <select id="pub-room-kondisi-filter" onchange="renderPublicRoomTable(window.activePublicRoom)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-navy-900">
+                            <select id="pub-room-kondisi-filter" onchange="renderPublicRoomTable(window.activePublicRoom, window.activePublicCategory)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-navy-900">
                                 <option value="ALL">Semua Kondisi Barang</option>
                                 <option value="Baik">Kondisi: Baik</option>
                                 <option value="Rusak Ringan">Kondisi: Rusak Ringan</option>
@@ -281,8 +281,8 @@
                 <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h2 class="text-sm font-extrabold text-navy-900">Monitoring Status Usulan Pemeliharaan Ruangan</h2>
-                            <p class="text-xs text-slate-500">Pantau perkembangan tindak lanjut tiket laporan kerusakan/pemeliharaan barang pada ruangan ini secara real-time.</p>
+                            <h2 id="pub-mon-heading" class="text-sm font-extrabold text-navy-900">Monitoring Status Usulan Pemeliharaan Ruangan</h2>
+                            <p class="text-xs text-slate-500">Pantau perkembangan tindak lanjut tiket laporan kerusakan/pemeliharaan barang secara real-time.</p>
                         </div>
                         <button type="button" onclick="openPublicMaintenanceReport()" class="px-3.5 py-2 bg-navy-900 hover:bg-navy-800 text-amber-300 font-extrabold rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition">
                             <i data-lucide="plus-circle" class="w-4 h-4"></i>
@@ -314,10 +314,10 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100 text-xs">
                         <div class="sm:col-span-2 relative">
                             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                            <input id="pub-mon-search" oninput="renderPublicMaintenanceMonitoring(window.activePublicRoom)" type="text" placeholder="Cari nomor tiket, nama barang, pelapor, atau keluhan..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-navy-900">
+                            <input id="pub-mon-search" oninput="renderPublicMaintenanceMonitoring(window.activePublicRoom, window.activePublicCategory)" type="text" placeholder="Cari nomor tiket, nama barang, pelapor, atau keluhan..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-navy-900">
                         </div>
                         <div>
-                            <select id="pub-mon-status-filter" onchange="renderPublicMaintenanceMonitoring(window.activePublicRoom)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-navy-900">
+                            <select id="pub-mon-status-filter" onchange="renderPublicMaintenanceMonitoring(window.activePublicRoom, window.activePublicCategory)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-navy-900">
                                 <option value="ALL">Semua Status Laporan</option>
                                 <option value="Menunggu">Status: Menunggu</option>
                                 <option value="Disetujui">Status: Disetujui</option>
@@ -1853,6 +1853,7 @@ service cloud.firestore {
         window.sipSelectedItems = [];
         window.pubScannedAssets = [];
         window.activePublicRoom = "";
+        window.activePublicCategory = "DBR";
         window.activeAdminInlineRoom = "";
         window.activeAdminInlineDblGroup = "";
         window.kondisiChartInstance = null;
@@ -1999,8 +2000,12 @@ service cloud.firestore {
                 renderRemoteSignPortal();
                 return;
             }
+            if (urlParams.get("dbl") !== null) {
+                openPublicRoomPortal(urlParams.get("dbl") || "ALL_DBL", true, "DBL");
+                return;
+            }
             if (urlParams.get("room")) {
-                openPublicRoomPortal(urlParams.get("room"), true);
+                openPublicRoomPortal(urlParams.get("room"), true, urlParams.get("cat") || "DBR");
                 return;
             }
             if (!document.getElementById("admin-app-view").classList.contains("hidden")) {
@@ -2934,14 +2939,10 @@ service cloud.firestore {
                         <div class="space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-navy-950 uppercase">REKAP SEMUA DBL</span>
-                                <span class="px-2.5 py-0.5 rounded-lg bg-purple-800 text-amber-300 font-extrabold text-xs">${allDblAssets.length} Unit</span>
-                            </div>
-                            <h3 class="text-base font-extrabold leading-snug pt-1">Daftar Barang Lainnya (DBL)</h3>
-                            <p class="text-[11px] text-purple-200">Seluruh inventaris BMN di luar ruangan (kendaraan dinas, peralatan lapangan, dsb).</p>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-purple-800 text-xs">
-                            <button type="button" onclick="openInlineAdminDbl('')" class="py-2 px-3 bg-amber-400 hover:bg-amber-300 text-navy-950 font-extrabold rounded-xl transition">Lihat Semua DBL</button>
-                            <button type="button" onclick="printDblPdf('')" class="py-2 px-3 bg-purple-800 hover:bg-purple-700 text-white font-bold rounded-xl transition">Cetak PDF DBL</button>
+                        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-purple-800 text-xs">
+                            <button type="button" onclick="openInlineAdminDbl('')" class="py-2 px-2.5 bg-amber-400 hover:bg-amber-300 text-navy-950 font-extrabold rounded-xl transition">Lihat DBL</button>
+                            <button type="button" onclick="openDblQrModal('')" class="py-2 px-2.5 bg-emerald-500 hover:bg-emerald-400 text-navy-950 font-extrabold rounded-xl transition">QR Portal</button>
+                            <button type="button" onclick="printDblPdf('')" class="py-2 px-2.5 bg-purple-800 hover:bg-purple-700 text-white font-bold rounded-xl transition">PDF DBL</button>
                         </div>
                     </div>
                 `;
@@ -2979,8 +2980,12 @@ service cloud.firestore {
                                     Kelola Barang
                                 </button>
                             </div>
-                            <div class="grid grid-cols-3 gap-1.5 text-[11px]">
-                                ${!isDbl ? `<button type="button" onclick="openRoomQrModal('${escapeHtml(r.name)}')" class="py-1.5 px-2 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold rounded-lg border border-amber-200">QR Pintu</button>` : `<button type="button" onclick="printDblPdf('${escapeHtml(r.name)}')" class="py-1.5 px-2 bg-purple-50 hover:bg-purple-100 text-purple-900 font-bold rounded-lg border border-purple-200">PDF DBL</button>`}
+                            <div class="grid ${isDbl ? "grid-cols-4" : "grid-cols-3"} gap-1.5 text-[11px]">
+                                ${!isDbl
+                                    ? `<button type="button" onclick="openRoomQrModal('${escapeHtml(r.name)}')" class="py-1.5 px-2 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold rounded-lg border border-amber-200">QR Pintu</button>`
+                                    : `<button type="button" onclick="openDblQrModal('${escapeHtml(r.name)}')" class="py-1.5 px-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold rounded-lg border border-amber-200">QR DBL</button>
+                                       <button type="button" onclick="printDblPdf('${escapeHtml(r.name)}')" class="py-1.5 px-1.5 bg-purple-50 hover:bg-purple-100 text-purple-900 font-bold rounded-lg border border-purple-200">PDF DBL</button>`
+                                }
                                 <button type="button" onclick="openRemoteSignShareModal('DBR', '${escapeHtml(r.name)}')" class="py-1.5 px-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold rounded-lg border border-emerald-200">Link TTD</button>
                                 <button type="button" onclick="deleteRoomGroup('${escapeHtml(r.name)}')" class="py-1.5 px-2 bg-red-50 hover:bg-red-100 text-red-700 font-bold rounded-lg border border-red-200">Hapus</button>
                             </div>
@@ -3443,9 +3448,39 @@ service cloud.firestore {
 
             const simBtn = document.getElementById("qr-simulate-btn");
             simBtn.classList.remove("hidden");
+            simBtn.textContent = "Simulasikan Scan QR Ruangan Ini";
             simBtn.onclick = () => {
                 document.getElementById("qr-display-modal").classList.add("hidden");
-                openPublicRoomPortal(roomName, false);
+                openPublicRoomPortal(roomName, false, "DBR");
+            };
+
+            const box = document.getElementById("qr-canvas-box");
+            box.innerHTML = "";
+            new QRCode(box, { text: url, width: 156, height: 156 });
+            document.getElementById("qr-display-modal").classList.remove("hidden");
+        }
+
+        function openDblQrModal(groupName = "") {
+            const isAll = !groupName;
+            const groupObj = !isAll ? (window.appState.rooms || []).find(r => r.name === groupName && r.category === "DBL") : null;
+            const url = isAll
+                ? `${getBaseAppUrl()}?dbl=ALL_DBL`
+                : `${getBaseAppUrl()}?dbl=${encodeURIComponent(groupName)}`;
+
+            document.getElementById("qr-modal-header").textContent = "QR PORTAL PUBLIK DBL";
+            document.getElementById("qr-modal-title").textContent = isAll
+                ? "Daftar Barang Lainnya (DBL) - Semua Kelompok"
+                : `${groupObj?.code ? "[" + groupObj.code + "] " : ""}${groupName}`;
+            document.getElementById("qr-modal-subtitle").textContent = isAll
+                ? "Pindai untuk akses portal publik seluruh barang DBL, lapor pemeliharaan & monitoring"
+                : `PJ: ${groupObj?.pj || "-"} • Pindai untuk buka portal DBL & lapor pemeliharaan`;
+
+            const simBtn = document.getElementById("qr-simulate-btn");
+            simBtn.classList.remove("hidden");
+            simBtn.textContent = "Simulasikan Scan QR Portal DBL Ini";
+            simBtn.onclick = () => {
+                document.getElementById("qr-display-modal").classList.add("hidden");
+                openPublicRoomPortal(isAll ? "ALL_DBL" : groupName, false, "DBL");
             };
 
             const box = document.getElementById("qr-canvas-box");
@@ -3518,58 +3553,122 @@ service cloud.firestore {
 
         function lookupDashboardQuickQr(codeText) {
             const asset = findAssetByScanText(codeText);
+            const resultBox = document.getElementById("dash-qr-asset-result");
             if (!asset) {
-                showToast("Aset BMN dengan kode tersebut tidak ditemukan.", "warning");
+                if (resultBox) resultBox.classList.add("hidden");
+                showToast("Aset dengan kode/QR tersebut tidak ditemukan.", "warning");
                 return;
             }
+
             document.getElementById("dash-qr-move-asset-id").value = asset.id;
             document.getElementById("dash-qr-move-kategori").value = asset.jenis_daftar || "DBR";
-            const roomSel = document.getElementById("dash-qr-move-room");
-            roomSel.innerHTML = `<option value="Belum Terdaftar Ruangan">-- Belum Ditempatkan --</option>` +
-                (window.appState.rooms || []).map(r => `<option value="${escapeHtml(r.name)}">[${escapeHtml(r.category || "DBR")}] ${escapeHtml(r.name)}</option>`).join("");
-            roomSel.value = asset.lokasi || "Belum Terdaftar Ruangan";
             document.getElementById("dash-qr-move-pemegang").value = asset.pemegang || "";
 
-            document.getElementById("dash-qr-asset-card").innerHTML = `
-                <div class="font-extrabold text-sm text-navy-900">${escapeHtml(asset.nama_barang)}</div>
-                <div class="font-mono text-slate-600">${escapeHtml(asset.kode_barang)} &bull; NUP ${asset.nup} &bull; SN: ${escapeHtml(asset.serial_number || "-")}</div>
-                <div class="text-slate-600">Lokasi Saat Ini: <strong>${escapeHtml(asset.lokasi || "-")}</strong> (${escapeHtml(asset.jenis_daftar || "DBR")})</div>
-            `;
-            document.getElementById("dash-qr-asset-result").classList.remove("hidden");
+            const roomSel = document.getElementById("dash-qr-move-room");
+            if (roomSel) {
+                const rooms = window.appState.rooms || [];
+                roomSel.innerHTML = `<option value="Belum Terdaftar Ruangan">-- Belum Ditempatkan --</option>` +
+                    rooms.map(r => `<option value="${escapeHtml(r.name)}">[${escapeHtml(r.category || "DBR")}] ${escapeHtml(r.name)}</option>`).join("");
+                roomSel.value = asset.lokasi || "Belum Terdaftar Ruangan";
+            }
+
+            const cardEl = document.getElementById("dash-qr-asset-card");
+            if (cardEl) {
+                cardEl.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="font-mono text-[11px] font-bold text-amber-700">${escapeHtml(asset.kode_barang)} &bull; NUP ${escapeHtml(asset.nup)}</div>
+                            <div class="text-sm font-extrabold text-navy-900">${escapeHtml(asset.nama_barang)}</div>
+                            <div class="text-slate-500">${escapeHtml(asset.merk || "-")} ${asset.serial_number ? `&bull; SN: ${escapeHtml(asset.serial_number)}` : ""}</div>
+                        </div>
+                        ${getKondisiBadgeHtml(asset.kondisi)}
+                    </div>
+                    <div class="text-[11px] text-slate-600 pt-1">
+                        Lokasi Saat Ini: <strong>[${escapeHtml(asset.jenis_daftar || "DBR")}] ${escapeHtml(asset.lokasi || "Belum Terdaftar Ruangan")}</strong> &bull; Pemegang: <strong>${escapeHtml(asset.pemegang || "-")}</strong>
+                    </div>
+                `;
+            }
+
+            if (resultBox) resultBox.classList.remove("hidden");
+            showToast(`Aset ditemukan: ${asset.nama_barang}`, "success");
         }
 
         function handleQuickMoveAssetRoom(e) {
             e.preventDefault();
-            const id = document.getElementById("dash-qr-move-asset-id").value;
-            const asset = (window.appState.bmnList || []).find(b => b.id === id);
+            const assetId = document.getElementById("dash-qr-move-asset-id").value;
+            const asset = (window.appState.bmnList || []).find(b => b.id === assetId);
             if (!asset) return;
-            asset.jenis_daftar = document.getElementById("dash-qr-move-kategori").value;
-            asset.lokasi = document.getElementById("dash-qr-move-room").value;
-            const pem = document.getElementById("dash-qr-move-pemegang").value.trim();
-            if (pem) asset.pemegang = pem;
+
+            const newCat = document.getElementById("dash-qr-move-kategori").value;
+            const newRoom = document.getElementById("dash-qr-move-room").value;
+            const newPemegang = document.getElementById("dash-qr-move-pemegang").value.trim();
+
+            asset.jenis_daftar = newCat;
+            asset.lokasi = newRoom;
+            if (newPemegang) asset.pemegang = newPemegang;
             asset.updatedAt = Date.now();
+
             saveAppState({ syncMeta: false, upsertedAssets: [asset] });
+            lookupDashboardQuickQr(`${FIXED_SATKER_CODE}*${asset.kode_barang}*${asset.nup}`);
             renderBmnTable();
             renderDbrRoomsGrid();
             renderInlineAdminDblTable();
-            showToast("Lokasi aset berhasil dipindahkan.", "success");
-            closeDashboardQuickQrModal();
+            renderDashboardTab();
+            showToast("Pemindahan lokasi barang berhasil disimpan.", "success");
         }
 
-        // ==================== PORTAL PUBLIK RUANGAN (SCAN QR PINTU) ====================
-        function openPublicRoomPortal(roomName, fromCloud = false) {
-            window.activePublicRoom = roomName;
+        // ==================== PORTAL PUBLIK RUANGAN & DBL (SCAN QR PORTAL) ====================
+        function openPublicRoomPortal(roomName, fromCloud = false, category = "DBR") {
+            const resolvedCategory = category === "DBL" ? "DBL" : "DBR";
+            const resolvedTarget = resolvedCategory === "DBL" && (!roomName || roomName === "ALL_DBL") ? "ALL_DBL" : roomName;
+            window.activePublicRoom = resolvedTarget;
+            window.activePublicCategory = resolvedCategory;
+
             document.getElementById("admin-login-view").classList.add("hidden");
             document.getElementById("admin-app-view").classList.add("hidden");
             document.getElementById("remote-sign-view").classList.add("hidden");
             document.getElementById("public-room-view").classList.remove("hidden");
 
-            const roomObj = (window.appState.rooms || []).find(r => r.name === roomName);
-            document.getElementById("pub-room-title").textContent = `${roomObj?.code ? "[" + roomObj.code + "] " : ""}${roomName}`;
-            document.getElementById("pub-room-pj").textContent = `Penanggung Jawab: ${roomObj?.pj || "-"}`;
+            const isDbl = resolvedCategory === "DBL";
+            const isAllDbl = isDbl && resolvedTarget === "ALL_DBL";
+            const roomObj = !isAllDbl ? (window.appState.rooms || []).find(r => r.name === resolvedTarget && (r.category || "DBR") === resolvedCategory) : null;
 
-            renderPublicRoomTable(roomName);
-            renderPublicMaintenanceMonitoring(roomName);
+            const subTitleEl = document.getElementById("pub-portal-subtitle");
+            if (subTitleEl) {
+                subTitleEl.textContent = isDbl
+                    ? "LPP TVRI Stasiun Sulawesi Tengah • Portal Publik DBL (Luar Ruangan)"
+                    : "LPP TVRI Stasiun Sulawesi Tengah • DBR Ruangan";
+            }
+
+            const tabListLabelEl = document.getElementById("pub-tab-label-list");
+            if (tabListLabelEl) {
+                tabListLabelEl.textContent = isDbl ? "Daftar Barang Lainnya (DBL)" : "Daftar Barang Ruangan";
+            }
+
+            const listHeadingEl = document.getElementById("pub-list-heading");
+            if (listHeadingEl) {
+                listHeadingEl.textContent = isDbl
+                    ? (isAllDbl ? "Daftar Barang Lainnya / Luar Ruangan (DBL - Semua Kelompok)" : `Daftar Barang Lainnya (DBL) • ${resolvedTarget}`)
+                    : "Daftar Barang Ruangan (DBR)";
+            }
+
+            const monHeadingEl = document.getElementById("pub-mon-heading");
+            if (monHeadingEl) {
+                monHeadingEl.textContent = isDbl
+                    ? "Monitoring Status Usulan Pemeliharaan DBL"
+                    : "Monitoring Status Usulan Pemeliharaan Ruangan";
+            }
+
+            if (isAllDbl) {
+                document.getElementById("pub-room-title").textContent = "Daftar Barang Lainnya (DBL) - Semua Kelompok";
+                document.getElementById("pub-room-pj").textContent = "Penanggung Jawab: Pengelola BMN / PJ Kelompok DBL";
+            } else {
+                document.getElementById("pub-room-title").textContent = `${roomObj?.code ? "[" + roomObj.code + "] " : ""}${resolvedTarget}`;
+                document.getElementById("pub-room-pj").textContent = `Penanggung Jawab: ${roomObj?.pj || "-"}`;
+            }
+
+            renderPublicRoomTable(resolvedTarget, resolvedCategory);
+            renderPublicMaintenanceMonitoring(resolvedTarget, resolvedCategory);
             if (!fromCloud && window.lucide) lucide.createIcons();
         }
 
@@ -3601,20 +3700,27 @@ service cloud.firestore {
         let pubRoomSearchTimer = null;
         function debouncedPublicRoomSearch() {
             clearTimeout(pubRoomSearchTimer);
-            pubRoomSearchTimer = setTimeout(() => renderPublicRoomTable(window.activePublicRoom), 200);
+            pubRoomSearchTimer = setTimeout(() => renderPublicRoomTable(window.activePublicRoom, window.activePublicCategory), 200);
         }
 
         function clearPublicRoomSearch() {
             document.getElementById("pub-room-search").value = "";
-            renderPublicRoomTable(window.activePublicRoom);
+            renderPublicRoomTable(window.activePublicRoom, window.activePublicCategory);
         }
 
-        function renderPublicRoomTable(roomName) {
+        function renderPublicRoomTable(roomName, category = window.activePublicCategory || "DBR") {
             const q = (document.getElementById("pub-room-search")?.value || "").trim().toLowerCase();
             const kFilter = document.getElementById("pub-room-kondisi-filter")?.value || "ALL";
             document.getElementById("pub-room-clear-search")?.classList.toggle("hidden", !q);
 
-            let items = (window.appState.bmnList || []).filter(b => b.lokasi === roomName);
+            const isDbl = category === "DBL";
+            const isAllDbl = isDbl && (!roomName || roomName === "ALL_DBL");
+
+            let items = (window.appState.bmnList || []).filter(b => {
+                const itemCat = b.jenis_daftar || "DBR";
+                if (isAllDbl) return itemCat === "DBL";
+                return itemCat === category && b.lokasi === roomName;
+            });
             document.getElementById("pub-room-count").textContent = `${items.length} Unit BMN`;
 
             if (q) {
@@ -3624,7 +3730,8 @@ service cloud.firestore {
                     String(b.nup || "").includes(q) ||
                     (b.merk || "").toLowerCase().includes(q) ||
                     (b.serial_number || "").toLowerCase().includes(q) ||
-                    (b.pemegang || "").toLowerCase().includes(q)
+                    (b.pemegang || "").toLowerCase().includes(q) ||
+                    (b.lokasi || "").toLowerCase().includes(q)
                 );
             }
             if (kFilter !== "ALL") {
@@ -3634,15 +3741,34 @@ service cloud.firestore {
             const tbody = document.getElementById("pub-room-tbody");
             if (!tbody) return;
             if (items.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">Tidak ada data barang pada ruangan ini.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">${isDbl ? "Tidak ada data barang DBL yang ditemukan." : "Tidak ada data barang pada ruangan ini."}</td></tr>`;
                 return;
             }
-            tbody.innerHTML = items.map((b, idx) => renderAssetRowForDbrDbl(b, idx)).join("");
+            tbody.innerHTML = items.map((b, idx) => renderAssetRowForDbrDbl(b, idx, isAllDbl)).join("");
             if (window.lucide) lucide.createIcons();
         }
 
-        function renderPublicMaintenanceMonitoring(roomName) {
-            const allRoomTickets = (window.appState.tickets || []).filter(t => t.room === roomName);
+        function renderPublicMaintenanceMonitoring(roomName, category = window.activePublicCategory || "DBR") {
+            const isDbl = category === "DBL";
+            const isAllDbl = isDbl && (!roomName || roomName === "ALL_DBL");
+            const dblAssetIds = isDbl
+                ? new Set((window.appState.bmnList || []).filter(b => b.jenis_daftar === "DBL" && (isAllDbl || b.lokasi === roomName)).map(b => b.id))
+                : null;
+
+            const allRoomTickets = (window.appState.tickets || []).filter(t => {
+                if (isAllDbl) {
+                    return t.category === "DBL" ||
+                        (t.room || "").startsWith("DBL") ||
+                        (t.items || []).some(it => dblAssetIds.has(it.id));
+                }
+                if (isDbl) {
+                    return t.room === roomName ||
+                        t.room === `DBL: ${roomName}` ||
+                        (t.items || []).some(it => dblAssetIds.has(it.id));
+                }
+                return t.room === roomName;
+            });
+
             document.getElementById("pub-monitoring-badge").textContent = allRoomTickets.length;
             document.getElementById("pub-mon-stat-total").textContent = allRoomTickets.length;
             document.getElementById("pub-mon-stat-menunggu").textContent = allRoomTickets.filter(t => t.status === "Menunggu").length;
@@ -3658,6 +3784,7 @@ service cloud.firestore {
                     (t.id || "").toLowerCase().includes(q) ||
                     (t.pelapor || "").toLowerCase().includes(q) ||
                     (t.keluhan || "").toLowerCase().includes(q) ||
+                    (t.room || "").toLowerCase().includes(q) ||
                     (t.items || []).some(it => (it.nama_barang || "").toLowerCase().includes(q))
                 );
             }
@@ -3665,7 +3792,7 @@ service cloud.firestore {
             const listBox = document.getElementById("pub-monitoring-list");
             if (!listBox) return;
             if (filtered.length === 0) {
-                listBox.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">Belum ada laporan pemeliharaan untuk ruangan ini.</div>`;
+                listBox.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">${isDbl ? "Belum ada laporan pemeliharaan untuk kelompok DBL ini." : "Belum ada laporan pemeliharaan untuk ruangan ini."}</div>`;
                 return;
             }
             listBox.innerHTML = filtered.map(t => `
@@ -3674,8 +3801,8 @@ service cloud.firestore {
                         <div class="font-mono font-extrabold text-navy-900">${escapeHtml(t.id)} &bull; <span class="font-sans font-normal text-slate-500">${escapeHtml(t.tanggal)}</span></div>
                         <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${t.status === "Selesai" ? "bg-emerald-100 text-emerald-800" : t.status === "Disetujui" ? "bg-blue-100 text-blue-800" : t.status === "Ditolak" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"}">${escapeHtml(t.status)}</span>
                     </div>
-                    <div class="text-slate-700">Pelapor: <strong>${escapeHtml(t.pelapor)}</strong> &bull; Usulan Kondisi: <strong>${escapeHtml(t.kondisiUsulan)}</strong></div>
-                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-slate-700">${escapeHtml(t.keluhan)}</div>
+                    <div class="text-slate-700">Lokasi: <strong>${escapeHtml(t.room)}</strong> &bull; Pelapor: <strong>${escapeHtml(t.pelapor)}</strong> &bull; Usulan Kondisi: <strong>${escapeHtml(t.kondisiUsulan)}</strong></div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">${escapeHtml(t.keluhan)}</div>
                     <div class="space-y-1">
                         <div class="text-[10px] font-bold uppercase text-slate-400">Rincian Barang & Estimasi Nilai Perbaikan:</div>
                         ${(t.items || []).map(it => `<div class="flex items-center justify-between gap-2 text-[11px] px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-100"><span class="font-semibold text-navy-900">${escapeHtml(it.nama_barang)} <span class="font-mono font-normal text-slate-500">(NUP ${it.nup})</span></span><span class="font-mono font-bold text-slate-700">Est: ${formatRupiah(it.biayaEstimasi ?? it.biaya ?? 0)}</span></div>`).join("")}
@@ -3694,7 +3821,9 @@ service cloud.firestore {
             if (keluhanEl) keluhanEl.value = "";
             const manualEl = document.getElementById("pub-qr-manual-input");
             if (manualEl) manualEl.value = "";
-            const roomObj = (window.appState.rooms || []).find(r => r.name === window.activePublicRoom);
+            const isDbl = window.activePublicCategory === "DBL";
+            const isAllDbl = isDbl && (!window.activePublicRoom || window.activePublicRoom === "ALL_DBL");
+            const roomObj = !isAllDbl ? (window.appState.rooms || []).find(r => r.name === window.activePublicRoom) : null;
             const pelaporEl = document.getElementById("pub-pelapor-nama");
             if (pelaporEl) pelaporEl.value = roomObj?.pj || "";
 
@@ -3841,12 +3970,21 @@ service cloud.firestore {
                 biaya: 0
             }));
             const totalEstimasi = itemsPayload.reduce((s, it) => s + it.biayaEstimasi, 0);
+            const isDbl = window.activePublicCategory === "DBL";
+            const isAllDbl = isDbl && (!window.activePublicRoom || window.activePublicRoom === "ALL_DBL");
+            const firstAssetLoc = itemsPayload[0]
+                ? ((window.appState.bmnList || []).find(b => b.id === itemsPayload[0].id)?.lokasi || "")
+                : "";
+            const ticketLocationLabel = isAllDbl
+                ? (firstAssetLoc && firstAssetLoc !== "Belum Terdaftar Ruangan" ? `DBL: ${firstAssetLoc}` : "DBL (Luar Ruangan)")
+                : (isDbl ? `DBL: ${window.activePublicRoom}` : (window.activePublicRoom || "Umum"));
 
             const ticket = {
                 id: "TKT-" + Date.now().toString().slice(-6),
                 tanggal: getTodayDDMMYYYY(),
                 tahun: String(new Date().getFullYear()),
-                room: window.activePublicRoom || "Umum",
+                category: isDbl ? "DBL" : "DBR",
+                room: ticketLocationLabel,
                 pelapor: document.getElementById("pub-pelapor-nama").value.trim(),
                 kondisiUsulan: document.getElementById("pub-kondisi-usulan").value,
                 keluhan: document.getElementById("pub-keluhan-text").value.trim(),
@@ -3859,7 +3997,7 @@ service cloud.firestore {
             window.appState.tickets.unshift(ticket);
             saveAppState({ syncMeta: true });
             closePublicMaintenanceModal();
-            renderPublicMaintenanceMonitoring(window.activePublicRoom);
+            renderPublicMaintenanceMonitoring(window.activePublicRoom, window.activePublicCategory);
             switchPublicPortalTab("monitoring");
             showToast("Laporan pemeliharaan & estimasi biaya berhasil dikirim!", "success");
         }
@@ -4980,8 +5118,10 @@ service cloud.firestore {
             const params = new URLSearchParams(window.location.search);
             if (params.get("sign_doc")) {
                 renderRemoteSignPortal();
+            } else if (params.get("dbl") !== null) {
+                openPublicRoomPortal(params.get("dbl") || "ALL_DBL", false, "DBL");
             } else if (params.get("room")) {
-                openPublicRoomPortal(params.get("room"), false);
+                openPublicRoomPortal(params.get("room"), false, params.get("cat") || "DBR");
             } else if (sessionStorage.getItem("SIM_BMN_ADMIN_AUTH") === "1") {
                 showAdminApp();
             }
