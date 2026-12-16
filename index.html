@@ -1060,6 +1060,10 @@
                         <p class="text-xs text-slate-500">Database pegawai untuk otomatis mengisi formulir BAST, SIP, dan PJ Ruangan.</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="exportPegawaiCsvBackup()" class="px-3 py-2 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-sm">
+                            <i data-lucide="download" class="w-4 h-4 text-amber-300"></i>
+                            <span>Backup CSV Pegawai</span>
+                        </button>
                         <button type="button" onclick="downloadPegawaiCsvTemplate()" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold rounded-xl text-xs flex items-center gap-1.5">
                             <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
                             <span>Template CSV Pegawai</span>
@@ -1934,9 +1938,11 @@ service cloud.firestore {
         }
 
         function loadAppState() {
+            let hasSavedStorage = false;
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (raw) {
+                    hasSavedStorage = true;
                     const parsed = JSON.parse(raw);
                     window.appState = {
                         adminPin: parsed.adminPin || "123456",
@@ -1951,87 +1957,8 @@ service cloud.firestore {
             } catch (e) {
                 console.warn("Gagal membaca localStorage:", e);
             }
-            seedDefaultDataIfEmpty();
-        }
-
-        function seedDefaultDataIfEmpty() {
-            if (window.appState.rooms.length === 0) {
-                window.appState.rooms = [
-                    { code: "R.001", name: "Ruang Tata Usaha & Umum", category: "DBR", pj: "Budi Santoso, S.Sos", signToken: generateRandomToken(), pjSigned: false, pjSig: "", pjSignedAt: "" },
-                    { code: "R.002", name: "Studio Produksi 1", category: "DBR", pj: "Andi Pratama, S.Kom", signToken: generateRandomToken(), pjSigned: false, pjSig: "", pjSignedAt: "" },
-                    { code: "DBL-01", name: "Kendaraan Dinas & Liputan Luar", category: "DBL", pj: "Rahmat Hidayat", signToken: generateRandomToken(), pjSigned: false, pjSig: "", pjSignedAt: "" }
-                ];
-            }
-            if (window.appState.pegawai.length === 0) {
-                window.appState.pegawai = [
-                    { id: "PEG-1", nama: "Budi Santoso, S.Sos", nip: "198504122010011004", jabatan: "Kasubbag Umum" },
-                    { id: "PEG-2", nama: "Andi Pratama, S.Kom", nip: "199008172015031002", jabatan: "Pranata Siaran Ahli Pertama" },
-                    { id: "PEG-3", nama: "Rahmat Hidayat", nip: "198811052014021001", jabatan: "Pengelola BMN" }
-                ];
-            }
-            if (window.appState.bmnList.length === 0) {
-                window.appState.bmnList = [
-                    {
-                        id: "BMN-SEED-1",
-                        kode_satker: FIXED_SATKER_CODE,
-                        kode_barang: "3100102001",
-                        nup: 1,
-                        no_register: "31001020010001",
-                        nama_barang: "P.C Unit / Komputer Kerja",
-                        merk: "Lenovo ThinkCentre M720",
-                        serial_number: "SN-LNV-88291",
-                        tgl_perolehan: "2023-05-15",
-                        nilai_perolehan: 14500000,
-                        nilai_buku_manual: "",
-                        jenis_daftar: "DBR",
-                        lokasi: "Ruang Tata Usaha & Umum",
-                        pemegang: "Budi Santoso, S.Sos",
-                        kondisi: "Baik",
-                        keterangan: "Operasional administrasi",
-                        foto: "",
-                        updatedAt: Date.now()
-                    },
-                    {
-                        id: "BMN-SEED-2",
-                        kode_satker: FIXED_SATKER_CODE,
-                        kode_barang: "3060101012",
-                        nup: 1,
-                        no_register: "30601010120001",
-                        nama_barang: "Kamera Video Broadcast ENG",
-                        merk: "Sony PXW-Z280",
-                        serial_number: "SN-SNY-44102",
-                        tgl_perolehan: "2024-02-20",
-                        nilai_perolehan: 89000000,
-                        nilai_buku_manual: "",
-                        jenis_daftar: "DBR",
-                        lokasi: "Studio Produksi 1",
-                        pemegang: "Andi Pratama, S.Kom",
-                        kondisi: "Baik",
-                        keterangan: "Produksi berita harian",
-                        foto: "",
-                        updatedAt: Date.now()
-                    },
-                    {
-                        id: "BMN-SEED-3",
-                        kode_satker: FIXED_SATKER_CODE,
-                        kode_barang: "3020102003",
-                        nup: 1,
-                        no_register: "30201020030001",
-                        nama_barang: "Mini Bus (Penumpang 14 Orang Kebawah)",
-                        merk: "Toyota Innova Zenix",
-                        serial_number: "MHFXW42G8P001293",
-                        tgl_perolehan: "2024-07-10",
-                        nilai_perolehan: 425000000,
-                        nilai_buku_manual: "",
-                        jenis_daftar: "DBL",
-                        lokasi: "Kendaraan Dinas & Liputan Luar",
-                        pemegang: "Rahmat Hidayat",
-                        kondisi: "Baik",
-                        keterangan: "DN 1042 A - Operasional Liputan",
-                        foto: "",
-                        updatedAt: Date.now()
-                    }
-                ];
+            if (!hasSavedStorage) {
+                seedDefaultDataIfEmpty();
             }
         }
 
@@ -3101,20 +3028,35 @@ service cloud.firestore {
                 );
             }
 
-            infoEl.textContent = `Menampilkan ${candidates.length} unit BMN berstatus ${cat}. Centang barang untuk dikelompokkan ke lokasi ini.`;
+            // Urutkan barang yang sudah terdaftar/tercentang pada lokasi ini di bagian paling atas
+            candidates.sort((a, b) => {
+                const aAssigned = Boolean(origName && a.lokasi === origName);
+                const bAssigned = Boolean(origName && b.lokasi === origName);
+                if (aAssigned !== bAssigned) return aAssigned ? -1 : 1;
+
+                const aUnassigned = !a.lokasi || a.lokasi === "Belum Terdaftar Ruangan";
+                const bUnassigned = !b.lokasi || b.lokasi === "Belum Terdaftar Ruangan";
+                if (aUnassigned !== bUnassigned) return aUnassigned ? -1 : 1;
+
+                const c = (a.kode_barang || "").localeCompare(b.kode_barang || "");
+                return c !== 0 ? c : (Number(a.nup) || 0) - (Number(b.nup) || 0);
+            });
+
+            const assignedTotal = origName ? candidates.filter(b => b.lokasi === origName).length : 0;
+            infoEl.textContent = `Menampilkan ${candidates.length} unit BMN berstatus ${cat} (${assignedTotal} sudah terdaftar pada lokasi ini — ditampilkan paling atas).`;
 
             if (candidates.length === 0) {
                 container.innerHTML = `<div class="p-4 text-center text-slate-400">Tidak ada barang dengan kategori ${cat}. Ubah kategori barang di Master Data BMN terlebih dahulu jika diperlukan.</div>`;
                 return;
             }
 
-            container.innerHTML = candidates.slice(0, 150).map(b => {
+            container.innerHTML = candidates.slice(0, 200).map(b => {
                 const isChecked = origName && b.lokasi === origName;
                 const otherLoc = b.lokasi && b.lokasi !== "Belum Terdaftar Ruangan" && b.lokasi !== origName
                     ? `<span class="text-[10px] text-amber-700 font-semibold">(Saat ini: ${escapeHtml(b.lokasi)})</span>`
-                    : "";
+                    : (isChecked ? `<span class="text-[10px] text-emerald-700 font-bold">(Terdaftar di lokasi ini)</span>` : "");
                 return `
-                    <label class="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-slate-50 cursor-pointer">
+                    <label class="flex items-center justify-between gap-3 px-3.5 py-2.5 ${isChecked ? "bg-emerald-50/70 hover:bg-emerald-50" : "hover:bg-slate-50"} cursor-pointer">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <input type="checkbox" value="${b.id}" ${isChecked ? "checked" : ""} class="room-assign-cb rounded text-navy-900">
                             <div class="truncate">
@@ -3874,11 +3816,95 @@ service cloud.firestore {
                     </div>
                     <div class="text-slate-600">Pelapor: <strong>${escapeHtml(t.pelapor)}</strong> &bull; Kondisi Usulan: <strong>${escapeHtml(t.kondisiUsulan)}</strong></div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">${escapeHtml(t.keluhan)}</div>
-                    <div class="space-y-1">
-                        ${(t.items || []).map(it => `<div class="flex justify-between text-[11px] px-2 py-1 bg-slate-50 rounded"><span>${escapeHtml(it.nama_barang)} (${escapeHtml(it.kode_barang)} NUP ${it.nup})</span><span class="font-mono font-bold">${formatRupiah(it.biaya || 0)}</span></div>`).join("")}
+                    <div class="space-y-1.5">
+                        ${(t.items || []).map(it => `
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <button type="button" onclick="openAssetIdentityModal('${escapeHtml(it.id || "")}', '${escapeHtml(it.kode_barang || "")}', '${escapeHtml(it.nup || "")}')" title="Lihat Identitas Lengkap Barang" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold inline-flex items-center gap-1 shrink-0 transition">
+                                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                        <span>Detail Aset</span>
+                                    </button>
+                                    <span class="font-bold text-navy-900 truncate">${escapeHtml(it.nama_barang)} <span class="font-mono font-normal text-slate-500">(${escapeHtml(it.kode_barang)} NUP ${it.nup})</span></span>
+                                </div>
+                                <span class="font-mono font-bold text-slate-700">${formatRupiah(it.biaya || 0)}</span>
+                            </div>
+                        `).join("")}
                     </div>
                 </div>
             `).join("");
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function openAssetIdentityModal(assetId, kodeBarang = "", nup = "") {
+            const list = window.appState.bmnList || [];
+            const asset = list.find(b => b.id === assetId) ||
+                list.find(b => b.kode_barang === kodeBarang && String(b.nup) === String(nup));
+
+            const bodyEl = document.getElementById("asset-identity-body");
+            if (!bodyEl) return;
+
+            if (!asset) {
+                bodyEl.innerHTML = `
+                    <div class="p-6 text-center space-y-2">
+                        <div class="font-bold text-red-700">Data Master Barang Tidak Ditemukan</div>
+                        <p class="text-slate-500">Aset dengan kode <strong>${escapeHtml(kodeBarang)}</strong> NUP <strong>${escapeHtml(nup)}</strong> mungkin telah dihapus dari Master Data BMN.</p>
+                    </div>
+                `;
+                document.getElementById("asset-identity-modal").classList.remove("hidden");
+                return;
+            }
+
+            const nilaiBuku = hitungNilaiBukuKmk(asset);
+            const fotoHtml = asset.foto
+                ? `<img src="${asset.foto}" onclick="openPhotoPreviewModal('${escapeHtml(asset.nama_barang)}', '${escapeHtml(asset.kode_barang)} NUP ${asset.nup}', '${asset.foto}')" alt="Foto Fisik Barang" class="w-full max-h-52 object-contain rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">`
+                : `<div class="w-full h-28 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-slate-400 font-semibold">Belum ada foto fisik barang</div>`;
+
+            bodyEl.innerHTML = `
+                <div class="space-y-4">
+                    ${fotoHtml}
+                    <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                        <div>
+                            <div class="text-[11px] font-mono font-bold text-amber-700">${escapeHtml(asset.kode_barang)} &bull; NUP ${escapeHtml(asset.nup)} ${asset.no_register ? `(&#${escapeHtml(asset.no_register)})` : ""}</div>
+                            <h4 class="text-base font-extrabold text-navy-900 mt-0.5">${escapeHtml(asset.nama_barang)}</h4>
+                            <div class="text-slate-500">${escapeHtml(asset.merk || "-")}</div>
+                        </div>
+                        <div>${getKondisiBadgeHtml(asset.kondisi)}</div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Serial Number (SN)</div>
+                            <div class="font-mono font-bold text-navy-900 mt-0.5">${escapeHtml(asset.serial_number || "-")}</div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Kategori & Lokasi Ruangan</div>
+                            <div class="font-bold text-navy-900 mt-0.5">[${escapeHtml(asset.jenis_daftar || "DBR")}] ${escapeHtml(asset.lokasi || "Belum Terdaftar Ruangan")}</div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Pemegang / Pengguna</div>
+                            <div class="font-bold text-slate-800 mt-0.5">${escapeHtml(asset.pemegang || "-")}</div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Tanggal Perolehan</div>
+                            <div class="font-mono font-bold text-slate-800 mt-0.5">${formatDisplayDate(asset.tgl_perolehan)}</div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Nilai Perolehan</div>
+                            <div class="font-bold text-navy-900 mt-0.5">${formatRupiah(asset.nilai_perolehan)}</div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Nilai Buku KMK</div>
+                            <div class="font-bold text-emerald-700 mt-0.5">${formatRupiah(nilaiBuku)}</div>
+                        </div>
+                    </div>
+                    ${asset.keterangan ? `<div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-slate-700"><strong>Keterangan:</strong> ${escapeHtml(asset.keterangan)}</div>` : ""}
+                    <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-100">
+                        <button type="button" onclick="document.getElementById('asset-identity-modal').classList.add('hidden'); openAssetMaintenanceHistoryModal('${asset.id}');" class="px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold rounded-xl">Riwayat Pemeliharaan</button>
+                        <button type="button" onclick="document.getElementById('asset-identity-modal').classList.add('hidden'); openBmnFormModal('${asset.id}');" class="px-3.5 py-2 bg-navy-900 hover:bg-navy-800 text-amber-300 font-bold rounded-xl">Edit di Master BMN</button>
+                        <button type="button" onclick="document.getElementById('asset-identity-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Tutup</button>
+                    </div>
+                </div>
+            `;
+            document.getElementById("asset-identity-modal").classList.remove("hidden");
         }
 
         function openEditTicketModal(id) {
@@ -4648,28 +4674,112 @@ service cloud.firestore {
             a.click();
         }
 
+        function exportPegawaiCsvBackup() {
+            const list = window.appState.pegawai || [];
+            if (list.length === 0) {
+                showToast("Tidak ada data pegawai untuk diekspor.", "warning");
+                return;
+            }
+            const lines = ["nama,nip,jabatan"];
+            list.forEach(p => {
+                const nama = `"${String(p.nama || "").replace(/"/g, '""')}"`;
+                const nip = `"${String(p.nip || "").replace(/"/g, '""')}"`;
+                const jabatan = `"${String(p.jabatan || "").replace(/"/g, '""')}"`;
+                lines.push(`${nama},${nip},${jabatan}`);
+            });
+            const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `Backup_Data_Pegawai_TVRI_${getTodayDDMMYYYY().replace(/\//g, "-")}.csv`;
+            a.click();
+            showToast("Backup CSV daftar pegawai berhasil diunduh.", "success");
+        }
+
         function handlePegawaiCsvUpload(e) {
             const file = e.target.files?.[0];
             if (!file) return;
             const reader = new FileReader();
             reader.onload = (ev) => {
-                const lines = (ev.target.result || "").split(/\r?\n/).filter(l => l.trim() !== "");
-                if (lines.length < 2) return;
+                const text = ev.target.result || "";
+                const lines = text.split(/\r?\n/).filter(l => l.trim() !== "");
+                if (lines.length < 2) {
+                    showToast("File CSV pegawai kosong atau tidak valid.", "error");
+                    return;
+                }
                 const sep = lines[0].includes(";") ? ";" : ",";
+                const headers = parseCsvLine(lines[0], sep).map(h => h.toLowerCase().replace(/[^a-z0-9_]/g, "_"));
+                const getCol = (row, keys) => {
+                    for (const k of keys) {
+                        const idx = headers.indexOf(k);
+                        if (idx >= 0 && row[idx] !== undefined) return row[idx].trim();
+                    }
+                    return "";
+                };
+
                 let added = 0;
                 for (let i = 1; i < lines.length; i++) {
-                    const [nama, nip, jabatan] = parseCsvLine(lines[i], sep);
-                    if (nama && jabatan) {
-                        window.appState.pegawai.push({ id: "PEG-" + Date.now() + "-" + i, nama, nip: nip || "", jabatan });
+                    const row = parseCsvLine(lines[i], sep);
+                    const nama = getCol(row, ["nama", "nama_pegawai", "nama_lengkap"]);
+                    const nip = getCol(row, ["nip", "nipppk"]);
+                    const jabatan = getCol(row, ["jabatan", "unit_kerja"]);
+                    if (!nama) continue;
+
+                    const existing = (window.appState.pegawai || []).find(p => p.nama.toLowerCase() === nama.toLowerCase());
+                    if (existing) {
+                        if (nip) existing.nip = nip;
+                        if (jabatan) existing.jabatan = jabatan;
+                    } else {
+                        window.appState.pegawai.push({
+                            id: "PEG-" + Date.now() + "-" + i,
+                            nama,
+                            nip,
+                            jabatan: jabatan || "Pegawai TVRI Sulteng"
+                        });
                         added++;
                     }
                 }
                 saveAppState({ syncMeta: true });
                 renderPegawaiTable();
-                showToast(`${added} data pegawai berhasil diimpor.`, "success");
+                showToast(`${added} data pegawai baru berhasil diimpor.`, "success");
             };
             reader.readAsText(file);
             e.target.value = "";
+        }
+
+        function seedDefaultDataIfEmpty() {
+            window.appState.rooms = [
+                { code: "R1.001", name: "Ruang Tata Usaha & Umum", category: "DBR", pj: "Ahmad Fauzi, S.E.", signToken: generateRandomToken(), pjSigned: false, pjSig: "", pjSignedAt: "" },
+                { code: "R1.002", name: "Studio Produksi 1", category: "DBR", pj: "Rizky Pratama, S.Kom.", signToken: generateRandomToken(), pjSigned: false, pjSig: "", pjSignedAt: "" },
+                { code: "DBL-01", name: "Kendaraan Dinas & Operasional Lapangan", category: "DBL", pj: "Hendra Wijaya", signToken: generateRandomToken(), pjSigned: false, pjSig: "", pjSignedAt: "" }
+            ];
+            window.appState.pegawai = [
+                { id: "PEG-1", nama: "Ahmad Fauzi, S.E.", nip: "198504122010011004", jabatan: "Kasubbag Umum / Pengelola BMN" },
+                { id: "PEG-2", nama: "Rizky Pratama, S.Kom.", nip: "199008152015031002", jabatan: "Penanggung Jawab Studio 1" },
+                { id: "PEG-3", nama: "Hendra Wijaya", nip: "198811202014021001", jabatan: "Pengelola Kendaraan & Perlengkapan" }
+            ];
+            window.appState.bmnList = [
+                {
+                    id: "BMN-SEED-1",
+                    kode_satker: FIXED_SATKER_CODE,
+                    kode_barang: "3100102001",
+                    nup: 1,
+                    no_register: "31001020010001",
+                    nama_barang: "Laptop Operasional",
+                    merk: "Lenovo ThinkPad T14",
+                    serial_number: "PF3X9910",
+                    tgl_perolehan: "2024-05-14",
+                    nilai_perolehan: 18500000,
+                    nilai_buku_manual: "",
+                    jenis_daftar: "DBR",
+                    lokasi: "Ruang Tata Usaha & Umum",
+                    pemegang: "Ahmad Fauzi, S.E.",
+                    kondisi: "Baik",
+                    keterangan: "Inventaris administrasi BMN",
+                    foto: "",
+                    updatedAt: Date.now()
+                }
+            ];
+            saveAppState({ syncMeta: true, upsertedAssets: window.appState.bmnList });
         }
 
         // ==================== BOOTSTRAP ====================
