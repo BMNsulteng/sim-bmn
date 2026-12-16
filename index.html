@@ -65,10 +65,6 @@
                     <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
                     <span>Masuk Portal Pengelola BMN</span>
                 </button>
-                <div class="flex items-center justify-between pt-1 text-[11px]">
-                    <span class="text-slate-400">PIN Default: <strong class="font-mono text-slate-600">123456</strong></span>
-                    <button type="button" onclick="resetAdminPinToDefault()" class="text-amber-700 hover:underline font-bold">Reset PIN ke Default</button>
-                </div>
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-600 leading-relaxed">
                     <strong class="text-navy-900">Catatan Akses User Ruangan:</strong> User ruangan masuk langsung dengan memindai <strong>QR Pintu Ruangan</strong> menggunakan kamera perangkat tanpa perlu login.
                 </div>
@@ -778,7 +774,25 @@
                         </div>
                         <span id="ticket-rekap-count" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[11px]">0 Baris Riwayat</span>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="block font-bold text-slate-600 mb-1">Pencarian Tiket / Barang</label>
+                            <div class="relative">
+                                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                <input id="ticket-search-input" oninput="renderTicketsList()" type="text" placeholder="Cari ID tiket, ruangan, pelapor, nama/kode/NUP/SN barang..." class="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-navy-900">
+                                <button type="button" id="ticket-clear-search-btn" onclick="clearTicketSearch()" title="Hapus pencarian" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-600 font-bold text-sm">&times;</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-600 mb-1">Filter Status</label>
+                            <select id="ticket-filter-status" onchange="renderTicketsList()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-navy-900">
+                                <option value="ALL">Semua Status</option>
+                                <option value="Menunggu">Menunggu</option>
+                                <option value="Disetujui">Disetujui</option>
+                                <option value="Selesai">Selesai</option>
+                                <option value="Ditolak">Ditolak</option>
+                            </select>
+                        </div>
                         <div>
                             <label class="block font-bold text-slate-600 mb-1">Filter Kode Barang</label>
                             <select id="ticket-filter-kode" onchange="renderTicketsList()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
@@ -791,13 +805,15 @@
                                 <option value="ALL">Semua Tahun</option>
                             </select>
                         </div>
-                        <div class="flex items-end">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
                             <button type="button" onclick="exportMaintenanceRecapExcel()" class="w-full py-2 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl flex items-center justify-center gap-1.5 shadow-sm">
                                 <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
                                 <span>Unduh Excel (.xls)</span>
                             </button>
                         </div>
-                        <div class="flex items-end">
+                        <div>
                             <button type="button" onclick="exportMaintenanceRecapPdf()" class="w-full py-2 px-3.5 bg-navy-900 hover:bg-navy-800 text-amber-300 font-bold rounded-xl flex items-center justify-center gap-1.5 shadow-sm">
                                 <i data-lucide="printer" class="w-4 h-4"></i>
                                 <span>Unduh PDF Rekap</span>
@@ -1676,12 +1692,12 @@ service cloud.firestore {
         import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const MANUAL_FIREBASE_CONFIG = {
-            apiKey: "AIzaSyClOjEFUsr-qvTIWf1J4V0DCb-z_4eczBM",
-            authDomain: "sim-bmn.firebaseapp.com",
-            projectId: "sim-bmn",
-            storageBucket: "sim-bmn.firebasestorage.app",
-            messagingSenderId: "242194144353",
-            appId: "1:242194144353:web:d4ab22905a90e84e735e20"
+            apiKey: "GANTI_DENGAN_API_KEY_ANDA",
+            authDomain: "GANTI_DENGAN_PROJECT_ID.firebaseapp.com",
+            projectId: "GANTI_DENGAN_PROJECT_ID",
+            storageBucket: "GANTI_DENGAN_PROJECT_ID.appspot.com",
+            messagingSenderId: "GANTI_DENGAN_SENDER_ID",
+            appId: "GANTI_DENGAN_APP_ID"
         };
 
         const SATKER_DOC_ID = "117011800700231000KD";
@@ -3864,13 +3880,43 @@ service cloud.firestore {
         }
 
         function getFilteredTickets() {
+            const q = (document.getElementById("ticket-search-input")?.value || "").trim().toLowerCase();
+            const stFilter = document.getElementById("ticket-filter-status")?.value || "ALL";
             const kFilter = document.getElementById("ticket-filter-kode")?.value || "ALL";
             const yFilter = document.getElementById("ticket-filter-tahun")?.value || "ALL";
+
+            const clearBtn = document.getElementById("ticket-clear-search-btn");
+            if (clearBtn) clearBtn.classList.toggle("hidden", !q);
+
             return (window.appState.tickets || []).filter(t => {
+                if (stFilter !== "ALL" && (t.status || "Menunggu") !== stFilter) return false;
                 if (yFilter !== "ALL" && String(t.tahun) !== yFilter) return false;
                 if (kFilter !== "ALL" && !(t.items || []).some(it => it.kode_barang === kFilter)) return false;
+                if (q) {
+                    const matchTicket =
+                        (t.id || "").toLowerCase().includes(q) ||
+                        (t.room || "").toLowerCase().includes(q) ||
+                        (t.pelapor || "").toLowerCase().includes(q) ||
+                        (t.keluhan || "").toLowerCase().includes(q) ||
+                        (t.tanggal || "").toLowerCase().includes(q) ||
+                        (t.kondisiUsulan || "").toLowerCase().includes(q);
+                    const matchItems = (t.items || []).some(it =>
+                        (it.nama_barang || "").toLowerCase().includes(q) ||
+                        (it.kode_barang || "").toLowerCase().includes(q) ||
+                        String(it.nup || "").toLowerCase().includes(q) ||
+                        (it.merk || "").toLowerCase().includes(q) ||
+                        (it.serial_number || "").toLowerCase().includes(q)
+                    );
+                    if (!matchTicket && !matchItems) return false;
+                }
                 return true;
             });
+        }
+
+        function clearTicketSearch() {
+            const inp = document.getElementById("ticket-search-input");
+            if (inp) inp.value = "";
+            renderTicketsList();
         }
 
         function renderTicketsList() {
