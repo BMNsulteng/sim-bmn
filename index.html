@@ -718,7 +718,7 @@
                 </div>
 
                 <!-- Panel Pratinjau List DBL (Daftar Barang Lainnya / Luar Ruangan) -->
-                <div id="admin-inline-dbl-panel" class="bg-white rounded-2xl border-2 border-purple-800 shadow-md overflow-hidden">
+                <div id="admin-inline-dbl-panel" class="hidden bg-white rounded-2xl border-2 border-purple-800 shadow-md overflow-hidden">
                     <div class="bg-purple-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <div id="inline-dbl-subtitle" class="text-[11px] text-amber-300 font-bold uppercase">Daftar Barang Lainnya / Luar Ruangan (DBL)</div>
@@ -1692,7 +1692,7 @@ service cloud.firestore {
         import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const MANUAL_FIREBASE_CONFIG = {
-            apiKey: "AIzaSyClOjEFUsr-qvTIWf1J4V0DCb-z_4eczBM",
+           apiKey: "AIzaSyClOjEFUsr-qvTIWf1J4V0DCb-z_4eczBM",
             authDomain: "sim-bmn.firebaseapp.com",
             projectId: "sim-bmn",
             storageBucket: "sim-bmn.firebasestorage.app",
@@ -2094,7 +2094,7 @@ service cloud.firestore {
 
             if (tabName === "dashboard") renderDashboardTab();
             if (tabName === "master") { populateBmnKodeFilter(); renderBmnTable(); }
-            if (tabName === "dbr") { populateDbrRoomKodeFilter(); renderDbrRoomsGrid(); renderInlineAdminDblTable(); }
+            if (tabName === "dbr") { populateDbrRoomKodeFilter(); renderDbrRoomsGrid(); }
             if (tabName === "tickets") { populateTicketFilters(); renderTicketsList(); }
             if (tabName === "bast") { initBastForm(); renderBastHistory(); }
             if (tabName === "sip") { initSipForm(); renderSipHistory(); }
@@ -2939,6 +2939,11 @@ service cloud.firestore {
                         <div class="space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-navy-950 uppercase">REKAP SEMUA DBL</span>
+                                <span class="px-2.5 py-0.5 rounded-lg bg-purple-800 text-amber-300 font-extrabold text-xs">${allDblAssets.length} Unit</span>
+                            </div>
+                            <h3 class="text-base font-extrabold text-white leading-snug">Daftar Barang Lainnya (DBL)</h3>
+                            <p class="text-[11px] text-purple-200">Seluruh barang inventaris luar ruangan dari semua kelompok kode DBL.</p>
+                        </div>
                         <div class="grid grid-cols-3 gap-2 pt-2 border-t border-purple-800 text-xs">
                             <button type="button" onclick="openInlineAdminDbl('')" class="py-2 px-2.5 bg-amber-400 hover:bg-amber-300 text-navy-950 font-extrabold rounded-xl transition">Lihat DBL</button>
                             <button type="button" onclick="openDblQrModal('')" class="py-2 px-2.5 bg-emerald-500 hover:bg-emerald-400 text-navy-950 font-extrabold rounded-xl transition">QR Portal</button>
