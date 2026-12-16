@@ -2935,19 +2935,24 @@ service cloud.firestore {
 
             if (typeFilter !== "DBR") {
                 cardsHtml += `
-                    <div class="bg-gradient-to-br from-purple-900 to-navy-900 text-white rounded-2xl p-5 shadow-md border border-purple-700 flex flex-col justify-between space-y-4">
-                        <div class="space-y-1.5">
+                    <div class="bg-white rounded-2xl p-5 border border-purple-200 hover:border-purple-600 shadow-sm flex flex-col justify-between space-y-4 transition">
+                        <div class="space-y-2">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-navy-950 uppercase">REKAP SEMUA DBL</span>
-                                <span class="px-2.5 py-0.5 rounded-lg bg-purple-800 text-amber-300 font-extrabold text-xs">${allDblAssets.length} Unit</span>
+                                <span class="px-2.5 py-0.5 rounded-md text-[10px] font-extrabold bg-purple-100 text-purple-800 uppercase">REKAP SEMUA DBL</span>
+                                <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-navy-900 font-extrabold text-xs">${allDblAssets.length} Unit</span>
                             </div>
-                            <h3 class="text-base font-extrabold text-white leading-snug">Daftar Barang Lainnya (DBL)</h3>
-                            <p class="text-[11px] text-purple-200">Seluruh barang inventaris luar ruangan dari semua kelompok kode DBL.</p>
+                            <h3 class="text-base font-extrabold text-navy-900 leading-snug">Daftar Barang Lainnya (DBL)</h3>
+                            <p class="text-[11px] text-slate-500 leading-relaxed">Seluruh barang inventaris luar ruangan dari semua kelompok kode DBL.</p>
                         </div>
-                        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-purple-800 text-xs">
-                            <button type="button" onclick="openInlineAdminDbl('')" class="py-2 px-2.5 bg-amber-400 hover:bg-amber-300 text-navy-950 font-extrabold rounded-xl transition">Lihat DBL</button>
-                            <button type="button" onclick="openDblQrModal('')" class="py-2 px-2.5 bg-emerald-500 hover:bg-emerald-400 text-navy-950 font-extrabold rounded-xl transition">QR Portal</button>
-                            <button type="button" onclick="printDblPdf('')" class="py-2 px-2.5 bg-purple-800 hover:bg-purple-700 text-white font-bold rounded-xl transition">PDF DBL</button>
+                        <div class="space-y-2 pt-2 border-t border-slate-100 text-xs">
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="openInlineAdminDbl('')" class="py-2 px-3 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl transition">Lihat DBL</button>
+                                <button type="button" onclick="openRoomModal('', 'DBL')" class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-navy-900 font-bold rounded-xl transition">+ Kode DBL</button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                                <button type="button" onclick="openDblQrModal('')" class="py-1.5 px-2 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold rounded-lg border border-amber-200">QR Portal DBL</button>
+                                <button type="button" onclick="printDblPdf('')" class="py-1.5 px-2 bg-purple-50 hover:bg-purple-100 text-purple-900 font-bold rounded-lg border border-purple-200">Cetak PDF DBL</button>
+                            </div>
                         </div>
                     </div>
                 `;
