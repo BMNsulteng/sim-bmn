@@ -1435,6 +1435,15 @@
                         <button type="button" onclick="lookupPublicAssetByCode(document.getElementById('pub-qr-manual-input').value); document.getElementById('pub-qr-manual-input').value='';" class="px-3.5 py-2 bg-amber-400 text-navy-950 font-extrabold rounded-xl">Tambah</button>
                     </div>
                     <div id="pub-scanned-items-list" class="space-y-2 pt-1"></div>
+                    <div id="pub-scanned-total-bar" class="hidden pt-2 border-t border-slate-200 flex items-center justify-between text-xs">
+                        <span class="font-bold text-slate-600">Total Estimasi Usulan Perbaikan:</span>
+                        <span id="pub-scanned-total-val" class="font-mono font-extrabold text-navy-900 text-sm">Rp 0</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Uraian Kerusakan / Keluhan *</label>
+                    <textarea id="pub-keluhan-text" rows="2" required placeholder="Jelaskan detail kendala atau bagian yang perlu diperbaiki..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1443,18 +1452,13 @@
                         <input id="pub-pelapor-nama" type="text" required placeholder="Nama lengkap pegawai pelapor" class="w-full px-3 py-2 rounded-xl border border-slate-300">
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Usulan Kondisi Barang *</label>
+                        <label class="block font-bold text-slate-700 mb-1">Usulan Status Kondisi</label>
                         <select id="pub-kondisi-usulan" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
-                            <option value="Rusak Ringan">Rusak Ringan (Perlu Servis)</option>
+                            <option value="Rusak Ringan">Rusak Ringan</option>
                             <option value="Rusak Berat">Rusak Berat</option>
-                            <option value="Baik">Pemeliharaan Rutin (Kondisi Baik)</option>
+                            <option value="Baik">Baik (Perawatan Rutin)</option>
                         </select>
                     </div>
-                </div>
-
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Uraian Kerusakan / Keluhan *</label>
-                    <textarea id="pub-keluhan-text" rows="2" required placeholder="Jelaskan detail kendala atau bagian yang perlu diperbaiki..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
                 </div>
 
                 <div class="space-y-1">
@@ -3656,18 +3660,35 @@ service cloud.firestore {
                     </div>
                     <div class="text-slate-700">Pelapor: <strong>${escapeHtml(t.pelapor)}</strong> &bull; Usulan Kondisi: <strong>${escapeHtml(t.kondisiUsulan)}</strong></div>
                     <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-slate-700">${escapeHtml(t.keluhan)}</div>
-                    <div class="text-[11px] text-slate-500">Barang: ${(t.items || []).map(it => `${escapeHtml(it.nama_barang)} (NUP ${it.nup})`).join(", ")}</div>
+                    <div class="space-y-1">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Rincian Barang & Estimasi Nilai Perbaikan:</div>
+                        ${(t.items || []).map(it => `<div class="flex items-center justify-between gap-2 text-[11px] px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-100"><span class="font-semibold text-navy-900">${escapeHtml(it.nama_barang)} <span class="font-mono font-normal text-slate-500">(NUP ${it.nup})</span></span><span class="font-mono font-bold text-slate-700">Est: ${formatRupiah(it.biayaEstimasi ?? it.biaya ?? 0)}</span></div>`).join("")}
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono">
+                        <span class="text-slate-500">Total Estimasi: <strong class="text-navy-900">${formatRupiah(t.totalBiayaEstimasi ?? (t.items || []).reduce((s, it) => s + (Number(it.biayaEstimasi ?? it.biaya) || 0), 0))}</strong></span>
+                        ${Number(t.totalBiayaDisetujui) > 0 || t.status === "Disetujui" || t.status === "Selesai" ? `<span class="font-bold text-emerald-700">Biaya Disetujui: ${formatRupiah(t.totalBiayaDisetujui ?? (t.items || []).reduce((s, it) => s + (Number(it.biayaDisetujui ?? it.biaya) || 0), 0))}</span>` : ""}
+                    </div>
                 </div>
             `).join("");
         }
 
         function openPublicMaintenanceReport() {
             window.pubScannedAssets = [];
-            document.getElementById("pub-pelapor-nama").value = "";
-            document.getElementById("pub-keluhan-text").value = "";
+            const keluhanEl = document.getElementById("pub-keluhan-text");
+            if (keluhanEl) keluhanEl.value = "";
+            const manualEl = document.getElementById("pub-qr-manual-input");
+            if (manualEl) manualEl.value = "";
+            const roomObj = (window.appState.rooms || []).find(r => r.name === window.activePublicRoom);
+            const pelaporEl = document.getElementById("pub-pelapor-nama");
+            if (pelaporEl) pelaporEl.value = roomObj?.pj || "";
+
             renderPubScannedItems();
             document.getElementById("public-action-modal").classList.remove("hidden");
-            setTimeout(() => initSignatureCanvas("pub-pelapor-sig"), 60);
+            setTimeout(() => {
+                clearSignatureCanvas("pub-pelapor-sig");
+                initSignatureCanvas("pub-pelapor-sig");
+            }, 60);
+            if (window.lucide) lucide.createIcons();
         }
 
         function closePublicMaintenanceModal() {
@@ -3675,38 +3696,48 @@ service cloud.firestore {
                 window.pubQrScanner.stop().catch(() => {});
                 window.pubQrScanner = null;
             }
-            document.getElementById("pub-qr-reader").classList.add("hidden");
+            const readerDiv = document.getElementById("pub-qr-reader");
+            if (readerDiv) readerDiv.classList.add("hidden");
+            const btnLabel = document.getElementById("pub-qr-cam-btn-label");
+            if (btnLabel) btnLabel.textContent = "Buka Kamera Scan QR";
             document.getElementById("public-action-modal").classList.add("hidden");
         }
 
         function togglePublicQrCamera() {
             const readerDiv = document.getElementById("pub-qr-reader");
+            const btnLabel = document.getElementById("pub-qr-cam-btn-label");
             if (window.pubQrScanner) {
                 window.pubQrScanner.stop().catch(() => {});
                 window.pubQrScanner = null;
                 readerDiv.classList.add("hidden");
+                if (btnLabel) btnLabel.textContent = "Buka Kamera Scan QR";
                 return;
             }
             readerDiv.classList.remove("hidden");
+            if (btnLabel) btnLabel.textContent = "Tutup Kamera Scan";
             window.pubQrScanner = new Html5Qrcode("pub-qr-reader");
             window.pubQrScanner.start(
                 { facingMode: "environment" },
-                { fps: 10, qrbox: 210 },
-                (txt) => { lookupPublicAssetByCode(txt); }
+                { fps: 10, qrbox: 220 },
+                (decodedText) => {
+                    lookupPublicAssetByCode(decodedText);
+                }
             ).catch(() => {
-                showToast("Kamera QR tidak dapat dibuka.", "error");
+                showToast("Kamera scanner tidak dapat dibuka pada perangkat ini.", "error");
                 readerDiv.classList.add("hidden");
+                if (btnLabel) btnLabel.textContent = "Buka Kamera Scan QR";
+                window.pubQrScanner = null;
             });
         }
 
-        function lookupPublicAssetByCode(rawText) {
-            const asset = findAssetByScanText(rawText);
+        function lookupPublicAssetByCode(rawCode) {
+            const asset = findAssetByScanText(rawCode);
             if (!asset) {
-                showToast("Kode QR barang tidak ditemukan di Master Data.", "warning");
+                showToast("Barang dengan kode/QR tersebut tidak ditemukan.", "warning");
                 return;
             }
-            if (window.pubScannedAssets.some(a => a.id === asset.id)) {
-                showToast("Barang sudah ada di daftar usulan.", "info");
+            if (window.pubScannedAssets.some(it => it.id === asset.id)) {
+                showToast(`Barang "${asset.nama_barang}" sudah ada di daftar.`, "info");
                 return;
             }
             window.pubScannedAssets.push({
@@ -3715,37 +3746,86 @@ service cloud.firestore {
                 nup: asset.nup,
                 nama_barang: asset.nama_barang,
                 merk: asset.merk || "",
+                serial_number: asset.serial_number || "",
+                biayaEstimasi: 0,
                 biaya: 0
             });
             renderPubScannedItems();
-            showToast(`Ditambahkan: ${asset.nama_barang}`, "success");
+            showToast(`Berhasil menambahkan: ${asset.nama_barang}`, "success");
         }
 
         function renderPubScannedItems() {
             const box = document.getElementById("pub-scanned-items-list");
+            const totalBar = document.getElementById("pub-scanned-total-bar");
             if (!box) return;
             if (window.pubScannedAssets.length === 0) {
                 box.innerHTML = `<div class="text-[11px] text-slate-400 italic">Belum ada barang dipindai. Pindai QR label barang atau ketik manual.</div>`;
+                if (totalBar) totalBar.classList.add("hidden");
                 return;
             }
             box.innerHTML = window.pubScannedAssets.map((it, idx) => `
-                <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-slate-200">
-                    <div>
-                        <div class="font-bold text-navy-900">${escapeHtml(it.nama_barang)}</div>
-                        <div class="text-[10px] font-mono text-slate-500">${escapeHtml(it.kode_barang)} NUP ${it.nup}</div>
+                <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-slate-200 shadow-xs">
+                    <div class="min-w-0 flex-1">
+                        <div class="font-bold text-navy-900 truncate">${escapeHtml(it.nama_barang)}</div>
+                        <div class="text-[10px] font-mono text-slate-500">${escapeHtml(it.kode_barang)} NUP ${it.nup} ${it.merk ? `&bull; ${escapeHtml(it.merk)}` : ""}</div>
                     </div>
-                    <button type="button" onclick="window.pubScannedAssets.splice(${idx}, 1); renderPubScannedItems();" class="text-red-600 font-bold px-2">&times;</button>
+                    <div class="flex items-center gap-2">
+                        <div class="text-right">
+                            <label class="block text-[9px] font-bold uppercase text-amber-700 mb-0.5">Estimasi Nilai Perbaikan (Rp)</label>
+                            <div class="relative flex items-center">
+                                <span class="absolute left-2.5 text-[11px] font-bold text-slate-400 pointer-events-none">Rp</span>
+                                <input type="number" min="0" step="1000" value="${Number(it.biayaEstimasi) || 0}" oninput="updatePubScannedItemEstimate(${idx}, this.value)" placeholder="0" class="w-36 pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-300 focus:border-navy-900 focus:outline-none font-mono text-right font-bold text-navy-900">
+                            </div>
+                        </div>
+                        <button type="button" onclick="window.pubScannedAssets.splice(${idx}, 1); renderPubScannedItems();" title="Hapus barang" class="text-red-600 hover:bg-red-50 rounded-lg font-bold px-2 py-1 text-sm">&times;</button>
+                    </div>
                 </div>
             `).join("");
+            updatePubScannedTotalDisplay();
+        }
+
+        function updatePubScannedItemEstimate(idx, rawVal) {
+            const val = Math.max(0, Number(rawVal) || 0);
+            if (window.pubScannedAssets[idx]) {
+                window.pubScannedAssets[idx].biayaEstimasi = val;
+                window.pubScannedAssets[idx].biaya = val;
+            }
+            updatePubScannedTotalDisplay();
+        }
+
+        function updatePubScannedTotalDisplay() {
+            const totalBar = document.getElementById("pub-scanned-total-bar");
+            const totalValEl = document.getElementById("pub-scanned-total-val");
+            if (!totalBar || !totalValEl) return;
+            if (window.pubScannedAssets.length === 0) {
+                totalBar.classList.add("hidden");
+                return;
+            }
+            const total = window.pubScannedAssets.reduce((sum, it) => sum + (Number(it.biayaEstimasi) || 0), 0);
+            totalValEl.textContent = formatRupiah(total);
+            totalBar.classList.remove("hidden");
         }
 
         function submitPublicMaintenanceReport(e) {
             e.preventDefault();
             if (window.pubScannedAssets.length === 0) {
-                showToast("Pindai minimal 1 barang BMN terlebih dahulu.", "warning");
+                showToast("Silakan pindai atau tambahkan minimal 1 barang BMN terlebih dahulu.", "warning");
                 return;
             }
-            const sigCanvas = document.getElementById("pub-pelapor-sig");
+            const sigData = getSignatureDataIfDrawn("pub-pelapor-sig");
+            if (!sigData) {
+                showToast("Silakan bubuhkan tanda tangan pelapor terlebih dahulu.", "warning");
+                return;
+            }
+
+            const itemsPayload = window.pubScannedAssets.map(it => ({
+                ...it,
+                biayaEstimasi: Number(it.biayaEstimasi ?? it.biaya) || 0,
+                biayaDisetujui: 0,
+                biaya: 0
+            }));
+            const totalEstimasi = itemsPayload.reduce((s, it) => s + it.biayaEstimasi, 0);
+
             const ticket = {
                 id: "TKT-" + Date.now().toString().slice(-6),
                 tanggal: getTodayDDMMYYYY(),
@@ -3754,16 +3834,18 @@ service cloud.firestore {
                 pelapor: document.getElementById("pub-pelapor-nama").value.trim(),
                 kondisiUsulan: document.getElementById("pub-kondisi-usulan").value,
                 keluhan: document.getElementById("pub-keluhan-text").value.trim(),
-                items: [...window.pubScannedAssets],
+                items: itemsPayload,
+                totalBiayaEstimasi: totalEstimasi,
+                totalBiayaDisetujui: 0,
                 status: "Menunggu",
-                pelaporSig: sigCanvas ? sigCanvas.toDataURL("image/png") : ""
+                pelaporSig: sigData
             };
             window.appState.tickets.unshift(ticket);
             saveAppState({ syncMeta: true });
             closePublicMaintenanceModal();
             renderPublicMaintenanceMonitoring(window.activePublicRoom);
             switchPublicPortalTab("monitoring");
-            showToast("Laporan pemeliharaan berhasil dikirim!", "success");
+            showToast("Laporan pemeliharaan & estimasi biaya berhasil dikirim!", "success");
         }
 
         // ==================== TIKET PEMELIHARAAN (ADMIN) ====================
@@ -3817,7 +3899,10 @@ service cloud.firestore {
                     <div class="text-slate-600">Pelapor: <strong>${escapeHtml(t.pelapor)}</strong> &bull; Kondisi Usulan: <strong>${escapeHtml(t.kondisiUsulan)}</strong></div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">${escapeHtml(t.keluhan)}</div>
                     <div class="space-y-1.5">
-                        ${(t.items || []).map(it => `
+                        ${(t.items || []).map(it => {
+                            const est = Number(it.biayaEstimasi ?? it.biaya) || 0;
+                            const appv = Number(it.biayaDisetujui ?? (t.status === "Disetujui" || t.status === "Selesai" ? it.biaya : 0)) || 0;
+                            return `
                             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl">
                                 <div class="flex items-center gap-2 min-w-0">
                                     <button type="button" onclick="openAssetIdentityModal('${escapeHtml(it.id || "")}', '${escapeHtml(it.kode_barang || "")}', '${escapeHtml(it.nup || "")}')" title="Lihat Identitas Lengkap Barang" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold inline-flex items-center gap-1 shrink-0 transition">
@@ -3826,9 +3911,13 @@ service cloud.firestore {
                                     </button>
                                     <span class="font-bold text-navy-900 truncate">${escapeHtml(it.nama_barang)} <span class="font-mono font-normal text-slate-500">(${escapeHtml(it.kode_barang)} NUP ${it.nup})</span></span>
                                 </div>
-                                <span class="font-mono font-bold text-slate-700">${formatRupiah(it.biaya || 0)}</span>
+                                <div class="flex flex-wrap items-center gap-3 font-mono">
+                                    <span class="text-slate-500">Est: <strong>${formatRupiah(est)}</strong></span>
+                                    <span class="text-emerald-700 font-extrabold">Disetujui: ${formatRupiah(appv)}</span>
+                                </div>
                             </div>
-                        `).join("")}
+                        `;
+                        }).join("")}
                     </div>
                 </div>
             `).join("");
@@ -3864,7 +3953,7 @@ service cloud.firestore {
                     ${fotoHtml}
                     <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-slate-100">
                         <div>
-                            <div class="text-[11px] font-mono font-bold text-amber-700">${escapeHtml(asset.kode_barang)} &bull; NUP ${escapeHtml(asset.nup)} ${asset.no_register ? `(&#${escapeHtml(asset.no_register)})` : ""}</div>
+                            <div class="text-[11px] font-mono font-bold text-amber-700">${escapeHtml(asset.kode_barang)} &bull; NUP ${escapeHtml(asset.nup)} ${asset.no_register ? `(#${escapeHtml(asset.no_register)})` : ""}</div>
                             <h4 class="text-base font-extrabold text-navy-900 mt-0.5">${escapeHtml(asset.nama_barang)}</h4>
                             <div class="text-slate-500">${escapeHtml(asset.merk || "-")}</div>
                         </div>
@@ -3915,12 +4004,25 @@ service cloud.firestore {
             document.getElementById("edit-ticket-kondisi").value = t.kondisiUsulan;
             document.getElementById("edit-ticket-status").value = t.status;
             document.getElementById("edit-ticket-keluhan").value = t.keluhan;
-            document.getElementById("edit-ticket-items-box").innerHTML = (t.items || []).map((it, idx) => `
-                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <span>${escapeHtml(it.nama_barang)} (NUP ${it.nup})</span>
-                    <input type="number" min="0" data-idx="${idx}" value="${Number(it.biaya) || 0}" class="edit-ticket-biaya w-32 px-2.5 py-1 rounded-lg border border-slate-300 font-mono text-right">
+            document.getElementById("edit-ticket-items-box").innerHTML = (t.items || []).map((it, idx) => {
+                const estVal = Number(it.biayaEstimasi ?? it.biaya) || 0;
+                const approvedVal = Number(it.biayaDisetujui ?? (t.status === "Disetujui" || t.status === "Selesai" ? it.biaya : estVal)) || 0;
+                return `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="font-bold text-navy-900">${escapeHtml(it.nama_barang)} <span class="font-mono font-normal text-slate-500">(${escapeHtml(it.kode_barang)} NUP ${it.nup})</span></div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Nilai Estimasi Usulan (Rp)</label>
+                            <input type="number" min="0" data-idx="${idx}" value="${estVal}" class="edit-ticket-biaya-estimasi w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-right text-slate-600">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-emerald-700 mb-0.5">Nilai Disetujui (Rp)</label>
+                            <input type="number" min="0" data-idx="${idx}" value="${approvedVal}" class="edit-ticket-biaya-disetujui w-full px-2.5 py-1.5 rounded-lg border-2 border-emerald-500 bg-white font-mono text-right font-bold text-emerald-800">
+                        </div>
+                    </div>
                 </div>
-            `).join("");
+            `;
+            }).join("");
             document.getElementById("edit-ticket-modal").classList.remove("hidden");
         }
 
@@ -3933,10 +4035,22 @@ service cloud.firestore {
             t.kondisiUsulan = document.getElementById("edit-ticket-kondisi").value;
             t.status = document.getElementById("edit-ticket-status").value;
             t.keluhan = document.getElementById("edit-ticket-keluhan").value.trim();
-            document.querySelectorAll(".edit-ticket-biaya").forEach(inp => {
+
+            document.querySelectorAll(".edit-ticket-biaya-estimasi").forEach(inp => {
                 const idx = Number(inp.dataset.idx);
-                if (t.items[idx]) t.items[idx].biaya = Number(inp.value) || 0;
+                if (t.items[idx]) t.items[idx].biayaEstimasi = Number(inp.value) || 0;
             });
+            document.querySelectorAll(".edit-ticket-biaya-disetujui").forEach(inp => {
+                const idx = Number(inp.dataset.idx);
+                if (t.items[idx]) {
+                    const approved = Number(inp.value) || 0;
+                    t.items[idx].biayaDisetujui = approved;
+                    t.items[idx].biaya = approved;
+                }
+            });
+
+            t.totalBiayaEstimasi = (t.items || []).reduce((s, it) => s + (Number(it.biayaEstimasi) || 0), 0);
+            t.totalBiayaDisetujui = (t.items || []).reduce((s, it) => s + (Number(it.biayaDisetujui) || 0), 0);
 
             const changedAssets = [];
             if (t.status === "Selesai" || t.status === "Disetujui") {
@@ -3956,7 +4070,7 @@ service cloud.firestore {
             renderTicketsList();
             renderDashboardTab();
             renderBmnTable();
-            showToast("Tiket pemeliharaan berhasil diperbarui.", "success");
+            showToast("Tiket & nilai biaya disetujui berhasil disimpan.", "success");
         }
 
         function openDeleteTicketModal(id) {
@@ -3977,10 +4091,11 @@ service cloud.firestore {
 
         function exportMaintenanceRecapExcel() {
             const list = getFilteredTickets();
-            let html = `<html><head><meta charset="UTF-8"></head><body><table border="1"><thead><tr><th>ID Tiket</th><th>Tanggal</th><th>Ruangan</th><th>Pelapor</th><th>Barang</th><th>Keluhan</th><th>Status</th><th>Total Biaya</th></tr></thead><tbody>`;
+            let html = `<html><head><meta charset="UTF-8"></head><body><table border="1"><thead><tr><th>ID Tiket</th><th>Tanggal</th><th>Ruangan</th><th>Pelapor</th><th>Barang</th><th>Keluhan</th><th>Status</th><th>Nilai Estimasi (Rp)</th><th>Nilai Disetujui (Rp)</th></tr></thead><tbody>`;
             list.forEach(t => {
-                const biaya = (t.items || []).reduce((s, it) => s + (Number(it.biaya) || 0), 0);
-                html += `<tr><td>${t.id}</td><td>${t.tanggal}</td><td>${escapeHtml(t.room)}</td><td>${escapeHtml(t.pelapor)}</td><td>${(t.items || []).map(i => i.nama_barang).join(", ")}</td><td>${escapeHtml(t.keluhan)}</td><td>${t.status}</td><td>${biaya}</td></tr>`;
+                const estTotal = (t.items || []).reduce((s, it) => s + (Number(it.biayaEstimasi ?? it.biaya) || 0), 0);
+                const appvTotal = (t.items || []).reduce((s, it) => s + (Number(it.biayaDisetujui ?? (t.status === "Disetujui" || t.status === "Selesai" ? it.biaya : 0)) || 0), 0);
+                html += `<tr><td>${t.id}</td><td>${t.tanggal}</td><td>${escapeHtml(t.room)}</td><td>${escapeHtml(t.pelapor)}</td><td>${(t.items || []).map(i => `${i.nama_barang} (NUP ${i.nup})`).join(", ")}</td><td>${escapeHtml(t.keluhan)}</td><td>${t.status}</td><td>${estTotal}</td><td>${appvTotal}</td></tr>`;
             });
             html += `</tbody></table></body></html>`;
             const blob = new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel" });
@@ -3996,17 +4111,22 @@ service cloud.firestore {
             const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
             doc.setFont("helvetica", "bold");
             doc.text("REKAPITULASI RIWAYAT PEMELIHARAAN BMN - LPP TVRI SULAWESI TENGAH", 148.5, 14, { align: "center" });
-            const rows = getFilteredTickets().map((t, i) => [
-                i + 1, t.id, t.tanggal, t.room, t.pelapor,
-                (t.items || []).map(it => `${it.nama_barang} (NUP ${it.nup})`).join(", "),
-                t.keluhan, t.status,
-                formatRupiah((t.items || []).reduce((s, it) => s + (Number(it.biaya) || 0), 0))
-            ]);
+            const rows = getFilteredTickets().map((t, i) => {
+                const estTotal = (t.items || []).reduce((s, it) => s + (Number(it.biayaEstimasi ?? it.biaya) || 0), 0);
+                const appvTotal = (t.items || []).reduce((s, it) => s + (Number(it.biayaDisetujui ?? (t.status === "Disetujui" || t.status === "Selesai" ? it.biaya : 0)) || 0), 0);
+                return [
+                    i + 1, t.id, t.tanggal, t.room, t.pelapor,
+                    (t.items || []).map(it => `${it.nama_barang} (NUP ${it.nup})`).join(", "),
+                    t.keluhan, t.status,
+                    formatRupiah(estTotal),
+                    formatRupiah(appvTotal)
+                ];
+            });
             doc.autoTable({
                 startY: 20,
-                head: [["No", "Tiket", "Tanggal", "Ruangan", "Pelapor", "Barang", "Keluhan", "Status", "Biaya"]],
-                body: rows.length ? rows : [["-", "-", "-", "Tidak ada data", "-", "-", "-", "-", "-"]],
-                styles: { fontSize: 8 }
+                head: [["No", "Tiket", "Tanggal", "Ruangan", "Pelapor", "Barang", "Keluhan", "Status", "Nilai Estimasi", "Nilai Disetujui"]],
+                body: rows.length ? rows : [["-", "-", "-", "Tidak ada data", "-", "-", "-", "-", "-", "-"]],
+                styles: { fontSize: 7.5 }
             });
             doc.save(`Rekap_Pemeliharaan_${getTodayDDMMYYYY().replace(/\//g, "-")}.pdf`);
         }
@@ -4017,8 +4137,34 @@ service cloud.firestore {
             document.getElementById("amh-modal-title").textContent = `Riwayat Pemeliharaan: ${b.nama_barang}`;
             document.getElementById("amh-asset-summary").innerHTML = `<strong>${escapeHtml(b.kode_barang)} NUP ${b.nup}</strong> &bull; Lokasi: ${escapeHtml(b.lokasi || "-")}`;
             const related = (window.appState.tickets || []).filter(t => (t.items || []).some(it => it.id === assetId));
+            const totalDisetujuiAset = related.reduce((sum, t) => {
+                const it = (t.items || []).find(x => x.id === assetId);
+                const val = Number(it?.biayaDisetujui ?? (t.status === "Disetujui" || t.status === "Selesai" ? it?.biaya : 0)) || 0;
+                return sum + val;
+            }, 0);
+
             document.getElementById("amh-history-list").innerHTML = related.length
-                ? related.map(t => `<div class="p-3 rounded-xl border border-slate-200"><strong>${t.tanggal} (${t.status})</strong>: ${escapeHtml(t.keluhan)}</div>`).join("")
+                ? `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between font-bold text-emerald-900">
+                        <span>Total Biaya Pemeliharaan Disetujui (${related.length} Riwayat):</span>
+                        <span class="font-mono text-sm">${formatRupiah(totalDisetujuiAset)}</span>
+                   </div>` +
+                  related.map(t => {
+                      const it = (t.items || []).find(x => x.id === assetId) || {};
+                      const est = Number(it.biayaEstimasi ?? it.biaya) || 0;
+                      const appv = Number(it.biayaDisetujui ?? (t.status === "Disetujui" || t.status === "Selesai" ? it.biaya : 0)) || 0;
+                      return `
+                      <div class="p-3 rounded-xl border border-slate-200 space-y-1.5">
+                          <div class="flex items-center justify-between">
+                              <strong class="text-navy-900">${escapeHtml(t.tanggal)} &bull; ${escapeHtml(t.id)}</strong>
+                              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.status === "Selesai" ? "bg-emerald-100 text-emerald-800" : t.status === "Disetujui" ? "bg-blue-100 text-blue-800" : "bg-amber-100 text-amber-800"}">${escapeHtml(t.status)}</span>
+                          </div>
+                          <div class="text-slate-600">${escapeHtml(t.keluhan)}</div>
+                          <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100 text-[11px] font-mono">
+                              <span class="text-slate-500">Estimasi Usulan: ${formatRupiah(est)}</span>
+                              <span class="font-extrabold text-emerald-700">Biaya Disetujui: ${formatRupiah(appv)}</span>
+                          </div>
+                      </div>`;
+                  }).join("")
                 : `<div class="text-center text-slate-400 py-4">Belum ada riwayat pemeliharaan tercatat untuk aset ini.</div>`;
             document.getElementById("asset-maintenance-history-modal").classList.remove("hidden");
         }
