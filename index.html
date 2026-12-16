@@ -1562,6 +1562,28 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL KONFIRMASI HAPUS DOKUMEN BAST / SIP ==================== -->
+    <div id="delete-doc-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-red-700 text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 id="delete-doc-modal-title" class="font-extrabold text-sm">Konfirmasi Hapus Riwayat Dokumen</h3>
+                <button type="button" onclick="document.getElementById('delete-doc-modal').classList.add('hidden')" class="text-red-200 hover:text-white font-bold text-lg">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 text-xs">
+                <input type="hidden" id="delete-doc-type">
+                <input type="hidden" id="delete-doc-target-id">
+                <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-900 leading-relaxed">
+                    Apakah Anda yakin ingin menghapus riwayat dokumen <strong id="delete-doc-label" class="text-navy-900">-</strong> secara permanen?
+                    <div class="mt-1.5 text-[11px] text-red-700">Catatan: Dokumen yang sudah dihapus tidak dapat dipulihkan kembali, namun data master aset BMN tetap tersimpan aman.</div>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="document.getElementById('delete-doc-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Batal</button>
+                    <button type="button" onclick="confirmDeleteHistoryDoc()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl">Hapus Permanen</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== MODAL KONFIRMASI HAPUS ASET BMN (DENGAN PIN) ==================== -->
     <div id="delete-bmn-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
@@ -3968,10 +3990,46 @@ service cloud.firestore {
                         <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
                             <button type="button" onclick="openRemoteSignShareModal('SIP', '${s.id}')" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold rounded-lg border border-emerald-200">Link TTD</button>
                             <button type="button" onclick="printSipPdf('${s.id}')" class="px-3 py-1.5 bg-navy-900 hover:bg-navy-800 text-amber-300 font-bold rounded-lg">Cetak PDF SIP</button>
+                            <button type="button" onclick="openDeleteDocModal('SIP', '${s.id}')" class="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 font-bold rounded-lg border border-red-200">Hapus</button>
                         </td>
                     </tr>
                 `;
             }).join("");
+        }
+
+        function openDeleteDocModal(docType, docId) {
+            const list = docType === "BAST" ? (window.appState.basts || []) : (window.appState.sips || []);
+            const docItem = list.find(d => d.id === docId);
+            if (!docItem) return;
+
+            document.getElementById("delete-doc-type").value = docType;
+            document.getElementById("delete-doc-target-id").value = docId;
+            document.getElementById("delete-doc-modal-title").textContent = `Konfirmasi Hapus Riwayat ${docType}`;
+            document.getElementById("delete-doc-label").textContent = `${docType} Nomor ${docItem.nomor || docId} (${docItem.tanggal || "-"})`;
+            document.getElementById("delete-doc-modal").classList.remove("hidden");
+        }
+
+        function confirmDeleteHistoryDoc() {
+            const docType = document.getElementById("delete-doc-type").value;
+            const docId = document.getElementById("delete-doc-target-id").value;
+            if (!docType || !docId) {
+                document.getElementById("delete-doc-modal").classList.add("hidden");
+                return;
+            }
+
+            if (docType === "BAST") {
+                window.appState.basts = (window.appState.basts || []).filter(b => b.id !== docId);
+                saveAppState({ syncMeta: true });
+                renderBastHistory();
+                showToast("Riwayat dokumen BAST berhasil dihapus.", "success");
+            } else if (docType === "SIP") {
+                window.appState.sips = (window.appState.sips || []).filter(s => s.id !== docId);
+                saveAppState({ syncMeta: true });
+                renderSipHistory();
+                showToast("Riwayat dokumen SIP berhasil dihapus.", "success");
+            }
+
+            document.getElementById("delete-doc-modal").classList.add("hidden");
         }
 
         function printSipPdf(sipId) {
@@ -4411,6 +4469,7 @@ service cloud.firestore {
                         <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
                             <button type="button" onclick="openRemoteSignShareModal('BAST', '${b.id}')" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold rounded-lg border border-emerald-200">Link TTD</button>
                             <button type="button" onclick="printBastPdf('${b.id}')" class="px-3 py-1.5 bg-navy-900 hover:bg-navy-800 text-amber-300 font-bold rounded-lg">Cetak PDF BAST</button>
+                            <button type="button" onclick="openDeleteDocModal('BAST', '${b.id}')" class="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 font-bold rounded-lg border border-red-200">Hapus</button>
                         </td>
                     </tr>
                 `;
