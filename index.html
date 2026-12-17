@@ -4063,23 +4063,20 @@ service cloud.firestore {
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
 
-            // 1. Kop Surat Resmi TVRI Stasiun Sulawesi Tengah
-            drawTvriSultengLetterhead(doc);
-
-            // 2. Judul Formal & Nomor Surat Izin Penggunaan
+            // 1. Judul Formal & Nomor Surat Izin Penggunaan (Tanpa Kop Surat)
             doc.setFont("helvetica", "bold");
             doc.setFontSize(11.5);
             doc.setTextColor(0, 0, 0);
-            doc.text("SURAT IZIN PENGGUNAAN BARANG MILIK NEGARA (BMN)", 105, 49.5, { align: "center" });
+            doc.text("SURAT IZIN PENGGUNAAN BARANG MILIK NEGARA (BMN)", 105, 22, { align: "center" });
             doc.setLineWidth(0.4);
-            doc.line(45, 50.8, 165, 50.8);
+            doc.line(45, 23.3, 165, 23.3);
 
             doc.setFont("helvetica", "normal");
             doc.setFontSize(9.5);
-            doc.text(`Nomor : ${sip.nomor}`, 105, 56, { align: "center" });
+            doc.text(`Nomor : ${sip.nomor}`, 105, 28.5, { align: "center" });
 
-            // 3. Pembuka & Identitas Para Pihak
-            let y = 63.5;
+            // 2. Pembuka & Identitas Para Pihak
+            let y = 36;
             const introText = `Pada ${tanggalKeTerbilangIndonesia(sip.tanggal)}, bertempat di Kantor LPP TVRI Stasiun Sulawesi Tengah, kami yang bertanda tangan di bawah ini:`;
             const introLines = doc.splitTextToSize(introText, 180);
             doc.text(introLines, 15, y);
@@ -4507,23 +4504,20 @@ service cloud.firestore {
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
 
-            // 1. Kop Surat Resmi TVRI Stasiun Sulawesi Tengah (Sama dengan Cetakan SIP)
-            drawTvriSultengLetterhead(doc);
-
-            // 2. Judul & Nomor BAST
+            // 1. Judul & Nomor BAST (Tanpa Kop Surat)
             doc.setFont("helvetica", "bold");
             doc.setFontSize(12);
             doc.setTextColor(0, 0, 0);
-            doc.text("BERITA ACARA SERAH TERIMA BARANG", 105, 50, { align: "center" });
+            doc.text("BERITA ACARA SERAH TERIMA BARANG", 105, 22, { align: "center" });
             doc.setLineWidth(0.45);
-            doc.line(60, 51.3, 150, 51.3);
+            doc.line(60, 23.3, 150, 23.3);
 
             doc.setFont("helvetica", "normal");
             doc.setFontSize(10);
-            doc.text(`Nomor : ${bast.nomor}`, 105, 56.5, { align: "center" });
+            doc.text(`Nomor : ${bast.nomor}`, 105, 28.5, { align: "center" });
 
-            // 3. Kalimat Pembuka (Terbilang Huruf sesuai format contoh)
-            let y = 65;
+            // 2. Kalimat Pembuka (Terbilang Huruf sesuai format contoh)
+            let y = 37;
             const pembuka = doc.splitTextToSize(
                 `Pada ${tanggalKeTerbilangHurufBast(bast.tanggal)}, bertempat di ${bast.tempat || "Ruang Umum TVRI Stasiun Sulawesi Tengah"} kami yang bertanda tangan dibawah ini :`,
                 180
@@ -5885,39 +5879,83 @@ service cloud.firestore {
         // ==================== SIGNATURE CANVAS HELPERS ====================
         function initSignatureCanvas(canvasId) {
             const canvas = document.getElementById(canvasId);
-            if (!canvas || canvas.dataset.sigBound === "1") return;
-            canvas.dataset.sigBound = "1";
-
-            const resizeCanvas = () => {
-                const rect = canvas.getBoundingClientRect();
-                if (rect.width > 0 && rect.height > 0) {
-                    canvas.width = rect.width;
-                    canvas.height = rect.height;
-                }
-            };
-            resizeCanvas();
-            window.addEventListener("resize", resizeCanvas);
+            if (!canvas) return;
 
             const ctx = canvas.getContext("2d");
-            ctx.lineWidth = 2.2;
-            ctx.lineCap = "round";
-            ctx.strokeStyle = "#09172e";
+
+            const applyCanvasStrokeStyle = () => {
+                ctx.lineWidth = 2.2;
+                ctx.lineCap = "round";
+                ctx.lineJoin = "round";
+                ctx.strokeStyle = "#09172e";
+            };
+
+            const resizeCanvas = (preserveContent = true) => {
+                const rect = canvas.getBoundingClientRect();
+                if (rect.width <= 0 || rect.height <= 0) return;
+
+                const dpr = Math.max(window.devicePixelRatio || 1, 1);
+                const targetW = Math.round(rect.width * dpr);
+                const targetH = Math.round(rect.height * dpr);
+
+                if (canvas.width === targetW && canvas.height === targetH) {
+                    applyCanvasStrokeStyle();
+                    return;
+                }
+
+                // Simpan goresan sementara jika sudah ada tanda tangan agar tidak hilang saat resize
+                let prevImg = null;
+                if (preserveContent && canvas.dataset.hasInk === "1" && canvas.width > 0 && canvas.height > 0) {
+                    prevImg = document.createElement("canvas");
+                    prevImg.width = canvas.width;
+                    prevImg.height = canvas.height;
+                    prevImg.getContext("2d").drawImage(canvas, 0, 0);
+                }
+
+                canvas.width = targetW;
+                canvas.height = targetH;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                applyCanvasStrokeStyle();
+
+                if (prevImg) {
+                    ctx.drawImage(prevImg, 0, 0, rect.width, rect.height);
+                }
+            };
+
+            // Kalibrasi ulang setiap kali init dipanggil (penting untuk modal/tab yang baru tampil)
+            resizeCanvas(true);
+            requestAnimationFrame(() => resizeCanvas(true));
+
+            if (canvas.dataset.sigBound === "1") return;
+            canvas.dataset.sigBound = "1";
+
+            window.addEventListener("resize", () => resizeCanvas(true));
 
             let drawing = false;
             const getPos = (ev) => {
                 const r = canvas.getBoundingClientRect();
-                const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
-                const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
-                return { x: clientX - r.left, y: clientY - r.top };
+                const point = (ev.touches && ev.touches[0]) ? ev.touches[0] : (ev.changedTouches && ev.changedTouches[0] ? ev.changedTouches[0] : ev);
+                const cssX = point.clientX - r.left;
+                const cssY = point.clientY - r.top;
+                // Jika ukuran internal kanvas belum sesuai dengan ukuran tampilan, kalibrasi otomatis
+                const dpr = Math.max(window.devicePixelRatio || 1, 1);
+                if (r.width > 0 && Math.abs(canvas.width - Math.round(r.width * dpr)) > 2) {
+                    resizeCanvas(true);
+                }
+                return { x: cssX, y: cssY };
             };
 
             const startDraw = (ev) => {
-                if (canvas.width === 0) resizeCanvas();
+                if (ev.cancelable) ev.preventDefault();
+                resizeCanvas(true);
                 drawing = true;
                 canvas.dataset.hasInk = "1";
                 const pos = getPos(ev);
                 ctx.beginPath();
                 ctx.moveTo(pos.x, pos.y);
+                // Gambar titik awal agar sentuhan singkat tetap terlihat
+                ctx.lineTo(pos.x + 0.1, pos.y + 0.1);
+                ctx.stroke();
             };
             const moveDraw = (ev) => {
                 if (!drawing) return;
@@ -5926,7 +5964,11 @@ service cloud.firestore {
                 ctx.lineTo(pos.x, pos.y);
                 ctx.stroke();
             };
-            const endDraw = () => { drawing = false; };
+            const endDraw = () => {
+                if (!drawing) return;
+                drawing = false;
+                ctx.closePath();
+            };
 
             canvas.addEventListener("mousedown", startDraw);
             canvas.addEventListener("mousemove", moveDraw);
@@ -5934,13 +5976,19 @@ service cloud.firestore {
             canvas.addEventListener("touchstart", startDraw, { passive: false });
             canvas.addEventListener("touchmove", moveDraw, { passive: false });
             canvas.addEventListener("touchend", endDraw);
+            canvas.addEventListener("touchcancel", endDraw);
         }
 
         function clearSignatureCanvas(canvasId) {
             const canvas = document.getElementById(canvasId);
             if (!canvas) return;
             const ctx = canvas.getContext("2d");
+            const dpr = Math.max(window.devicePixelRatio || 1, 1);
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.restore();
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             canvas.dataset.hasInk = "0";
         }
 
