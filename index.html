@@ -4835,6 +4835,10 @@ service cloud.firestore {
                         <div class="space-y-1.5">${itemsHtml}</div>
 
                         <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                            <button type="button" onclick="printTicketProposalPdf('${t.id}')" class="px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-navy-950 font-bold rounded-lg inline-flex items-center gap-1.5 shadow-sm">
+                                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                                <span>Cetak PDF Surat Usulan</span>
+                            </button>
                             <button type="button" onclick="openEditTicketModal('${t.id}')" class="px-3 py-1.5 bg-navy-900 hover:bg-navy-800 text-amber-300 font-bold rounded-lg">Verifikasi / Edit</button>
                             <button type="button" onclick="openDeleteTicketModal('${t.id}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 font-bold rounded-lg border border-red-200">Hapus Tiket</button>
                         </div>
@@ -4843,6 +4847,171 @@ service cloud.firestore {
             }).join("");
 
             if (window.lucide) lucide.createIcons();
+        }
+
+        function printTicketProposalPdf(ticketId) {
+            const t = (window.appState.tickets || []).find(item => item.id === ticketId);
+            if (!t || !window.jspdf) {
+                showToast("Data tiket tidak ditemukan atau pustaka PDF belum siap.", "warning");
+                return;
+            }
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+            // Gunakan tanggal tiket dalam format Indonesia (contoh: 20 Agustus 2026)
+            const bulanList = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            let tglIndo = t.tanggal || getTodayDDMMYYYY();
+            const parts = tglIndo.split("/");
+            if (parts.length === 3) {
+                const d = Number(parts[0]);
+                const m = Number(parts[1]) - 1;
+                const y = parts[2];
+                if (!isNaN(d) && bulanList[m]) {
+                    tglIndo = `${d} ${bulanList[m]} ${y}`;
+                }
+            }
+
+            // 1. Header Surat (Lampiran & Hal)
+            doc.setTextColor(0, 0, 0);
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10.5);
+
+            let y = 24;
+            doc.text("Lampiran", 20, y);
+            doc.text(": 1 (satu) berkas", 46, y);
+            y += 6;
+            doc.text("Hal", 20, y);
+            doc.text(": Permohonan Usulan Pemeliharaan Barang Milik Negara (BMN)", 46, y);
+            y += 14;
+
+            // 2. Tujuan Surat
+            doc.text("Kepada Yth,", 20, y);
+            y += 5.5;
+            doc.text("Kepala TVRI Stasiun Sulawesi Tengah", 20, y);
+            y += 5.5;
+            doc.text("Di-", 20, y);
+            y += 5.5;
+            doc.text("Palu", 26, y);
+            y += 12;
+
+            // 3. Paragraf Pembuka (General & Formal sesuai contoh)
+            doc.text("Dengan hormat,", 20, y);
+            y += 8;
+            const lokasiLabel = t.room && t.room !== "-" ? t.room : "unit kerja terkait";
+            const introText = `Bersama ini kami mengajukan permohonan usulan pemeliharaan Barang Milik Negara (BMN) guna mendukung kelancaran tugas operasional pada ${lokasiLabel} TVRI Stasiun Sulawesi Tengah dengan rincian sebagai berikut:`;
+            const introLines = doc.splitTextToSize(introText, 170);
+            doc.text(introLines, 20, y);
+            y += introLines.length * 5.4 + 4;
+
+            // 4. Tabel Rincian Usulan & Estimasi Biaya
+            const items = t.items || [];
+            let totalNilai = 0;
+            const rows = items.map(it => {
+                const nilai = Number(it.biaya_disetujui) > 0
+                    ? Number(it.biaya_disetujui)
+                    : (Number(it.estimasi_biaya) || 0);
+                totalNilai += nilai;
+                const desc = `${it.nama_barang || "-"}${it.kode_barang ? ` (${it.kode_barang} NUP ${it.nup || "-"})` : ""}`;
+                return [
+                    desc,
+                    "1 Unit",
+                    nilai.toLocaleString("id-ID"),
+                    nilai.toLocaleString("id-ID")
+                ];
+            });
+
+            rows.push([
+                { content: "Jumlah Total", colSpan: 3, styles: { fontStyle: "bold", halign: "center" } },
+                { content: totalNilai.toLocaleString("id-ID"), styles: { fontStyle: "bold", halign: "right" } }
+            ]);
+
+            doc.autoTable({
+                startY: y,
+                margin: { left: 20, right: 20 },
+                head: [[
+                    { content: "Uraian", styles: { halign: "center" } },
+                    { content: "Kuantitas", styles: { halign: "center" } },
+                    { content: "Satuan", styles: { halign: "center" } },
+                    { content: "Total Nilai", styles: { halign: "center" } }
+                ]],
+                body: rows,
+                theme: "grid",
+                styles: {
+                    fontSize: 9.5,
+                    cellPadding: 2.8,
+                    textColor: [0, 0, 0],
+                    lineColor: [0, 0, 0],
+                    lineWidth: 0.25,
+                    valign: "middle"
+                },
+                headStyles: {
+                    fillColor: [245, 247, 250],
+                    textColor: [0, 0, 0],
+                    fontStyle: "bold",
+                    lineColor: [0, 0, 0],
+                    lineWidth: 0.3
+                },
+                columnStyles: {
+                    0: { cellWidth: 88, halign: "left" },
+                    1: { cellWidth: 24, halign: "center" },
+                    2: { cellWidth: 29, halign: "right" },
+                    3: { cellWidth: 29, halign: "right" }
+                }
+            });
+
+            // 5. Kalimat Penutup
+            y = (doc.lastAutoTable?.finalY || y + 30) + 10;
+            if (y > 220) {
+                doc.addPage();
+                y = 24;
+            }
+            const penutupLines = doc.splitTextToSize(
+                "Demikian permohonan kami, atas kebijaksanaan Bapak kami sampaikan terima kasih.",
+                170
+            );
+            doc.text(penutupLines, 20, y);
+            y += penutupLines.length * 5.5 + 12;
+
+            // 6. Blok Tanda Tangan Pengusul (sesuai data & TTD dari form lapor pemeliharaan DBR/DBL)
+            const pegList = window.appState.pegawai || [];
+            const pelaporPeg = pegList.find(p =>
+                (p.nama || "").trim().toLowerCase() === (t.pelapor || "").trim().toLowerCase()
+            );
+            const sigX = 148;
+
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10);
+            doc.text(`Palu, ${tglIndo}`, sigX, y, { align: "center" });
+            y += 5.5;
+            const jabatanText = pelaporPeg?.jabatan || "Pengusul / Pelapor Pemeliharaan";
+            const jabatanLines = doc.splitTextToSize(jabatanText, 76);
+            doc.text(jabatanLines, sigX, y, { align: "center" });
+            y += jabatanLines.length * 4.5 + 2;
+
+            if (t.pelaporSig) {
+                try {
+                    doc.addImage(t.pelaporSig, "PNG", sigX - 24, y, 48, 20);
+                } catch (err) {
+                    console.warn("Gagal merender gambar TTD pengusul:", err);
+                }
+            }
+            y += 23;
+
+            const namaUpper = (t.pelapor || "-").toUpperCase();
+            doc.setFont("helvetica", "bold");
+            doc.text(namaUpper, sigX, y, { align: "center" });
+            const nw = doc.getTextWidth(namaUpper);
+            doc.setLineWidth(0.3);
+            doc.line(sigX - nw / 2, y + 1, sigX + nw / 2, y + 1);
+
+            if (pelaporPeg?.nip) {
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(9.5);
+                doc.text(`NIP. ${pelaporPeg.nip}`, sigX, y + 5, { align: "center" });
+            }
+
+            doc.save(`Surat_Usulan_Pemeliharaan_${(t.id || "Tiket").replace(/[\/\\:*?"<>|]/g, "_")}.pdf`);
+            showToast(`PDF Surat Usulan Pemeliharaan ${t.id} berhasil diunduh.`, "success");
         }
 
         function openEditTicketModal(ticketId) {
