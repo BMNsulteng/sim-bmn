@@ -4794,24 +4794,31 @@ service cloud.firestore {
                 const totalEst = (t.items || []).reduce((acc, it) => acc + (Number(it.estimasi_biaya) || 0), 0);
                 const totalAcc = (t.items || []).reduce((acc, it) => acc + (Number(it.biaya_disetujui) || 0), 0);
 
-                const itemsHtml = (t.items || []).map(it => {
+                const itemsHtml = (t.items || []).map((it, itemIdx) => {
                     const matchedAsset = (window.appState.bmnList || []).find(b =>
                         (it.assetId && b.id === it.assetId) ||
                         (it.kode_barang && b.kode_barang === it.kode_barang && String(b.nup) === String(it.nup))
                     );
                     const targetAssetId = matchedAsset ? matchedAsset.id : (it.assetId || "");
+                    const viewClickAttr = targetAssetId
+                        ? `openAssetIdentityModal('${escapeHtml(targetAssetId)}', '${escapeHtml(t.id)}', ${itemIdx})`
+                        : `openAssetIdentityModal('', '${escapeHtml(t.id)}', ${itemIdx})`;
                     return `
                     <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div>
-                            <button type="button" ${targetAssetId ? `onclick="openAssetIdentityModal('${targetAssetId}')"` : "disabled"} class="font-bold text-navy-900 ${targetAssetId ? "hover:underline text-left cursor-pointer" : "cursor-default"}">
-                                ${escapeHtml(it.nama_barang)} <span class="font-mono text-[11px] text-slate-500">(${escapeHtml(it.kode_barang)} NUP ${it.nup})</span>
+                            <button type="button" onclick="${viewClickAttr}" class="font-bold text-navy-900 hover:text-blue-700 hover:underline text-left cursor-pointer inline-flex items-center gap-1">
+                                <span>${escapeHtml(it.nama_barang)}</span>
+                                <span class="font-mono text-[11px] text-slate-500 font-normal">(${escapeHtml(it.kode_barang)} NUP ${it.nup})</span>
                             </button>
                             <div class="text-[11px] text-slate-500">
                                 Estimasi Usulan: <strong class="text-slate-700">${formatRupiah(it.estimasi_biaya || 0)}</strong> &bull;
                                 Nilai Disetujui: <strong class="text-emerald-700">${formatRupiah(it.biaya_disetujui || 0)}</strong>
                             </div>
                         </div>
-                        ${targetAssetId ? `<button type="button" onclick="openAssetIdentityModal('${targetAssetId}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-navy-900 hover:text-white font-bold text-[11px] transition inline-flex items-center gap-1"><i data-lucide="eye" class="w-3.5 h-3.5"></i><span>Lihat Barang</span></button>` : ""}
+                        <button type="button" onclick="${viewClickAttr}" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-navy-900 hover:text-white text-navy-900 font-bold text-[11px] transition inline-flex items-center gap-1 shrink-0 shadow-sm">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                            <span>Lihat Barang</span>
+                        </button>
                     </div>
                 `;
                 }).join("");
@@ -4939,32 +4946,57 @@ service cloud.firestore {
 
             (target.items || []).forEach(it => {
                 const asset = (window.appState.bmnList || []).find(b =>
-                    b.id === it.assetId ||
+                    (it.assetId && b.id === it.assetId) ||
                     (it.kode_barang && b.kode_barang === it.kode_barang && String(b.nup) === String(it.nup))
                 );
                 if (asset) {
-                    const stillDamaged = (window.appState.tickets || []).some(otherT =>
-                        (otherT.status === "Menunggu" || otherT.status === "Disetujui") &&
-                        (otherT.items || []).some(oit => oit.assetId === asset.id || (oit.kode_barang === asset.kode_barang && String(oit.nup) === String(asset.nup)))
+                    const hasOtherActiveTicket = (window.appState.tickets || []).some(tk =>
+                        tk.status !== "Selesai" && tk.status !== "Ditolak" &&
+                        (tk.items || []).some(x => (x.assetId && x.assetId === asset.id) || (x.kode_barang === asset.kode_barang && String(x.nup) === String(asset.nup)))
                     );
-                    if (!stillDamaged && asset.kondisi === target.kondisi_usulan) {
+                    if (!hasOtherActiveTicket && asset.kondisi === target.kondisi_usulan) {
                         asset.kondisi = "Baik";
-                        asset.updatedAt = Date.now();
-                        changedAssets.push(asset);
                     }
+                    asset.updatedAt = Date.now();
+                    changedAssets.push(asset);
                 }
             });
 
             saveAppState({ syncMeta: true, upsertedAssets: changedAssets });
             document.getElementById("delete-ticket-modal").classList.add("hidden");
+            populateTicketFilters();
             renderTicketsList();
             renderDashboardTab();
             renderBmnTable();
-            showToast(`Tiket ${ticketId} beserta riwayat pemeliharaan barang terkait telah dihapus.`, "info");
+            showToast(`Tiket ${ticketId} beserta riwayat pemeliharaan barang terkait berhasil dihapus.`, "success");
         }
 
-        function openAssetIdentityModal(assetId) {
-            const b = (window.appState.bmnList || []).find(item => item.id === assetId);
+        function openAssetIdentityModal(assetId, ticketId = "", itemIdx = -1) {
+            let b = assetId ? (window.appState.bmnList || []).find(item => item.id === assetId) : null;
+            if (!b && ticketId && itemIdx >= 0) {
+                const t = (window.appState.tickets || []).find(tk => tk.id === ticketId);
+                const it = t?.items?.[itemIdx];
+                if (it) {
+                    b = (window.appState.bmnList || []).find(item =>
+                        (it.assetId && item.id === it.assetId) ||
+                        (it.kode_barang && item.kode_barang === it.kode_barang && String(item.nup) === String(it.nup))
+                    ) || {
+                        id: "",
+                        nama_barang: it.nama_barang || "-",
+                        kode_barang: it.kode_barang || "-",
+                        nup: it.nup || "-",
+                        serial_number: it.serial_number || "-",
+                        merk: it.merk || "-",
+                        lokasi: t.room || "-",
+                        pemegang: "-",
+                        kondisi: t.kondisi_usulan || "Rusak Ringan",
+                        jenis_daftar: t.category || "DBR",
+                        tgl_perolehan: "",
+                        nilai_perolehan: 0,
+                        foto: ""
+                    };
+                }
+            }
             if (!b) {
                 showToast("Data barang tidak ditemukan di Master Data BMN.", "warning");
                 return;
@@ -4999,7 +5031,7 @@ service cloud.firestore {
                     </div>
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="openAssetMaintenanceHistoryModal('${b.id}')" class="px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold rounded-xl">Lihat Riwayat Pemeliharaan</button>
+                    ${b.id ? `<button type="button" onclick="openAssetMaintenanceHistoryModal('${b.id}')" class="px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold rounded-xl">Lihat Riwayat Pemeliharaan</button>` : ""}
                     <button type="button" onclick="document.getElementById('asset-identity-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Tutup</button>
                 </div>
             `;
