@@ -4065,24 +4065,24 @@ service cloud.firestore {
 
             // 1. Judul Formal & Nomor Surat Izin Penggunaan (Tanpa Kop Surat)
             doc.setFont("helvetica", "bold");
-            doc.setFontSize(11.5);
+            doc.setFontSize(11);
             doc.setTextColor(0, 0, 0);
-            doc.text("SURAT IZIN PENGGUNAAN BARANG MILIK NEGARA (BMN)", 105, 22, { align: "center" });
+            doc.text("SURAT IZIN PENGGUNAAN BARANG MILIK NEGARA (BMN)", 105, 16, { align: "center" });
             doc.setLineWidth(0.4);
-            doc.line(45, 23.3, 165, 23.3);
+            doc.line(47, 17.2, 163, 17.2);
 
             doc.setFont("helvetica", "normal");
-            doc.setFontSize(9.5);
-            doc.text(`Nomor : ${sip.nomor}`, 105, 28.5, { align: "center" });
+            doc.setFontSize(9);
+            doc.text(`Nomor : ${sip.nomor}`, 105, 22, { align: "center" });
 
-            // 2. Pembuka & Identitas Para Pihak
-            let y = 36;
+            // 2. Pembuka & Identitas Para Pihak (spasi lebih rapat agar muat 1 halaman)
+            let y = 28.5;
             const introText = `Pada ${tanggalKeTerbilangIndonesia(sip.tanggal)}, bertempat di Kantor LPP TVRI Stasiun Sulawesi Tengah, kami yang bertanda tangan di bawah ini:`;
             const introLines = doc.splitTextToSize(introText, 180);
             doc.text(introLines, 15, y);
-            y += introLines.length * 4.5 + 2;
+            y += introLines.length * 4 + 1.5;
 
-            // Pihak Pertama (Pengelola BMN)
+            // Pihak Pertama (Kepala Stasiun / KPB)
             doc.setFont("helvetica", "bold");
             doc.text("1.", 17, y);
             doc.setFont("helvetica", "normal");
@@ -4090,24 +4090,24 @@ service cloud.firestore {
             doc.text(":", 51, y);
             doc.setFont("helvetica", "bold");
             doc.text(sip.p1?.nama || "-", 54, y);
-            y += 4.5;
+            y += 4;
 
             doc.setFont("helvetica", "normal");
             doc.text("NIP / NIPPPK", 23, y);
             doc.text(":", 51, y);
             doc.text(sip.p1?.nip || "-", 54, y);
-            y += 4.5;
+            y += 4;
 
             doc.text("Jabatan", 23, y);
             doc.text(":", 51, y);
             const p1JabatanLines = doc.splitTextToSize(sip.p1?.jabatan || "Kepala TVRI Stasiun Sulawesi Tengah selaku Kuasa Pengguna Barang", 141);
             doc.text(p1JabatanLines, 54, y);
-            y += p1JabatanLines.length * 4.5;
+            y += p1JabatanLines.length * 4;
 
             doc.text("Selanjutnya dalam Surat Izin Penggunaan ini disebut sebagai ", 23, y);
             doc.setFont("helvetica", "bold");
-            doc.text("PIHAK PERTAMA (Pemberi Izin).", 114, y);
-            y += 6;
+            doc.text("PIHAK PERTAMA (Pemberi Izin).", 110, y);
+            y += 5;
 
             // Pihak Kedua (Pemegang / Pengguna Barang)
             doc.text("2.", 17, y);
@@ -4116,42 +4116,42 @@ service cloud.firestore {
             doc.text(":", 51, y);
             doc.setFont("helvetica", "bold");
             doc.text(sip.p2?.nama || "-", 54, y);
-            y += 4.5;
+            y += 4;
 
             doc.setFont("helvetica", "normal");
             doc.text("NIP / NIPPPK", 23, y);
             doc.text(":", 51, y);
             doc.text(sip.p2?.nip || "-", 54, y);
-            y += 4.5;
+            y += 4;
 
             doc.text("Jabatan", 23, y);
             doc.text(":", 51, y);
             doc.text(sip.p2?.jabatan || "-", 54, y);
-            y += 4.5;
+            y += 4;
 
             doc.text("Selanjutnya dalam Surat Izin Penggunaan ini disebut sebagai ", 23, y);
             doc.setFont("helvetica", "bold");
-            doc.text("PIHAK KEDUA (Pemegang / Pengguna Barang).", 114, y);
-            y += 6.5;
+            doc.text("PIHAK KEDUA (Pemegang / Pengguna Barang).", 110, y);
+            y += 5.2;
 
             const sepakatText = doc.splitTextToSize("Kedua belah pihak sepakat untuk mengikatkan diri dalam ketentuan pemberian izin penggunaan Barang Milik Negara (BMN) dengan pasal-pasal sebagai berikut:", 180);
             doc.setFont("helvetica", "normal");
             doc.text(sepakatText, 15, y);
-            y += sepakatText.length * 4.4 + 2.5;
+            y += sepakatText.length * 3.9 + 2;
 
             // 4. Pasal 1 - Objek & Peruntukan Penggunaan Barang
             doc.setFont("helvetica", "bold");
-            doc.setFontSize(9.5);
+            doc.setFontSize(9);
             doc.text("PASAL 1", 105, y, { align: "center" });
-            y += 4;
+            y += 3.6;
             doc.text("OBJEK DAN PERUNTUKAN PENGGUNAAN BARANG", 105, y, { align: "center" });
-            y += 4.8;
+            y += 4.2;
 
             doc.setFont("helvetica", "normal");
-            doc.setFontSize(9);
+            doc.setFontSize(8.5);
             const p1Desc = doc.splitTextToSize(`(1) PIHAK PERTAMA memberikan izin penggunaan Barang Milik Negara (BMN) pada Satuan Kerja LPP TVRI Stasiun Sulawesi Tengah (${FIXED_SATKER_CODE}) kepada PIHAK KEDUA untuk menunjang pelaksanaan tugas kedinasan dengan rincian sebagai berikut:`, 180);
             doc.text(p1Desc, 15, y);
-            y += p1Desc.length * 4.2 + 1.5;
+            y += p1Desc.length * 3.8 + 1.2;
 
             const bodyRows = (sip.items || []).map((it, idx) => [
                 idx + 1,
@@ -4166,7 +4166,7 @@ service cloud.firestore {
                 margin: { left: 15, right: 15 },
                 head: [["No", "Kode & NUP", "Nama Barang, Merk & SN", "Kondisi", "Peruntukan / Lokasi"]],
                 body: bodyRows,
-                styles: { fontSize: 8, cellPadding: 2, lineColor: [180, 190, 205], lineWidth: 0.2 },
+                styles: { fontSize: 7.8, cellPadding: 1.6, lineColor: [180, 190, 205], lineWidth: 0.2 },
                 headStyles: { fillColor: [12, 45, 92], textColor: [255, 255, 255], fontStyle: "bold" },
                 columnStyles: {
                     0: { cellWidth: 10, halign: "center" },
@@ -4177,26 +4177,26 @@ service cloud.firestore {
                 }
             });
 
-            y = (doc.lastAutoTable?.finalY || y + 25) + 4;
+            y = (doc.lastAutoTable?.finalY || y + 22) + 3.2;
             const p1Ayat2 = doc.splitTextToSize("(2) Barang sebagaimana dimaksud pada ayat (1) dipergunakan semata-mata untuk kepentingan dinas pada LPP TVRI Stasiun Sulawesi Tengah dan bukan merupakan pengalihan hak kepemilikan.", 180);
             doc.text(p1Ayat2, 15, y);
-            y += p1Ayat2.length * 4.2 + 4;
+            y += p1Ayat2.length * 3.8 + 2.8;
 
-            if (y > 220) {
+            if (y > 235) {
                 doc.addPage();
-                y = 20;
+                y = 18;
             }
 
             // 5. Pasal 2 - Kewajiban Perawatan dan Pemeliharaan Barang
             doc.setFont("helvetica", "bold");
-            doc.setFontSize(9.5);
+            doc.setFontSize(9);
             doc.text("PASAL 2", 105, y, { align: "center" });
-            y += 4;
+            y += 3.6;
             doc.text("KEWAJIBAN PERAWATAN DAN PEMELIHARAAN BARANG", 105, y, { align: "center" });
-            y += 4.8;
+            y += 4.2;
 
             doc.setFont("helvetica", "normal");
-            doc.setFontSize(9);
+            doc.setFontSize(8.5);
             const pasal2Items = [
                 "(1) PIHAK KEDUA wajib mengoperasikan BMN sesuai dengan petunjuk teknis penggunaan, kapasitas kerja perangkat, serta standar keselamatan dan operasional yang berlaku.",
                 "(2) PIHAK KEDUA wajib melakukan perawatan ringan sehari-hari, menjaga kebersihan fisik perangkat, serta menempatkan barang pada ruang/lingkungan yang aman dari kelembapan, panas berlebih, maupun benturan.",
@@ -4205,25 +4205,26 @@ service cloud.firestore {
             pasal2Items.forEach(line => {
                 const wrapped = doc.splitTextToSize(line, 180);
                 doc.text(wrapped, 15, y);
-                y += wrapped.length * 4.1 + 1;
+                y += wrapped.length * 3.7 + 0.8;
             });
 
-            y += 3;
-            if (y > 225) {
+            y += 2.2;
+            // Pastikan Pasal 3 + Penutup + Blok TTD tidak terpisah sehingga halaman berikutnya tidak hanya berisi TTD
+            if (y > 205) {
                 doc.addPage();
-                y = 20;
+                y = 18;
             }
 
             // 6. Pasal 3 - Pengamanan dan Pertanggungjawaban Barang
             doc.setFont("helvetica", "bold");
-            doc.setFontSize(9.5);
+            doc.setFontSize(9);
             doc.text("PASAL 3", 105, y, { align: "center" });
-            y += 4;
+            y += 3.6;
             doc.text("PENGAMANAN DAN PERTANGGUNGJAWABAN BARANG", 105, y, { align: "center" });
-            y += 4.8;
+            y += 4.2;
 
             doc.setFont("helvetica", "normal");
-            doc.setFontSize(9);
+            doc.setFontSize(8.5);
             const pasal3Items = [
                 "(1) PIHAK KEDUA bertanggung jawab penuh atas pengamanan fisik serta kelengkapan aksesoris BMN yang berada dalam penguasaannya, dan dilarang keras memindahtangankan, meminjamkan kepada pihak lain, menyewakan, atau menggadaikan barang tersebut tanpa izin tertulis dari PIHAK PERTAMA.",
                 "(2) Apabila terjadi kehilangan atau kerusakan berat yang berdasarkan hasil pemeriksaan terbukti disebabkan oleh kelalaian atau kesengajaan PIHAK KEDUA, maka penyelesaiannya diproses sesuai ketentuan peraturan perundang-undangan mengenai Tuntutan Perbendaharaan dan Tuntutan Ganti Rugi (TPTGR).",
@@ -4232,56 +4233,51 @@ service cloud.firestore {
             pasal3Items.forEach(line => {
                 const wrapped = doc.splitTextToSize(line, 180);
                 doc.text(wrapped, 15, y);
-                y += wrapped.length * 4.1 + 1;
+                y += wrapped.length * 3.7 + 0.8;
             });
 
-            y += 3;
+            y += 2.2;
             const penutup = doc.splitTextToSize("Demikian Surat Izin Penggunaan Barang Milik Negara ini dibuat dengan sebenarnya dalam keadaan sadar dan tanpa paksaan untuk dipatuhi serta dipergunakan sebagaimana mestinya.", 180);
             doc.text(penutup, 15, y);
-            y += penutup.length * 4.2 + 5;
-
-            if (y > 245) {
-                doc.addPage();
-                y = 20;
-            }
+            y += penutup.length * 3.8 + 6.5;
 
             // 7. Blok Tanda Tangan Para Pihak
             const kepalaKpb = getKepalaKpbInfo();
             const p1DisplayNama = sip.p1?.nama || kepalaKpb.nama;
             const p1DisplayNip = sip.p1?.nip || kepalaKpb.nip;
 
-            doc.setFontSize(9.5);
+            doc.setFontSize(9);
             doc.text("Pihak Pertama,", 52, y, { align: "center" });
-            doc.text("Kepala Stasiun selaku Kuasa Pengguna Barang", 52, y + 4.5, { align: "center" });
+            doc.text("Kepala Stasiun selaku Kuasa Pengguna Barang", 52, y + 4.2, { align: "center" });
 
-            doc.text(`Palu, ${sip.tanggal || getTodayDDMMYYYY()}`, 155, y - 4.5, { align: "center" });
+            doc.text(`Palu, ${sip.tanggal || getTodayDDMMYYYY()}`, 155, y - 4.2, { align: "center" });
             doc.text("Pihak Kedua,", 155, y, { align: "center" });
-            doc.text("Pemegang / Pengguna Barang", 155, y + 4.5, { align: "center" });
+            doc.text("Pemegang / Pengguna Barang", 155, y + 4.2, { align: "center" });
 
             if (sip.sig1) {
-                try { doc.addImage(sip.sig1, "PNG", 30, y + 6.5, 44, 16); } catch (e) {}
+                try { doc.addImage(sip.sig1, "PNG", 30, y + 5.5, 44, 15); } catch (e) {}
             }
             if (sip.sig2) {
                 try {
-                    doc.addImage(sip.sig2, "PNG", 133, y + 6.5, 44, 16);
+                    doc.addImage(sip.sig2, "PNG", 133, y + 5.5, 44, 15);
                     if (sip.p2SignedAt) {
-                        doc.setFontSize(6.5);
+                        doc.setFontSize(6.2);
                         doc.setTextColor(100, 116, 139);
-                        doc.text(`TTD Elektronik: ${sip.p2SignedAt}`, 155, y + 23.5, { align: "center" });
+                        doc.text(`TTD Elektronik: ${sip.p2SignedAt}`, 155, y + 21.8, { align: "center" });
                         doc.setTextColor(0, 0, 0);
-                        doc.setFontSize(9.5);
+                        doc.setFontSize(9);
                     }
                 } catch (e) {}
             }
 
             doc.setFont("helvetica", "bold");
-            doc.text(p1DisplayNama, 52, y + 27.5, { align: "center" });
-            doc.text(sip.p2?.nama || "( ........................................ )", 155, y + 27.5, { align: "center" });
+            doc.text(p1DisplayNama, 52, y + 25.5, { align: "center" });
+            doc.text(sip.p2?.nama || "( ........................................ )", 155, y + 25.5, { align: "center" });
 
             doc.setFont("helvetica", "normal");
-            doc.setFontSize(8.5);
-            if (p1DisplayNip) doc.text(`NIP. ${p1DisplayNip}`, 52, y + 31.8, { align: "center" });
-            if (sip.p2?.nip) doc.text(`NIP. ${sip.p2.nip}`, 155, y + 31.8, { align: "center" });
+            doc.setFontSize(8.2);
+            if (p1DisplayNip) doc.text(`NIP. ${p1DisplayNip}`, 52, y + 29.6, { align: "center" });
+            if (sip.p2?.nip) doc.text(`NIP. ${sip.p2.nip}`, 155, y + 29.6, { align: "center" });
 
             doc.save(`SIP_${(sip.nomor || "Dokumen").replace(/[\/\\:*?"<>|]/g, "_")}.pdf`);
             showToast("PDF Surat Izin Penggunaan (SIP) formal berhasil diunduh.", "success");
