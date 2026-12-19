@@ -1837,12 +1837,13 @@ service cloud.firestore {
                         querySnap.forEach((docSnap) => {
                             cloudAssets.push(docSnap.data());
                         });
-                        if (cloudAssets.length > 0 || window.appState.bmnList.length === 0) {
-                            window.appState.bmnList = cloudAssets;
+                        // Selalu perbarui daftar barang dari Cloud agar hasil scan QR ruangan sinkron real-time
+                        window.appState.bmnList = cloudAssets;
+                        try {
                             localStorage.setItem(STORAGE_KEY, JSON.stringify(window.appState));
-                            if (typeof window.onCloudStateUpdated === "function") {
-                                window.onCloudStateUpdated();
-                            }
+                        } catch (e) {}
+                        if (typeof window.onCloudStateUpdated === "function") {
+                            window.onCloudStateUpdated();
                         }
                     }, (err) => {
                         console.warn("Assets snapshot error:", err);
@@ -2039,6 +2040,13 @@ service cloud.firestore {
             const urlParams = new URLSearchParams(window.location.search);
             if (urlParams.get("sign_doc")) {
                 renderRemoteSignPortal();
+                return;
+            }
+            const publicView = document.getElementById("public-room-view");
+            const isPublicVisible = publicView && !publicView.classList.contains("hidden");
+            if (isPublicVisible && window.activePublicRoom) {
+                renderPublicRoomTable(window.activePublicRoom, window.activePublicCategory || "DBR");
+                renderPublicMaintenanceMonitoring(window.activePublicRoom, window.activePublicCategory || "DBR");
                 return;
             }
             if (urlParams.get("dbl") !== null) {
